@@ -18,7 +18,7 @@ class Pagina {
 const UI = {
   aperto: null, indietro: null, pag: null,
   mostra(cls, fn, back) {
-    this.cattura = null; ui.innerHTML = ''; const d = document.createElement('section'); d.className = cls; ui.appendChild(d); this.pag = new Pagina(d); fn(this.pag); this.aperto = d; this.indietro = back || null; blocco0 = performance.now() + (G.room ? 420 : 60); In.attB = In.agoB = In.scattoB = 0; In.att = false;
+    InputManager.ascolto = null; InputManager.prova = false; ui.innerHTML = ''; const d = document.createElement('section'); d.className = cls; ui.appendChild(d); this.pag = new Pagina(d); fn(this.pag); this.aperto = d; this.indietro = back || null; blocco0 = performance.now() + (G.room ? 420 : 60); In.attB = In.agoB = In.scattoB = 0; In.att = false;
     const f = d.querySelector('[data-f]') || d.querySelector('button:not(:disabled)'); if (f) f.focus({ preventScroll: true }); palco.classList.remove('lotta'); return d;
   },
   chiudi() { ui.innerHTML = ''; this.aperto = null; this.indietro = null; G.stato = 'gioco'; palco.classList.add('lotta'); ultimo = performance.now(); },
@@ -33,7 +33,7 @@ const UI = {
     G.stato = 'menu'; G.room = null; G.run = null; AudioEngine.atto = 0; const V = [['via', t('titolo.via'), profilo.record ? t('titolo.record', { n: profilo.record }) : ''], ['giorno', t('titolo.giorno'), t('titolo.oggi')]];
     if (profilo.tiraturaMax) V.push(['tir', t('titolo.tiratura'), t('titolo.di', { a: profilo.tiratura + 1, b: profilo.tiraturaMax + 1 })]); V.push(['righe', t('titolo.righe'), t('titolo.frammenti', { n: profilo.frammenti })], ['mem', t('titolo.madre'), t('titolo.di', { a: profilo.memorie.length, b: MEMORIE.length })], ['opz', t('ui.impostazioni'), LOC.lingua.toUpperCase()]);
     const d = this.mostra('titolo', P => {
-      const k = largo(t('gioco.riga2'), 4, 1) > 190 ? 3 : 4; P.t(t('gioco.riga1'), 14, 20 + (4 - k) * 8, { k, gr: 1 }); P.t(t('gioco.riga2'), 14, 58, { k, gr: 1 }); P.par(t('titolo.intro'), 15, 108, 186); P.d(k => box(15, 152, 186, 2, k)); P.t('v1.3', 201, 256, { al: 'r', col: C.g });
+      const k = largo(t('gioco.riga2'), 4, 1) > 190 ? 3 : 4; P.t(t('gioco.riga1'), 14, 20 + (4 - k) * 8, { k, gr: 1 }); P.t(t('gioco.riga2'), 14, 58, { k, gr: 1 }); P.par(t('titolo.intro'), 15, 108, 186); P.d(k => box(15, 152, 186, 2, k)); P.t('v1.3b', 201, 256, { al: 'r', col: C.g });
       V.forEach(([a, n, q], i) => { const y = 154 + i * 15; P.b(15, y, 186, 15, { dati: { a }, lab: n, fuoco: !i }, (f, k, c) => { if (f) box(15, y, 186, 15, c); box(15, y + 14, 186, 1, C.k); testo(n, f ? 20 : 15, y + 4, k, { gr: 1 }); testo(q, 197, y + 4, k, { al: 'r' }); }); });
     });
     this.lega(d, 'button', b => ({ via: () => this.parti(), giorno: () => this.parti(true), righe: () => this.righe(), mem: () => this.foglioMadre(), opz: () => this.opzioni(() => this.titolo()), tir: () => { profilo.tiratura = (profilo.tiratura + 1) % (profilo.tiraturaMax + 1); salva(); this.titolo(); $('[data-a=tir]').focus(); } })[b.dataset.a]());
@@ -58,7 +58,7 @@ const UI = {
     this.scelta(); const run = G.run; run.giro = (run.giro || 0) + 1; const giri = () => { const of = offriChiose(asse, run.giro);
       if (!of.length) { run.framm += 10; this.chiudi(); fine(); return; }
       const d = this.mostra('inserto', P => {
-        P.t(t('chiose.scegli'), 88, 33, { k: 2, gr: 1 }); P.t(t('chiose.aiuto'), 467, 37, { al: 'r', col: C.g });
+        P.t(t('chiose.scegli'), 88, 33, { k: 2, gr: 1 }); P.d(() => InputManager.activeDevice === 'gamepad' ? stampaPezzi(pezzi('chiose.aiutoPad', { muovi: glifoCodice('PadCroce'), ok: glifoCodice('Pad0') }), 467, 37, C.g, { al: 'r' }) : testo(t('chiose.aiuto'), 467, 37, C.g, { al: 'r' }));
         this.schede(P, of.map(c => { const nuove = SINERGIE.filter(s => !run.sin[s.id] && sinergiaOk(s, c)); return { n: c.n, d: c.d, nota: nuove.length ? t('chiose.compone', { n: nuove.map(s => s.n + (s.rischio ? t('chiose.rischio') : '')).join(', ') }) : ha(c.id) ? t('chiose.seconda') : '', arte: (x, y, w, h) => stampaScheda(x, y, w, h, c), piede: (x, y, w, k, ca) => { const t = k === C.w ? { t: TINTE.negativo } : {}; for (const a of [c.a, c.b]) if (a) { icona(a, x, y, t); testo('+1', x + 9, y, k); x += 24; } } }; }), 54, 164, i => ({ id: of[i].id }));
         P.bott(t('chiose.ristampa', { n: run.ristampe }), 87, 225, { r: '' }, { dis: !run.ristampe }); P.t(t('chiose.composizioni'), 392, 230, { al: 'r' }); SINERGIE.forEach((s, i) => P.d(() => casellaSin(s, 398 + i * 17, 227)));
       });
@@ -91,17 +91,18 @@ const UI = {
       MEMORIE.forEach((m, i) => { const y = 48 + i * 14, c = profilo.memorie.includes(i); if (!c) { P.d(() => box(18, y + 4, 60 + i * 13 % 40, 5, scacchi(C.i))); return; } P.b(16, y, 130, 14, { cls: 'voce', dati: { i }, lab: m[0] }, (f, k, ca) => { if (f) { box(16, y, 130, 14, ca); letta = i; } testo(m[0], 20, y + 3, k, { gr: 1 }); }); });
       P.d(k => { if (letta > 90) { paragrafo(t('leggi.bianco'), 166, 52, 296, k, { k: 2, h: 10 }); return; } const y = paragrafo(MEMORIE[letta][0], 166, 50, 296, k, { k: 2, gr: 1 }); paragrafo(MEMORIE[letta][1], 166, y + 6, 296, k, { k: 2, h: 10 }); }); P.bott(t('ui.frontespizio'), 16, 232, { t: '' }); }, () => this.titolo()); this.lega(d, '[data-t]', () => this.titolo());
   },
-  /* ---------- Impostazioni: due fogli, Generale e Comandi ---------- */
+  /* ---------- Impostazioni: tre fogli, Generale, Tastiera e Controller ---------- */
   testata(P, scheda) {
-    P.t(t('ui.impostazioni'), 14, 14, { k: 3, gr: 1 }); let x = 464; for (const k of ['comandi', 'generale']) { const w = largo(t('opz.' + k), 1, 1) + 14; x -= w; const x0 = x, su = k === scheda; P.b(x0, 24, w, 18, { dati: { scheda: k }, lab: t('opz.' + k) }, (f, ink) => { box(x0, 24, w, 19, su ? C.w : C.i, C.k); if (su) box(x0 + 1, 41, w - 2, 2, C.w); testo(t('opz.' + k), x0 + 7, 30, C.k, { gr: su }); if (f) box(x0 + 2, 26, w - 4, 14, null, C.k); }); x -= 4; }
+    P.t(t('ui.impostazioni'), 14, 14, { k: 3, gr: 1 }); let x = 464; for (const k of ['controller', 'tastiera', 'generale']) { const w = largo(t('opz.' + k), 1, 1) + 14; x -= w; const x0 = x, su = k === scheda; P.b(x0, 24, w, 18, { dati: su ? { scheda: k, su: '' } : { scheda: k }, lab: t('opz.' + k) }, (f, ink) => { box(x0, 24, w, 19, su ? C.w : C.i, C.k); if (su) box(x0 + 1, 41, w - 2, 2, C.w); testo(t('opz.' + k), x0 + 7, 30, C.k, { gr: su }); if (f) box(x0 + 2, 26, w - 4, 14, null, C.k); }); x -= 4; }
     P.ops.unshift(() => box(16, 42, 448, 1, C.k));
   },
-  legaTestata(d, torna) { this.lega(d, '[data-scheda]', b => b.dataset.scheda === 'comandi' ? this.comandi(torna) : this.opzioni(torna)); },
+  legaTestata(d, torna) { this.lega(d, '[data-scheda]', b => this.scheda(b.dataset.scheda, torna)); },
+  scheda(k, torna) { if (k === 'generale') this.opzioni(torna); else this.comandi(torna, { d: k === 'controller' ? 'gamepad' : 'keyboard' }); const b = $(`[data-scheda=${k}]`); if (b) b.focus({ preventScroll: true }); },
   opzioni(torna, fuoco) {
     const o = profilo.opz, d = this.mostra('foglio', P => { this.testata(P, 'generale');
       P.t(t('opz.lingua'), 16, 56, { gr: 1 }); ['it', 'en'].forEach((l, i) => { const x = 76 + i * 88, su = () => LOC.lingua === l; P.b(x, 51, 84, 17, { dati: { l }, lab: LOC.nomi[l], fuoco: su() }, f => { box(x, 51, 84, 17, su() ? C.k : C.w, C.k); testo(LOC.nomi[l], x + 7, 56, su() ? C.w : C.k, { gr: 1 }); testo(l.toUpperCase(), x + 77, 56, su() ? C.w : C.g, { al: 'r' }); if (f) box(x + 2, 53, 80, 13, null, su() ? C.w : C.k); }); });
       ['generale', 'musica', 'effetti'].forEach((k0, i) => { const y = 80 + i * 18, n = t(['opz.volume', 'opz.cadenza', 'opz.effetti'][i]); P.t(n, 16, y, { gr: 1 }); const e = P.el('input', 76, y - 3, 148, 13, { dati: { k: k0 }, lab: n }); e.type = 'range'; e.min = 0; e.max = 100; e.value = o[k0] * 100; P.d(k => { righelloPx(76, y - 1, 148, 10, o[k0], 10, C.k); if (document.activeElement === e) box(74, y - 3, 152, 14, null, k); testo(Math.round(o[k0] * 100), 248, y, k, { al: 'r' }); }); });
-      P.bott(this.vMuto(), 16, 136, { m: '' }, { w: 232 }); P.bott(this.vScosse(), 16, 157, { s: '' }, { w: 232 }); P.bott(this.vRiempi(), 16, 178, { z: '' }, { w: 232 }); P.par(t('opz.formatoD'), 16, 199, 232, { col: C.g });
+      P.bott(this.vMuto(), 16, 136, { m: '' }, { w: 232 }); P.d(() => { const g = InputGlyph('muteAudio', { stato: document.activeElement === $('[data-m]') ? 'inverso' : '' }); if (g.codice) g.disegna(242 - g.w, 138); }); P.bott(this.vScosse(), 16, 157, { s: '' }, { w: 232 }); P.bott(this.vRiempi(), 16, 178, { z: '' }, { w: 232 }); P.par(t('opz.formatoD'), 16, 199, 232, { col: C.g });
       const y = P.par(t('opz.aiuto1'), 272, 56, 192) + 6; P.par(t('opz.aiuto2'), 272, y, 192); P.bott(t('ui.indietro'), 16, 236, { b: '' }); }, torna); this.senzaAttesa();
     d.querySelectorAll('input').forEach(i => i.addEventListener('input', () => { o[i.dataset.k] = i.value / 100; if (i.value > 0 && o.muto) o.muto = false; AudioEngine.avvia(); AudioEngine.imposta(o); d.querySelector('[data-m]').textContent = this.vMuto(); salva(); }));
     d.querySelectorAll('input').forEach(i => i.addEventListener('change', () => { if (i.dataset.k !== 'musica') AudioEngine.fx('timbro'); })); this.lega(d, '[data-s]', b => { o.scosse = !o.scosse; b.textContent = this.vScosse(); salva(); }); this.lega(d, '[data-m]', () => mutoSiNo()); this.lega(d, '[data-z]', b => { o.riempi = !o.riempi; b.textContent = this.vRiempi(); salva(); adatta(); }); this.lega(d, '[data-b]', torna); this.legaTestata(d, torna);
@@ -109,28 +110,45 @@ const UI = {
   },
   /* i fogli delle impostazioni si aprono apposta: niente attesa contro i tasti premuti per sbaglio */
   senzaAttesa() { blocco0 = 0; },
-  vMuto: () => `${t('opz.audio')}: ${t(profilo.opz.muto ? 'opz.muto' : 'opz.acceso')} (${InputManager.etichetta('muteAudio')})`,
+  vMuto: () => `${t('opz.audio')}: ${t(profilo.opz.muto ? 'opz.muto' : 'opz.acceso')}`,
+  vVibra: () => `${t('pad.vibrazione')}: ${t(profilo.opz.vibra ? 'opz.si' : 'opz.no')}`,
   vScosse: () => `${t('opz.scosse')}: ${t(profilo.opz.scosse ? 'opz.si' : 'opz.no')}`, vRiempi: () => `${t('opz.formato')}: ${t(profilo.opz.riempi ? 'opz.riempi' : 'opz.intero')}`,
 
-  /* rimappatura. st: {a, i} casella scelta; fase: '' | 'ascolta' | 'conflitto'; c: tasto proposto; nota: [testo, rosso] */
-  cattura: null,
+  /* rimappatura. st: {d} dispositivo; {a, i} casella scelta; fase: '' | 'ascolta' | 'conflitto' | 'prova'; c: comando proposto; nota: () => [pezzi, rosso] */
   comandi(torna, st = {}) {
-    const IM = InputManager, X = 104, LW = 86, altro = st.fase === 'conflitto' ? IM.conflitto(st.a, st.i, st.c) : null, nome = a => t('tasti.' + a); this.cattura = null;
-    const d = this.mostra('foglio comandi', P => { this.testata(P, 'comandi'); P.t(t('tasti.pad'), 372, 47, { col: C.g }); P.t(t('tasti.azione'), 16, 47, { col: C.g }); for (let i = 0; i < POSTI; i++) P.t(i + 1, X + i * LW + 4, 47, { col: C.g });
-      AZIONI.forEach((a, r) => { const y = 57 + r * 13, orfana = !IM.mappa[a].some(Boolean); P.t(nome(a), 16, y + 3, { gr: 1 }); P.t(VERSI[a] ? t('tasto.levetta') : PAD[a] || '-', 372, y + 3, { col: PAD[a] || VERSI[a] ? C.k : C.g }); P.d(() => box(16, y + 12, 448, 1, C.i));
-        for (let i = 0; i < POSTI; i++) { const x = X + i * LW, qui = st.a === a && st.i === i, urto = altro && altro.azione === a && altro.posto === i, c = IM.mappa[a][i]; P.b(x, y, LW - 4, 12, { cls: 'tasto', dati: { a, i }, lab: `${nome(a)} ${i + 1}: ${IM.nome(c) || t('tasti.nessuno')}`, fuoco: qui && !altro }, f => {
-          const asc = qui && st.fase === 'ascolta', acceso = asc ? Math.floor(performance.now() / 300) % 2 : f; box(x, y, LW - 4, 12, acceso ? C.k : C.w, urto || orfana ? C.r : f || qui ? C.k : C.i); testo(asc ? '...' : IM.nome(c) || '-', x + 5, y + 3, acceso ? C.w : urto ? C.r : c ? C.k : C.g, { gr: qui && !!c }); }); } });
-      const n = st.fase === 'ascolta' ? [t('tasti.premi', { azione: nome(st.a) })] : altro ? [t('tasti.conflitto', { tasto: IM.nome(st.c), azione: nome(altro.azione) }), 1] : st.nota || [t('tasti.aiuto')]; P.d(k => { box(16, 217, 448, 14, C.w, n[1] ? C.r : C.k); testo(n[0], 22, 221, n[1] ? C.r : k); });
-      let x = 16; if (altro) { if (IM.mappa[st.a][st.i]) x = P.bott(t('tasti.scambia'), x, 236, { modo: 'scambia' }, { fuoco: true }); x = P.bott(t('tasti.sovrascrivi'), x, 236, { modo: 'sovrascrivi' }, { fuoco: x === 16 }); P.bott(t('tasti.annulla'), x, 236, { no: '' }); }
-      else { x = P.bott(t('ui.indietro'), x, 236, { b: '' }, { fuoco: !st.a }); P.bott(t('tasti.ripristina'), x, 236, { rip: '' }); } }, altro || st.fase === 'ascolta' ? () => this.comandi(torna, { a: st.a, i: st.i }) : torna); this.senzaAttesa();
-    const fatto = (c, modo) => { const senza = IM.assegna(st.a, st.i, c, modo); salvaTasti(); AudioEngine.fx('timbro'); this.comandi(torna, { a: st.a, i: st.i, nota: senza ? [t('tasti.senza', { azione: nome(senza) }), 1] : [t('tasti.fatto', { azione: nome(st.a), tasto: IM.nome(IM.norma(c)) })] }); };
-    if (st.fase === 'ascolta') this.cattura = c => { // riceve il prossimo tasto o pulsante, prima di chiunque altro
-      if (c === 'Escape') { this.comandi(torna, { a: st.a, i: st.i }); return; } const k = IM.norma(c);
-      if (IM.riservato(k)) { this.comandi(torna, { a: st.a, i: st.i, nota: [t('tasti.riservato', { tasto: IM.nome(k) || c }), 1] }); return; }
-      if (IM.conflitto(st.a, st.i, k)) { AudioEngine.fx('vuotoago'); this.comandi(torna, { a: st.a, i: st.i, fase: 'conflitto', c: k }); return; } fatto(k); };
-    this.lega(d, '.tasto', b => this.comandi(torna, { a: b.dataset.a, i: +b.dataset.i, fase: 'ascolta' })); this.lega(d, '[data-modo]', b => fatto(st.c, b.dataset.modo)); this.lega(d, '[data-no]', () => this.comandi(torna, { a: st.a, i: st.i })); this.lega(d, '[data-b]', torna); this.legaTestata(d, torna);
-    this.lega(d, '[data-rip]', () => { IM.ripristina(); salvaTasti(); this.comandi(torna, { nota: [t('tasti.ripristinati')] }); });
-    this.svuota = b => { const a = b.dataset.a, i = +b.dataset.i; if (!IM.mappa[a][i]) return; IM.svuota(a, i); salvaTasti(); AudioEngine.fx('vuotoago'); this.comandi(torna, { a, i, nota: IM.mappa[a].some(Boolean) ? null : [t('tasti.senza', { azione: nome(a) }), 1] }); };
+    const IM = InputManager, pad = st.d === 'gamepad', dv = pad ? 'gamepad' : 'keyboard', m = IM.strato(dv), A = pad ? AZIONI_PAD : AZIONI, X = 113, LW = pad ? 57 : 117, altro = st.fase === 'conflitto' ? IM.conflitto(st.a, st.i, st.c) : null, nome = a => t('tasti.' + a), vai = (o = {}) => this.comandi(torna, { d: st.d, ...o }), qua = { a: st.a, i: st.i };
+    const asc = st.fase === 'ascolta', scambio = altro && !!m[st.a][st.i], sopra = altro && !IM.ultimaPausa(m, altro.azione, altro.posto), frase = (k, p, rosso) => () => [pezzi(k, p), rosso];
+    const d = this.mostra('foglio comandi', P => { this.testata(P, pad ? 'controller' : 'tastiera'); P.t(t('tasti.azione'), 16, 47, { col: C.g }); for (let i = 0; i < POSTI; i++) P.t(i + 1, X + i * LW + 4, 47, { col: C.g });
+      A.forEach((a, r) => { const y = 57 + r * 13, orfana = !m[a].some(Boolean); P.t(nome(a), 16, y + 3, { gr: 1 }); P.d(() => box(16, y + 12, pad ? 264 : 448, 1, C.i));
+        for (let i = 0; i < POSTI; i++) { const x = X + i * LW, w = LW - 4, qui = st.a === a && st.i === i, urto = altro && altro.azione === a && altro.posto === i; P.b(x, y, w, 13, { cls: 'tasto', dati: { a, i }, lab: `${nome(a)} ${i + 1}: ${IM.nome(m[a][i]) || t('tasti.nessuno')}`, fuoco: qui && !altro }, f => {
+          if (f && !(qui && asc)) box(x, y, w, 13, C.k); else if (qui && !asc) box(x, y, w, 13, C.w, C.k); else if (orfana) box(x, y, w, 13, null, C.r); InputGlyph(a, { dispositivo: dv, posto: i, stato: qui && asc ? 'ascolto' : urto ? 'conflitto' : f ? 'inverso' : '' }).disegna(x + 4, y); }); } });
+      if (pad) this.pannelloPad(P, st);
+      const n = asc ? () => [pezzi(pad ? 'tasti.premiPad' : 'tasti.premi', { azione: nome(st.a), s: Math.max(1, Math.ceil((IM.scade - performance.now()) / 1000)) })] : altro ? frase('tasti.conflitto', { tasto: glifoCodice(st.c), azione: nome(altro.azione) }, 1) : st.fase === 'prova' ? frase('pad.provaD', { start: glifoCodice('Pad9') }) : st.nota || (pad ? () => [pezzi('tasti.aiutoPad', { ok: glifoCodice('Pad0'), svuota: glifoCodice('Pad3'), no: glifoCodice('Pad1') })] : frase('tasti.aiuto'));
+      P.d(k => { const [L, rosso] = n(); box(16, 217, 448, 16, C.w, rosso ? C.r : C.k); stampaPezzi(L, 22, 221, rosso ? C.r : k); });
+      let x = 16; if (altro) { if (scambio) x = P.bott(t('tasti.scambia'), x, 237, { modo: 'scambia' }, { fuoco: true }); if (sopra) x = P.bott(t('tasti.sovrascrivi'), x, 237, { modo: 'sovrascrivi' }, { fuoco: x === 16 }); P.bott(t('tasti.annulla'), x, 237, { no: '' }, { fuoco: x === 16 }); }
+      else { x = P.bott(t('ui.indietro'), x, 237, { b: '' }, { fuoco: !st.a }); x = P.bott(t(pad ? 'tasti.ripristinaPad' : 'tasti.ripristina'), x, 237, { rip: dv }); P.bott(t('tasti.ripristinaTutto'), x, 237, { rip: '' }); } }, altro || asc || st.fase === 'prova' ? () => vai(qua) : torna); this.senzaAttesa();
+    const fatto = (c, modo) => { const senza = IM.assegna(st.a, st.i, c, modo); salvaTasti(); AudioEngine.fx('timbro'); vai({ ...qua, nota: senza ? frase('tasti.senza', { azione: nome(senza) }, 1) : frase('tasti.fatto', { azione: nome(st.a), tasto: glifoCodice(IM.norma(c)) }) }); };
+    if (asc) { IM.scade = performance.now() + 8000; // chi ha solo l'altro dispositivo non resta bloccato in attesa
+      IM.ascolto = c => { // riceve il prossimo comando, prima di chiunque altro
+        if (c === 'Escape') { vai(qua); return; } const k = IM.norma(c); if (IM.diPad(k) !== pad) { if (pad && k.startsWith('Mouse')) vai(qua); return; }
+        if (IM.riservato(k)) { vai({ ...qua, nota: frase('tasti.riservato', { tasto: pad ? glifoCodice(k.replace(/^(StickR).$/, '$1')) : IM.nome(k) || c }, 1) }); return; }
+        if (IM.conflitto(st.a, st.i, k)) { AudioEngine.fx('vuotoago'); vai({ ...qua, fase: 'conflitto', c: k }); return; } fatto(k); }; }
+    IM.prova = st.fase === 'prova';
+    this.lega(d, '.tasto', b => vai({ a: b.dataset.a, i: +b.dataset.i, fase: 'ascolta' })); this.lega(d, '[data-modo]', b => fatto(st.c, b.dataset.modo)); this.lega(d, '[data-no]', () => vai(qua)); this.lega(d, '[data-b]', () => st.fase === 'prova' ? vai() : torna()); this.legaTestata(d, torna);
+    this.lega(d, '[data-rip]', b => { IM.ripristina(b.dataset.rip || undefined); salvaTasti(); vai({ nota: frase('tasti.ripristinati') }); }); this.lega(d, '[data-prova]', () => vai(st.fase === 'prova' ? {} : { fase: 'prova' }));
+    this.lega(d, '[data-v]', b => { profilo.opz.vibra = IM.vibrazione = !profilo.opz.vibra; b.textContent = this.vVibra(); salva(); IM.vibra('piombo'); });
+    d.querySelectorAll('input').forEach(e => e.addEventListener('input', () => { IM.zone[e.dataset.z] = e.value / 100; salvaTasti(); }));
+    this.svuota = b => { const a = b.dataset.a, i = +b.dataset.i; if (!m[a][i]) return; AudioEngine.fx('vuotoago'); if (!IM.svuota(a, i, dv)) { vai({ a, i, nota: frase('tasti.ultimaPausa', {}, 1) }); return; } salvaTasti(); vai({ a, i, nota: m[a].some(Boolean) ? null : frase('tasti.senza', { azione: nome(a) }, 1) }); };
+  },
+  /* metà destra della scheda Controller: prova dal vivo, zone morte, vibrazione */
+  pannelloPad(P, st) {
+    const IM = InputManager, X = 292; P.d(() => testo(t(IM.pad ? 'pad.collegato' : IM.estraneo ? 'pad.estraneo' : 'pad.assente'), X, 47, IM.pad ? C.k : C.g));
+    const leva = (cx, l, i, premi) => P.d(() => { const p = IM.pad, z = IM.zone[l] * 16, g = p ? p.grezzi : [0, 0, 0, 0], vivo = Math.hypot(...(p ? p[l] : [0, 0])) > 0, k = Math.min(1, 1 / (Math.hypot(g[i], g[i + 1]) || 1)); disco(cx, 78, 17, 17, C.w, C.k); disco(cx, 78, z, z, scacchi(C.i, C.w)); box(cx - 1, 77, 2, 2, C.g); const x = Math.round(cx + g[i] * k * 14), y = Math.round(78 + g[i + 1] * k * 14); box(x - 2, y - 2, 5, 5, vivo || p && p.giu.has(premi) ? C.r : C.k); });
+    leva(X + 17, 'sx', 0, 'Pad10'); leva(X + 55, 'dx', 2, 'Pad11');
+    P.d(() => { const su = n => !!IM.pad && IM.pad.giu.has('Pad' + n), riga = (L, x, y) => { for (const n of L) { const s = Glifi.di('Pad' + n); Glifi.stampa(s, x, y, su(n) ? ROSSO : null); x += s.w + 2; } return x; };
+      riga([6, 4, 5, 7], X + 80, 59); const x = riga([2, 0, 1, 3], X + 80, 73) + 3; Glifi.stampa(Glifi.di('PadCroce'), x, 73); [12, 13, 14, 15].forEach((n, i) => { if (su(n)) box(x + [4, 4, 1, 7][i], 73 + [1, 7, 4, 4][i], 3, 3, C.r); }); riga([8, 9], X + 80, 87); });
+    ['sx', 'dx'].forEach((l, i) => { const y = 105 + i * 24, n = t(l === 'sx' ? 'pad.zonaSx' : 'pad.zonaDx'); P.t(n, X, y, { gr: 1 }); const e = P.el('input', X, y + 9, 172, 13, { dati: { z: l }, lab: n }); e.type = 'range'; e.min = ZONA.min * 100; e.max = ZONA.max * 100; e.step = 1; e.value = Math.round(IM.zone[l] * 100); P.d(k => { testo(IM.zone[l].toFixed(2), 464, y, k, { al: 'r' }); righelloPx(X, y + 10, 172, 10, (IM.zone[l] - ZONA.min) / (ZONA.max - ZONA.min), 8, C.k); if (document.activeElement === e) box(X - 2, y + 8, 176, 14, null, k); }); });
+    P.bott(this.vVibra(), X, 156, { v: '' }, { w: 172 }); P.bott(t('pad.prova'), X, 177, { prova: '' }, { w: 172, fuoco: st.fase === 'prova' });
   },
   pausa() {
     if (G.stato !== 'gioco' || G.trans || !G.run) return; G.stato = 'pausa'; const r = G.run, ch = Object.keys(r.chiose); let nota = ['', t('pausa.aiuto')];
@@ -192,15 +210,16 @@ function naviga(dx, dy) {
 const FRECCE = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
 /* una pressione, da tastiera o mouse, diventa un'azione */
 function esegui(az, codice) {
-  const mouse = codice.startsWith('Mouse');
+  const mouse = codice.startsWith('Mouse'), pad = InputManager.diPad(codice);
   if (az === 'muteAudio') { mutoSiNo(); return; } if (az === 'fullscreen') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => { }); return; }
   if (UI.aperto) return; if (az === 'pauseMenu') { UI.pausa(); return; }
-  if (az === 'primaryAttack' || az === 'secondaryAction') In.modo = mouse ? 'mouse' : 'tasti'; if (az === 'primaryAttack') { In.att = true; In.attB = .16; } if (az === 'secondaryAction') In.agoB = .16; if (az === 'dash') In.scattoB = .16; if (az === 'interact') In.usaB = .16;
+  if (!pad && (az === 'primaryAttack' || az === 'secondaryAction')) InputManager.usa(mouse ? 'mouse' : 'tasti'); if (az === 'primaryAttack') { if (!pad) In.att = true; In.attB = .16; } if (az === 'secondaryAction') In.agoB = .16; if (az === 'dash') In.scattoB = .16; if (az === 'interact') In.usaB = .16;
   if (az === 'skipTutorial' && G.room && G.room.tut && !G.trans && G.stato === 'gioco') entraPorta({ ...G.run.grafo.col[0][0], i: 0 });
 }
 function lascia(codice) { const az = InputManager.rilascia(codice); if (az === 'primaryAttack' && !InputManager.attiva(az)) In.att = false; }
 addEventListener('keydown', e => {
-  const k = e.code; if (UI.cattura) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) UI.cattura(k); return; }
+  const k = e.code; if (InputManager.ascolto) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) InputManager.ascolto(k); return; }
+  if (!e.repeat && In.modo === 'pad') InputManager.usa('tasti');
   if (e.ctrlKey || e.metaKey || e.altKey) return; const campo = e.target.tagName === 'INPUT';
   if (k !== 'Escape') AudioEngine.avvia(); /* il primo tasto sblocca l'audio */
   /* niente scorrimento della pagina che ospita il gioco */
@@ -216,31 +235,52 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { lascia(e.code); if (e.code === 'Space' && UI.aperto) e.preventDefault(); });
 function cambiaLingua(l) { LOC.imposta(l); profilo.opz.lingua = LOC.lingua; timbri = []; if (G.room) G.room.num = []; salva(); }
-function salvaTasti() { profilo.opz.tasti = InputManager.copia(InputManager.mappa); salva(); }
+function salvaTasti() { const o = profilo.opz, IM = InputManager; o.tasti = IM.copia(IM.mappa); o.pad = IM.copia(IM.gamepadBindings); o.zone = { ...IM.zone }; salva(); }
 function mutoSiNo() { const o = profilo.opz; o.muto = !o.muto; AudioEngine.imposta(o); AudioEngine.avvia(); AudioEngine.fx('ui'); salva(); const b = ui.querySelector('[data-m]'); if (b) b.textContent = UI.vMuto(); }
 const punta = e => { const r = palco.getBoundingClientRect(); In.ax = (e.clientX - r.left) / r.width * W; In.ay = (e.clientY - r.top) / r.height * H; };
-addEventListener('pointermove', e => { punta(e); if (Math.abs(e.movementX) + Math.abs(e.movementY) > 1) In.modo = 'mouse'; });
+/* dal controller si torna indietro con un tasto o un clic: un urto al mouse non basta */
+addEventListener('pointermove', e => { punta(e); if (In.modo !== 'pad' && Math.abs(e.movementX) + Math.abs(e.movementY) > 1) In.modo = 'mouse'; });
 addEventListener('pointerdown', () => AudioEngine.avvia(), true); addEventListener('pointerup', () => AudioEngine.avvia(), true);
 let mangia = false; // il pulsante appena assegnato non deve anche premere ciò che ha sotto
-addEventListener('pointerdown', e => { if (!UI.cattura) return; mangia = true; e.preventDefault(); e.stopPropagation(); UI.cattura('Mouse' + e.button); }, true);
+addEventListener('pointerdown', e => { if (!InputManager.ascolto) { if (In.modo === 'pad') InputManager.usa('mouse'); return; } mangia = true; e.preventDefault(); e.stopPropagation(); InputManager.ascolto('Mouse' + e.button); }, true);
 for (const n of ['click', 'auxclick']) addEventListener(n, e => { if (mangia) { e.preventDefault(); e.stopPropagation(); } mangia = false; }, true);
 addEventListener('pointerup', () => { if (mangia) setTimeout(() => { mangia = false; }); }, true);
-palco.addEventListener('pointerdown', e => { if (UI.aperto) return; punta(e); const c = 'Mouse' + e.button, az = InputManager.premi(c); In.modo = 'mouse'; if (az) esegui(az, c); e.preventDefault(); });
+palco.addEventListener('pointerdown', e => { if (UI.aperto) return; punta(e); const c = 'Mouse' + e.button, az = InputManager.premi(c); InputManager.usa('mouse'); if (az) esegui(az, c); e.preventDefault(); });
 /* un secondo pulsante mentre il primo è giù non genera pointerdown: arriva come pointermove con il pulsante cambiato */
 addEventListener('pointermove', e => { if (e.button < 0) return; const c = 'Mouse' + e.button; if (!(e.buttons & [1, 4, 2, 8, 16][e.button])) { lascia(c); return; } if (UI.aperto || !palco.contains(e.target)) return; const az = InputManager.premi(c); if (az) esegui(az, c); });
 addEventListener('mouseup', e => { if (e.button > 2) e.preventDefault(); }); // i pulsanti laterali non devono cambiare pagina
 addEventListener('pointerup', e => lascia('Mouse' + e.button)); addEventListener('pointercancel', e => lascia('Mouse0')); addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('blur', () => { InputManager.azzera(); In.att = false; UI.pausa(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { UI.pausa(); if (AudioEngine.ctx) AudioEngine.ctx.suspend(); } else if (AudioEngine.ctx) AudioEngine.avvia(); });
-const padPrima = {}; let padNav = 0;
+/* ---------- controller ----------
+   Nei menu i comandi sono fissi, come Invio ed Esc: croce o levetta per spostarsi, A conferma, B o Start torna indietro, LB/RB cambia scheda, Y svuota una casella. */
+let padNav = 0, padFermo = false, padUscita = 0;
+function trovaPad() {
+  const IM = InputManager, L = navigator.getGamepads ? [...navigator.getGamepads()].filter(p => p && p.connected) : [], S = L.filter(p => p.mapping === 'standard'), usato = p => p.buttons.some(b => b.pressed); IM.estraneo = !S.length && L.length > 0;
+  const g = S.find(p => IM.pad && p.index === IM.pad.indice); if (g && usato(g)) return g; return S.find(usato) || g || S[0] || null; // con più controller vale quello che si tocca
+}
 function leggiComandi() {
-  let [x, y] = InputManager.asse();
-  const pad = navigator.getGamepads ? [...navigator.getGamepads()].find(p => p && p.connected && p.mapping === 'standard') : null;
-  if (pad) {
-    const B2 = i => pad.buttons[i] && pad.buttons[i].value > .4, giu = i => { const v = B2(i), r = v && !padPrima[i]; padPrima[i] = v; return r; }, lx = pad.axes[0], ly = pad.axes[1], rx = pad.axes[2], ry = pad.axes[3]; const a = giu(0), b = giu(1), xx = giu(2), yy = giu(3), rb = giu(5), rt = giu(7), lb = giu(4), lt = giu(6), st = giu(9); if (a || b || xx || rb || rt || st) AudioEngine.avvia();
-    if (UI.aperto) { const dx = (B2(15) ? 1 : 0) - (B2(14) ? 1 : 0) || (Math.abs(lx) > .6 ? Math.sign(lx) : 0), dy = (B2(13) ? 1 : 0) - (B2(12) ? 1 : 0) || (Math.abs(ly) > .6 ? Math.sign(ly) : 0); if (dx || dy) { if (performance.now() > padNav) { padNav = performance.now() + 220; naviga(dx, dx ? 0 : dy); } } else padNav = 0; if (a && document.activeElement.tagName === 'BUTTON') document.activeElement.click(); else if ((b || st) && UI.indietro && performance.now() > blocco0) UI.indietro(); }
-    else { if (Math.hypot(lx, ly) > .22) { x = lx; y = ly; In.modo = 'pad'; } if (Math.hypot(rx, ry) > .35) { In.stick = Math.atan2(ry, rx); In.modo = 'pad'; } else if (In.modo === 'pad') In.stick = null; if (xx || rt) In.attB = .16; if (B2(2) || B2(7)) In.attB = Math.max(In.attB, .02); if (b || rb) In.agoB = .16; if (a || lb || lt) In.scattoB = .16; if (yy) In.usaB = .16; if (st) UI.pausa(); }
+  const IM = InputManager, ora = performance.now(); [In.x, In.y] = IM.asse(); if (IM.ascolto && ora > IM.scade) IM.ascolto('Escape');
+  const g = trovaPad(); if (!g) { if (IM.pad) { IM.pad = null; IM.prova = false; if (In.modo === 'pad') { IM.usa('tasti'); UI.pausa(); } } return; } // staccato in partita: pausa
+  const nuovi = IM.aggiorna(g), P = IM.pad; if (!P.giu.size) padFermo = false;
+  if (IM.ascolto) { if (nuovi.length) { padFermo = true; IM.ascolto(nuovi[0]); IM.zittisci(); } return; }
+  if (nuovi.some(c => c.startsWith('Pad'))) { AudioEngine.avvia(); IM.usa('pad'); } else if (In.modo !== 'pad' && IM.mosso()) IM.usa('pad');
+  if (IM.prova) { if (!P.giu.has('Pad9')) padUscita = 0; else if (!padUscita) padUscita = ora; else if (ora - padUscita > 700) { padUscita = 0; padFermo = true; UI.indietro(); } return; }
+  if (In.modo !== 'pad') return;
+  if (UI.aperto) { menuPad(nuovi, ora); if (IM.pad) IM.zittisci(); return; }
+  for (const c of nuovi) { const az = IM.azione(c); if (az) esegui(az, c); } if (UI.aperto) { IM.zittisci(); return; }
+  if (IM.attivaPad('primaryAttack')) In.attB = Math.max(In.attB, .02);
+  const [x, y] = IM.assePad(); if (x || y) { In.x = x; In.y = y; } In.stick = P.dx[0] || P.dx[1] ? Math.atan2(P.dx[1], P.dx[0]) : null;
+}
+function menuPad(nuovi, ora) {
+  const P = InputManager.pad, on = c => P.giu.has(c) ? 1 : 0, [lx, ly] = P.sx, oriz = Math.abs(lx) >= Math.abs(ly), dx = on('Pad15') - on('Pad14') || (oriz && Math.abs(lx) > .5 ? Math.sign(lx) : 0), dy = on('Pad13') - on('Pad12') || (!oriz && Math.abs(ly) > .5 ? Math.sign(ly) : 0), a = document.activeElement;
+  if (!dx && !dy) { padNav = 0; padFermo = false; }
+  else if (!padFermo && ora > padNav) { const cursore = dx && a.tagName === 'INPUT'; padNav = ora + (cursore ? 70 : padNav ? 160 : 300); if (cursore) { a.value = +a.value + dx * (a.max > 50 ? 2 : 1); a.dispatchEvent(new Event('input')); } else naviga(dx, dx ? 0 : dy); }
+  for (const c of nuovi) {
+    if (c === 'Pad0') { if (a.tagName === 'BUTTON') a.click(); return; } if (c === 'Pad1' || c === 'Pad9') { if (UI.indietro && ora > blocco0) UI.indietro(); return; }
+    if (c === 'Pad3' && a.classList.contains('tasto')) { UI.svuota(a); return; }
+    if (c === 'Pad4' || c === 'Pad5') { const T = [...ui.querySelectorAll('[data-scheda]')].reverse(), i = T.findIndex(b => b.dataset.su !== undefined), b = T[i + (c === 'Pad5' ? 1 : -1)]; if (T.length) { if (b) b.click(); return; } }
+    if (InputManager.azione(c) === 'muteAudio') { mutoSiNo(); return; }
   }
-  In.x = x; In.y = y;
 }
 
 /* ---------- ciclo ---------- */
@@ -255,4 +295,4 @@ function quadro(ora) {
   requestAnimationFrame(quadro); let dt = Math.min(.1, (ora - ultimo) / 1000); ultimo = ora; if (dt < 0) dt = 0; leggiComandi(); if (G.run) AudioEngine.atto = G.run.atto; resto += dt; let n = 0; while (resto >= 1 / 60 && n++ < 5) { passo(1 / 60); resto -= 1 / 60; } if (n >= 5) resto = 0; stampa();
 }
 function stampa() { if (G.room) disegna(); else if (!UI.aperto || UI.aperto.classList.contains('titolo')) copertina(); if (UI.aperto) UI.stampa(); if (G.trans) voltata(G.trans); pubblica(); }
-impostaCanvas($('#tela')); AudioEngine.imposta(profilo.opz); InputManager.carica(profilo.opz.tasti); LOC.imposta(profilo.opz.lingua || LOC.rileva()); adatta(); UI.titolo(); requestAnimationFrame(quadro);
+impostaCanvas($('#tela')); AudioEngine.imposta(profilo.opz); InputManager.carica(profilo.opz.tasti, profilo.opz.pad, profilo.opz.zone); InputManager.vibrazione = profilo.opz.vibra !== false; LOC.imposta(profilo.opz.lingua || LOC.rileva()); adatta(); UI.titolo(); requestAnimationFrame(quadro);

@@ -1,18 +1,20 @@
-# Sotto il Vetro, v1.3
+# Sotto il Vetro, v1.3b
 
 Apri `gioco/index.html` con un doppio clic. Nessuna installazione, nessuna connessione, nessuna libreria esterna.
 
 ## Comandi
 | Azione | Mouse e tastiera | Solo tastiera | Gamepad |
 |---|---|---|---|
-| Muovi | WASD | frecce | levetta sinistra |
+| Muovi | WASD | frecce | levetta sinistra o croce |
 | Stecca | tasto sinistro | J | RT o X |
 | Ago | tasto destro | K | RB o B |
-| Scatto, serra il filo | Spazio o Maiusc | L | A |
+| Scatto, serra il filo | Spazio o Maiusc | L | A, LB o LT |
 | Compra, tratta | E | E | Y |
 | Pausa | P o Esc | P o Esc | Start |
+| Muto | M | M | Select |
+| Mira | puntatore | automatica | levetta destra, altrimenti automatica |
 
-F schermo intero, M muto. Tastiera e mouse si riassegnano in **Impostazioni, Comandi** (dal titolo o dalla pausa); il gamepad è fisso. Le frecce navigano i menu ed Esc apre la pausa, con qualunque mappa.
+F schermo intero. Tutto si riassegna in **Impostazioni**, schede **Tastiera** e **Controller** (dal titolo o dalla pausa). Nei menu il controller ha comandi fissi: croce o levetta per spostarsi, A conferma, B torna indietro, LB e RB cambiano scheda, Y svuota una casella. Le frecce navigano i menu ed Esc apre la pausa, con qualunque mappa.
 
 ## Mettere il gioco su itch.io
 1. `python strumenti/pacchetto.py` rigenera `sotto-il-vetro-itch.zip`.
@@ -33,10 +35,12 @@ Il gioco è una cartella statica: si può incorporare così com'è in Electron o
 | `gioco/js/disegno.js` | grafica della partita e colonna di stato |
 | `gioco/js/interfaccia.js` | menu, comandi, ciclo principale |
 | `gioco/js/locale.js` | tutti i testi, `LOCALE.it` e `LOCALE.en`, funzione `t(chiave, parametri)` |
-| `gioco/js/input.js` | `InputManager`: mappa dei tasti, conflitti, nomi per i testi a schermo |
+| `gioco/js/input.js` | `InputManager`: i due strati di comandi, conflitti, dispositivo attivo, zone morte, vibrazione |
+| `gioco/js/glifi.js` | atlante delle icone dei comandi, `InputGlyph(azione)`, frasi con icone |
 | `gioco/js/audio.js` | `AudioEngine`: tutti i suoni e il battito della Cadenza |
 | `strumenti/bot.js` | bot di prova per il bilanciamento |
 | `strumenti/audio-prova.js` | misura e provino dell'audio |
+| `strumenti/pad-prova.js` | 45 prove del controller, con un controller finto |
 | `strumenti/lingue-prova.js` | prove di lingue, comandi e impaginazione |
 | `strumenti/verifica.js` | 26 prove automatiche delle regole v1.1 |
 
@@ -93,18 +97,59 @@ Ogni suono è una riga di `AudioEngine.SFX`: priorità, intervallo minimo, voci 
 | `boss.<id>`, `atto.<0-2>`, `premio.<id>`, `causa.<id>` | macchine, atti, premi delle porte, chi ti ha fermato |
 | `memoria.<0-11>`, `epilogo.<ferma, volta>` | `[titolo, testo]` |
 | `hud`, `porta`, `bottega`, `tutorial`, `timbro` | testi in partita |
+| `pad` | pannello del controller |
 | `titolo`, `ui`, `chiose`, `leggi`, `corte`, `resoconto`, `morte`, `righe`, `pausa`, `finale` | menu e schede |
 | `opz`, `tasti`, `tasto` | Impostazioni, azioni, nomi dei tasti |
 
 **Terza lingua:** copia il blocco `en` in `LOCALE` con un altro codice, aggiungilo a `LOC.nomi` e alla lista `['it', 'en']` in `opzioni` (`interfaccia.js`).
 
-**Nuova azione:** aggiungila a `PREDEFINITI` e `PAD` (`input.js`), a `tasti.<azione>` nelle due lingue e a `esegui` (`interfaccia.js`).
+**Nuova azione:** aggiungila a `PREDEFINITI` e `PREDEFINITI_PAD` (`input.js`), a `tasti.<azione>` nelle due lingue e a `esegui` (`interfaccia.js`).
 
 ### Checklist
 1. Impostazioni, English: titolo, menu e nome della scheda del browser cambiano subito.
 2. In partita: pausa, Impostazioni, cambia lingua, riprendi. Stanza, telaio e chiose restano.
-3. Comandi: assegna `J` allo scatto. Appare l'avviso; prova Scambia, Sovrascrivi e Annulla.
+3. Scheda Tastiera: assegna `J` allo scatto. Appare l'avviso; prova Scambia, Sovrascrivi e Annulla.
 4. Prova `Tab`: viene rifiutato. `Esc` annulla l'attesa. `Canc` svuota una casella.
 5. Cambia il tasto di "Compra, tratta": in Bottega il testo mostra quello nuovo, e quello vecchio non compra più.
-6. Ricarica la pagina: lingua e tasti restano. Ripristina predefiniti li riporta all'origine.
+6. Ricarica la pagina: lingua e tasti restano. Ripristina tastiera riporta i tasti all'origine.
 7. In console, dopo `bot.js` e `lingue-prova.js`: `ProvaLingue()` e `ProvaImpaginazione()`.
+
+## Controller e icone v1.3b
+
+### Come funziona
+- `InputManager.mappa` (tastiera e mouse) e `InputManager.gamepadBindings` (controller) hanno le stesse azioni e tre posti ciascuna. Si salvano in `profilo.opz.tasti`, `.pad` e `.zone`.
+- `InputManager.activeDevice` vale `keyboard` o `gamepad`. Cambia al primo pulsante o alla prima levetta spostata, e torna indietro al primo tasto o clic. Mentre si aspetta un nuovo comando resta fermo.
+- Zone morte radiali, una per levetta: 0.18 il movimento, 0.25 la mira, fra 0.05 e 0.45.
+- Vibrazione: breve sul terzo colpo e sulla caduta di piombo, più lunga sulla Rilegatura. Mai da tastiera.
+- Riservati: la levetta destra (mira) e il pulsante centrale. La pausa conserva sempre almeno un pulsante. Lo schermo intero resta solo su tastiera, perché il browser lo concede solo a tasti e clic.
+
+### Mappatura delle icone
+| Codice | Xbox, predefinito | PlayStation | Nintendo |
+|---|---|---|---|
+| `Pad0` `Pad1` `Pad2` `Pad3` | A B X Y, in un tondo | croce, cerchio, quadrato, triangolo | B A Y X |
+| `Pad4` `Pad5` | LB RB, dorsale | L1 R1 | L R |
+| `Pad6` `Pad7` | LT RT, grilletto con base doppia | L2 R2 | ZL ZR |
+| `Pad8` `Pad9` | SELECT START, pastiglia | SHARE OPTIONS | - + |
+| `Pad10` `Pad11` | L3 R3, pastiglia | L3 R3 | L3 R3 |
+| `Pad12`-`Pad15` | croce con il braccio premuto pieno | uguale | uguale |
+| `StickLU` `LD` `LL` `LR` | tondo L con freccia | uguale | uguale |
+| `StickL`, `PadCroce` | levetta e croce intere | uguale | uguale |
+
+| Codice | Icona |
+|---|---|
+| `Mouse0` `Mouse1` `Mouse2` | mouse con il pulsante sinistro, la rotella o il destro pieni |
+| `Mouse3` `Mouse4` | mouse con 4 o 5 |
+| `ArrowUp`... | tasto con freccia |
+| ogni altro tasto | tasto con il suo nome, largo quanto serve |
+
+Stati di `InputGlyph(azione, { dispositivo, posto, stato })`: `inverso` su fondo nero, `attivo` rosso, `ascolto` bordo rosso tratteggiato che lampeggia, `conflitto` rosso con il bollo "!".
+
+### Checklist
+1. **Cambio a caldo.** In Bottega, accanto a un banco: premi un pulsante del controller e l'icona diventa Y; premi un tasto e torna E.
+2. **Rimappatura.** Scheda Controller, casella "Compra, tratta", A, poi L3. La A usata per scegliere non viene catturata. Senza risposta l'attesa finisce dopo 8 secondi.
+3. **Conflitti.** Assegna X allo scatto: avviso rosso e bollo sulla casella occupata. Prova Scambia, Sovrascrivi, Annulla. Prova a dare Start a un'altra azione: Sovrascrivi non c'è.
+4. **Prova dal vivo.** "Prova i pulsanti": ciò che premi diventa rosso, Start tenuto premuto esce. Alza la zona morta finché il quadratino a levetta ferma è nero.
+5. **Ripristino.** Ripristina controller non tocca la tastiera, e viceversa. La scelta sulla vibrazione resta com'è.
+6. **Vibrazione.** Terzo colpo della stecca su un nemico: impulso breve. Con "Vibrazione: no" niente.
+7. **Distacco.** Stacca il controller in partita: il gioco va in pausa.
+8. In console, dopo `pad-prova.js`: `ProvaPad()`.

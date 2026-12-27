@@ -3,7 +3,7 @@
 
 /* ---------- profilo (resta) ---------- */
 const CHIAVE = 'sotto-il-vetro:profilo';
-const PROFILO0 = { v: 1, frammenti: 0, righe: {}, memorie: [], vinte: 0, risalite: 0, grani: 0, record: 0, tiratura: 0, tiraturaMax: 0, tutorial: false, finali: [], opz: { generale: 0.8, musica: 0.6, effetti: 0.8, muto: false, scosse: true, lingua: null, tasti: null } };
+const PROFILO0 = { v: 1, frammenti: 0, righe: {}, memorie: [], vinte: 0, risalite: 0, grani: 0, record: 0, tiratura: 0, tiraturaMax: 0, tutorial: false, finali: [], opz: { generale: 0.8, musica: 0.6, effetti: 0.8, muto: false, scosse: true, lingua: null, tasti: null, pad: null, zone: null, vibra: true } };
 let profilo = JSON.parse(JSON.stringify(PROFILO0));
 try { const s = JSON.parse(localStorage.getItem(CHIAVE)); if (s && s.v === 1) profilo = Object.assign(profilo, s, { opz: Object.assign({}, PROFILO0.opz, s.opz) }); } catch (e) { /* archivio non disponibile: si gioca lo stesso */ }
 function salva() { try { localStorage.setItem(CHIAVE, JSON.stringify(profilo)); } catch (e) { } }
@@ -269,7 +269,7 @@ function feritoGiocatore(dmg, causa) {
   }
   return true;
 }
-function muori() { G.stato = 'morte'; G.morteT = 0; cenere(G.p.x, G.p.y, 40, 'k'); AudioEngine.fx('rilegatura'); scuoti(14); G.p.punti = []; }
+function muori() { G.stato = 'morte'; G.morteT = 0; cenere(G.p.x, G.p.y, 40, 'k'); AudioEngine.fx('rilegatura'); InputManager.vibra('rilegatura'); scuoti(14); G.p.punti = []; }
 /* grani: persi alla rilegatura, salvo la Riga incisa */
 function chiudiConti() { profilo.frammenti += G.run.framm; profilo.grani = Math.floor(G.run.grani * 0.4 * riga('tasca')); salva(); }
 
@@ -307,7 +307,7 @@ function schianto(g, x, y) {
   if (n >= 3) { numero(x, y - 76, '×' + n, 'crit', true); }
   if (n >= 2 && G.run.livelli.carta > 0) R.zone.push({ k: 'griglia', x, y, r: 140, t: 3, d: 3 });
   if (n >= 2) for (let i = 0; i < ha('origami'); i++) gru(x, y);
-  if (ha('caduta')) { FX({ k: 'forma', x, y, t: 0.45 }); for (const e of R.nem.slice()) if (Math.hypot(e.x - x, e.y - y) < 95) ferisci(e, 14 * ha('caduta'), { ang: Math.atan2(e.y - y, e.x - x), kb: 260 }); AudioEngine.asse('piombo', 1, x); }
+  if (ha('caduta')) { FX({ k: 'forma', x, y, t: 0.45 }); for (const e of R.nem.slice()) if (Math.hypot(e.x - x, e.y - y) < 95) ferisci(e, 14 * ha('caduta'), { ang: Math.atan2(e.y - y, e.x - x), kb: 260 }); AudioEngine.asse('piombo', 1, x); InputManager.vibra('piombo'); }
   if (n >= 3 && G.run.livelli.piombo > 0) { FX({ k: 'onda', x, y, t: 0.5, r: 700 }); for (const e of R.nem) if (!e.boss) { e.stun = Math.max(e.stun, 1); annulla(e); if (sin('pesante')) cornice(e.x, e.y); } }
 }
 function gru(x, y) { const R = G.room, max = G.run.livelli.carta > 1 ? 6 : 3; if (R.gru.length >= max) R.gru.shift(); R.gru.push({ x, y, vx: 0, vy: 0, t: 14, cd: 0.3, a: Math.random() * 6 }); }
@@ -322,7 +322,7 @@ function mira() {
 /* il colpo suona come l'asse dominante della build; il terzo pesa sempre come piombo */
 function suonaColpo(terzo, x) {
   const n = { ink: conta('ink'), carta: conta('carta'), piombo: conta('piombo') }, a = Object.keys(n).reduce((m, k) => n[k] > n[m] ? k : m);
-  AudioEngine.fx('colpo', 1, x); if (terzo) AudioEngine.asse('piombo', 1, x); if (n[a] && !(terzo && a === 'piombo')) AudioEngine.asse(a, terzo ? 0.7 : 0.8, x);
+  AudioEngine.fx('colpo', 1, x); if (terzo) { AudioEngine.asse('piombo', 1, x); InputManager.vibra('piombo'); } if (n[a] && !(terzo && a === 'piombo')) AudioEngine.asse(a, terzo ? 0.7 : 0.8, x);
 }
 function muoviGiocatore(dt) {
   const p = G.p, R = G.room; let ix = In.x, iy = In.y; const l = Math.hypot(ix, iy); if (l > 1) { ix /= l; iy /= l; }

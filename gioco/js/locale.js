@@ -152,7 +152,6 @@ const LOCALE = {
       tir: 'T{n}',
       cadenza: 'Cadenza',
       muto: 'Muto',
-      mutoTasto: 'Muto ({tasto})',
       rotativa: 'ULTIMA EDIZIONE',
       doppio: 'Doppio bottino',
       avvicinati: 'Avvicinati',
@@ -182,14 +181,13 @@ const LOCALE = {
     },
     tutorial: {
       muovi: 'Muoviti',
-      muoviD: '{tasti} o levetta',
       colpisci: 'Colpisci con la stecca',
       cuci: 'Cuci due sagome',
       serra: 'Scatta per serrare il filo',
       serraD: '{tasto}: i cuciti si schiantano fra loro',
       sali: 'Sali',
       saliD: 'attraversa la porta in alto',
-      salta: '{tasto}: salta'
+      salta: '{tasto} salta'
     },
     timbro: {
       composizione: 'COMPOSIZIONE',
@@ -220,6 +218,7 @@ const LOCALE = {
     chiose: {
       scegli: 'Scegli una chiosa',
       aiuto: '1, 2, 3 o frecce e Invio',
+      aiutoPad: '{muovi} e {ok}',
       compone: 'Compone: {n}',
       rischio: ' (rischio)',
       seconda: 'Seconda copia',
@@ -289,7 +288,8 @@ const LOCALE = {
     },
     opz: {
       generale: 'Generale',
-      comandi: 'Comandi',
+      tastiera: 'Tastiera',
+      controller: 'Controller',
       lingua: 'Lingua',
       volume: 'Volume',
       cadenza: 'Cadenza',
@@ -309,7 +309,6 @@ const LOCALE = {
     },
     tasti: {
       azione: 'Azione',
-      pad: 'Gamepad',
       moveUp: 'Su',
       moveDown: 'Giù',
       moveLeft: 'Sinistra',
@@ -323,19 +322,33 @@ const LOCALE = {
       fullscreen: 'Schermo intero',
       skipTutorial: 'Salta la prova',
       aiuto: 'Scegli una casella e premi il nuovo tasto. Canc la svuota. Esc apre sempre la pausa.',
-      premi: '{azione}: premi un tasto o un pulsante del mouse. Esc annulla.',
-      riservato: '{tasto} è riservato. Scegli un altro tasto.',
+      aiutoPad: 'Scegli una casella con {ok} e premi il nuovo pulsante. {svuota} la svuota, {no} torna indietro.',
+      premi: '{azione}: premi un tasto o un pulsante del mouse. Esc annulla. ({s})',
+      premiPad: '{azione}: premi un pulsante o inclina la levetta sinistra. Esc annulla. ({s})',
+      riservato: '{tasto} è riservato. Scegline un altro.',
+      ultimaPausa: 'La pausa deve avere almeno un pulsante.',
       conflitto: '{tasto} è già assegnato a: {azione}.',
       scambia: 'Scambia',
       sovrascrivi: 'Sovrascrivi',
       annulla: 'Annulla',
       fatto: '{azione}: ora {tasto}.',
       senza: '{azione}: nessun tasto assegnato.',
-      ripristina: 'Ripristina predefiniti',
+      ripristina: 'Ripristina tastiera',
+      ripristinaPad: 'Ripristina controller',
+      ripristinaTutto: 'Ripristina tutto',
       ripristinati: 'Comandi predefiniti ripristinati.',
-      nessuno: 'nessun tasto',
-      o: ' o ',
-      frecce: 'frecce'
+      nessuno: 'nessun comando',
+      o: ' o '
+    },
+    pad: {
+      collegato: 'Controller collegato',
+      assente: 'Nessun controller: premi un pulsante',
+      estraneo: 'Controller non riconosciuto dal browser',
+      zonaSx: 'Zona morta, movimento',
+      zonaDx: 'Zona morta, mira',
+      vibrazione: 'Vibrazione',
+      prova: 'Prova i pulsanti',
+      provaD: 'Prova: premi quello che vuoi. Tieni premuto {start} per uscire.'
     },
     tasto: {
       Space: 'Spazio',
@@ -363,7 +376,17 @@ const LOCALE = {
       Mouse3: 'Mouse 4',
       Mouse4: 'Mouse 5',
       num: 'Num {n}',
-      levetta: 'levetta sinistra'
+      StickL: 'Levetta sx',
+      StickR: 'Levetta dx',
+      croceta: 'Croce',
+      versoU: 'su',
+      versoD: 'giù',
+      versoL: 'sinistra',
+      versoR: 'destra',
+      croce: 'Croce ×',
+      cerchio: 'Cerchio',
+      quadro: 'Quadrato',
+      triangolo: 'Triangolo'
     }
   },
 
@@ -510,8 +533,7 @@ const LOCALE = {
       edizione: 'ed. {n}',
       tir: 'R{n}',
       cadenza: 'Cadence',
-      muto: 'Muted',
-      mutoTasto: 'Muted ({tasto})',
+      muto: 'Mute',
       rotativa: 'LAST EDITION',
       doppio: 'Double loot',
       avvicinati: 'Step closer',
@@ -541,14 +563,13 @@ const LOCALE = {
     },
     tutorial: {
       muovi: 'Move',
-      muoviD: '{tasti} or stick',
       colpisci: 'Strike with the bone folder',
       cuci: 'Stitch two dummies',
       serra: 'Dash to cinch the thread',
       serraD: '{tasto}: the stitched crash together',
       sali: 'Climb',
       saliD: 'go through the door at the top',
-      salta: '{tasto}: skip'
+      salta: '{tasto} skip'
     },
     timbro: {
       composizione: 'COMPOSITION',
@@ -579,6 +600,7 @@ const LOCALE = {
     chiose: {
       scegli: 'Choose a gloss',
       aiuto: '1, 2, 3 or arrows and Enter',
+      aiutoPad: '{muovi} and {ok}',
       compone: 'Composes: {n}',
       rischio: ' (risk)',
       seconda: 'Second copy',
@@ -648,7 +670,8 @@ const LOCALE = {
     },
     opz: {
       generale: 'General',
-      comandi: 'Controls',
+      tastiera: 'Keyboard',
+      controller: 'Controller',
       lingua: 'Language',
       volume: 'Volume',
       cadenza: 'Cadence',
@@ -668,7 +691,6 @@ const LOCALE = {
     },
     tasti: {
       azione: 'Action',
-      pad: 'Gamepad',
       moveUp: 'Up',
       moveDown: 'Down',
       moveLeft: 'Left',
@@ -682,19 +704,33 @@ const LOCALE = {
       fullscreen: 'Fullscreen',
       skipTutorial: 'Skip the test',
       aiuto: 'Pick a box and press the new key. Delete clears it. Esc always pauses.',
-      premi: '{azione}: press any key or mouse button. Esc cancels.',
-      riservato: '{tasto} is reserved. Choose another key.',
+      aiutoPad: 'Pick a box with {ok} and press the new button. {svuota} clears it, {no} goes back.',
+      premi: '{azione}: press any key or mouse button. Esc cancels. ({s})',
+      premiPad: '{azione}: press any button or tilt the left stick. Esc cancels. ({s})',
+      riservato: '{tasto} is reserved. Choose another one.',
+      ultimaPausa: 'Pause needs at least one button.',
       conflitto: '{tasto} is already assigned to: {azione}.',
       scambia: 'Swap',
       sovrascrivi: 'Overwrite',
       annulla: 'Cancel',
       fatto: '{azione}: now {tasto}.',
       senza: '{azione}: no key assigned.',
-      ripristina: 'Reset to defaults',
+      ripristina: 'Reset keyboard',
+      ripristinaPad: 'Reset controller',
+      ripristinaTutto: 'Reset all',
       ripristinati: 'Default controls restored.',
-      nessuno: 'no key',
-      o: ' or ',
-      frecce: 'arrows'
+      nessuno: 'no input',
+      o: ' or '
+    },
+    pad: {
+      collegato: 'Controller connected',
+      assente: 'No controller: press a button',
+      estraneo: 'Controller not recognised by the browser',
+      zonaSx: 'Deadzone, movement',
+      zonaDx: 'Deadzone, aim',
+      vibrazione: 'Vibration',
+      prova: 'Test the buttons',
+      provaD: 'Test: press anything. Hold {start} to leave.'
     },
     tasto: {
       Space: 'Space',
@@ -722,7 +758,17 @@ const LOCALE = {
       Mouse3: 'Mouse 4',
       Mouse4: 'Mouse 5',
       num: 'Num {n}',
-      levetta: 'left stick'
+      StickL: 'Left stick',
+      StickR: 'Right stick',
+      croceta: 'D-pad',
+      versoU: 'up',
+      versoD: 'down',
+      versoL: 'left',
+      versoR: 'right',
+      croce: 'Cross ×',
+      cerchio: 'Circle',
+      quadro: 'Square',
+      triangolo: 'Triangle'
     }
   }
 };
