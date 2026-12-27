@@ -85,7 +85,7 @@ function paragrafo(s, x, y, w, col = C.k, o = {}) { const L = avvolgi(s, w, o.k 
 /* ---------- sprite: # nero, g ardesia, w bianco, i ghiaccio, r vermiglio, e/E = bianco/nero che diventa rosso in telegrafia ---------- */
 const COD = { '.': 0, '#': 1, g: 2, w: 3, i: 4, r: 5, e: 6, E: 7 };
 function sprite(s) { const L = s.trim().split(/\s+/), w = Math.max(...L.map(l => l.length)), d = new Uint8Array(w * L.length); L.forEach((l, y) => { for (let x = 0; x < l.length; x++) d[y * w + x] = COD[l[x]] || 0; }); return { w, h: L.length, d }; }
-const TINTE = { norm: [0, 1, 2, 3, 4, 5, 3, 1], tele: [0, 1, 2, 3, 4, 5, 5, 5], lampo: [0, 1, 3, 3, 3, 3, 3, 3], ferito: [0, 5, 5, 3, 5, 5, 3, 5], ombra: [0, 1, 1, 1, 1, 1, 1, 1], spento: [0, 1, 4, 4, 4, 4, 4, 1], negativo: [0, 3, 2, 1, 1, 5, 1, 3] };
+const TINTE = { norm: [0, 1, 2, 3, 4, 5, 3, 1], tele: [0, 1, 2, 3, 4, 5, 5, 5], lampo: [0, 1, 3, 3, 3, 3, 3, 3], ferito: [0, 5, 5, 3, 5, 5, 3, 5], ombra: [0, 1, 1, 1, 1, 1, 1, 1], spento: [0, 1, 4, 4, 4, 4, 4, 1], negativo: [0, 3, 2, 1, 1, 5, 1, 3], grigio: [0, 2, 2, 3, 4, 2, 3, 2] };
 /* x, y = centro in basso, in pixel. o: {f: specchio, t: tinta, k: scala, d: 0..1 dissolvenza a blocchi e scanline} */
 function stampaSprite(S, x, y, o = {}) {
   const T = o.t || TINTE.norm, k = o.k || 1, x0 = Math.round(x) - (S.w * k >> 1), y0 = Math.round(y) - S.h * k;
@@ -114,4 +114,35 @@ const ICO = {
   bottega: sprite(`####### #g#g#g# ####### .#www#. .#w#w#. .#w#w#. #######`), boss: sprite(`####### ####### ...#... ...#... .#####. ####### #######`), ignoto: sprite(`.#####. #ww##w# #w##w## #wwww#. #ww#w#. #wwwww# .#####.`), grano: sprite(`.#####. #wwggg# #wgggg# #ggggg# #gggg## #ggg##. .####..`),
   lucida: sprite(`####### #wwwww# #w#w#w# #wwwww# #w#w#w# #wwwww# #######`), fredda: sprite(`#..#..# .#.#.#. ..###.. ####### ..###.. .#.#.#. #..#..#`), fresco: sprite(`..#.#.. .##.##. .##.##. ####### ####### .#####. ..###..`), antiriflesso: sprite(`####### #ww#ww# #w#ww## ##ww#w# #ww#ww# .##ww#. ..###..`)
 };
+/* una per chiosa, più i segni di stato: piano, frammento, fatto, vietato */
+Object.assign(ICO, {
+  penna: sprite('.....## ....##. ...##.. ..##... .##.... ##..... #......'),
+  macchia: sprite('.#...#. ..###.. .#####. ####### .#####. ..###.# #......'),
+  scia: sprite('....... #...... ##.#... ####.## ##.#### #....## .......'),
+  intinto: sprite('......# .....#. ....#.. ...#... .##.... ###.... ##.....'),
+  capillare: sprite('#..#..# .#.#.#. ..###.. ####### ..###.. .#.#.#. #..#..#'),
+  doppio: sprite('#..#... ##.##.. .##.##. ..##.## .##.##. ##.##.. #..#...'),
+  assorbi: sprite('####### #.....# #.#.#.# #..#..# #.#.#.# #.....# #######'),
+  salasso: sprite('...#... ..###.. .##.##. ##...## .##.##. .#####. ..###..'),
+  risguardo: sprite('####### #.....# #..#..# #.###.# #..#..# .#...#. ..###..'),
+  filigrana: sprite('#.....# .#...#. ..#.#.. ####### ..#.#.. .#...#. #.....#'),
+  origami: sprite('......# #....## ##..### ####### .#####. ..###.. ...#...'),
+  quaderno: sprite('###.... #.#.... ###.... ...#... ....### ....#.# ....###'),
+  piega: sprite('##...## #.#.#.# #..#..# #..#..# #..#..# #.#.#.# ##...##'),
+  segnalibro: sprite('.#####. .#####. .#####. .#####. .#####. .##.##. .#...#.'),
+  paravento: sprite('##..... #.##... #.#.##. #.#.#.# #.#.#.# ###.#.# ..#####'),
+  margine: sprite('#.....# #..#..# #.#...# ####### #.#...# #..#..# #.....#'),
+  corpo72: sprite('####### ....### ...###. ..###.. ..##... ....... #######'),
+  contraccolpo: sprite('#...#.. #..##.. #.##### #.##### #.##### #..##.. #...#..'),
+  fusione: sprite('..#..#. .#..#.. ..#..#. ....... ####### .#####. ..###..'),
+  interlinea: sprite('####### ....... ...#... ..###.. ...#... ....... #######'),
+  pesomorto: sprite('..###.. ..#.#.. .#####. .#####. ####### ####### #######'),
+  lega: sprite('.#####. #.....# #.###.# #.###.# #.###.# #.....# .#####.'),
+  caduta: sprite('..###.. ..###.. ....... #.###.# .#####. ..###.. ...#...'),
+  cliche: sprite('...#... ...#... ..###.. ####### ..###.. ...#... ...#...'),
+  piano: sprite('....### ....#.. ..###.. ..#.... ###.... #...... #######'),
+  framm: sprite('....... .##.... .###.#. ..##.## .....## .##.... .##....'),
+  fatto: sprite('....... ......# .....## #...##. ##.##.. .###... ..#....'),
+  vietato: sprite('..###.. .#...#. #...#.# #..#..# #.#...# .#...#. ..###..')
+});
 function icona(n, x, y, o = {}) { stampaSprite(ICO[n] || ICO.ignoto, x + (7 * (o.k || 1) >> 1), y + 7 * (o.k || 1), o); }

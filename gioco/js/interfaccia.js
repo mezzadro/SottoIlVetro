@@ -13,16 +13,27 @@ class Pagina {
   el(tag, x, y, w, h, o) { const e = document.createElement(tag); e.style.cssText = `left:${x / PW * 100}%;top:${y / PH * 100}%;width:${w / PW * 100}%;height:${h / PH * 100}%`; if (o.cls) e.className = o.cls; for (const k in o.dati || {}) e.dataset[k] = o.dati[k]; if (o.fuoco) e.dataset.f = ''; if (o.lab) { if (tag === 'button') e.textContent = o.lab; e.setAttribute('aria-label', o.lab); } if (o.dis) e.disabled = true; this.sez.appendChild(e); return e; }
   /* area cliccabile: disegna(attiva, inchiostro, carta) */
   b(x, y, w, h, o, disegna) { const e = this.el('button', x, y, w, h, o); this.ops.push(() => { const a = document.activeElement === e; disegna(a, a ? this.w : this.k, a ? this.k : this.w, e); }); return e; }
-  bott(s, x, y, dati, o = {}) { const w = o.w || largo(s, 1, 1) + 15; this.b(x, y, w, 17, { cls: 'bott', dati, lab: s, ...o }, (a, k, c, e) => { const v = e.disabled ? C.g : this.k; box(x, y, w, 17, a ? this.k : this.w, v); testo(e.textContent, x + 7, y + 5, e.disabled ? C.g : k, { gr: 1 }); }); return x + w + 6; }
+  /* anello di fuoco: fondo pieno e filo netto di 1px, bianco; vermiglio se l'azione non si può annullare */
+  fuoco(x, y, w, h, rischio) { box(x, y, w, h, this.k); box(x + 1, y + 1, w - 2, h - 2, null, rischio ? C.r : this.w); }
+  /* o.rischio: chiede una seconda pressione. o.su: () => vero | falso, stampa un interruttore */
+  bott(s, x, y, dati, o = {}) {
+    const w = o.w || Math.max(largo(s, 1, 1), o.rischio ? largo(t('ui.sicuro'), 1, 1) : 0) + 15; if (o.rischio) dati = { ...dati, rischio: '' };
+    this.b(x, y, w, 17, { cls: 'bott', dati, lab: s, ...o }, (a, k, c, e) => {
+      const arma = o.rischio && UI.armato(e); if (a) this.fuoco(x, y, w, 17, o.rischio); else box(x, y, w, 17, this.w, e.disabled ? C.g : this.k); if (arma) { box(x, y, w, 17, C.r, C.k); box(x + 1, y + 1, w - 2, 15, null, C.w); k = C.w; }
+      testo(arma ? t('ui.sicuro') : e.textContent, x + 7, y + 5, e.disabled ? C.g : k, { gr: 1 }); if (o.su) { const su = o.su(), q = x + w - 25; box(q, y + 4, 18, 9, su ? k : null, k); box(su ? q + 10 : q + 2, y + 6, 6, 5, su ? a ? this.k : this.w : k); } }); return x + w + 6; }
 }
 const UI = {
-  aperto: null, indietro: null, pag: null,
+  aperto: null, indietro: null, pag: null, arma: null,
+  /* azioni irreversibili: la prima pressione arma il pulsante, la seconda esegue. Spostarsi, Esc/B o tre secondi e mezzo lo disarmano */
+  armato(b) { const a = this.arma; if (a && a.b === b && (document.activeElement !== b || performance.now() - a.t > 3500)) this.arma = null; return !!this.arma && this.arma.b === b; },
+  sicuro(b) { const ora = performance.now(); if (this.armato(b)) { if (ora - this.arma.t < 250) return false; this.arma = null; return true; } b.focus({ preventScroll: true }); this.arma = { b, t: ora }; b.setAttribute('aria-label', b.textContent + ': ' + t('ui.sicuro')); AudioEngine.fx('vuotoago'); return false; },
+  torna() { if (this.arma && this.armato(this.arma.b)) { this.arma = null; return; } if (this.indietro && performance.now() > blocco0) this.indietro(); },
   mostra(cls, fn, back) {
-    InputManager.ascolto = null; InputManager.prova = false; ui.innerHTML = ''; const d = document.createElement('section'); d.className = cls; ui.appendChild(d); this.pag = new Pagina(d); fn(this.pag); this.aperto = d; this.indietro = back || null; blocco0 = performance.now() + (G.room ? 420 : 60); In.attB = In.agoB = In.scattoB = 0; In.att = false;
+    InputManager.ascolto = null; InputManager.prova = false; ui.innerHTML = ''; this.arma = null; const d = document.createElement('section'); d.className = cls; ui.appendChild(d); this.pag = new Pagina(d); fn(this.pag); this.aperto = d; this.indietro = back || null; blocco0 = performance.now() + (G.room ? 420 : 60); In.attB = In.agoB = In.scattoB = 0; In.att = false;
     const f = d.querySelector('[data-f]') || d.querySelector('button:not(:disabled)'); if (f) f.focus({ preventScroll: true }); palco.classList.remove('lotta'); return d;
   },
   chiudi() { ui.innerHTML = ''; this.aperto = null; this.indietro = null; G.stato = 'gioco'; palco.classList.add('lotta'); ultimo = performance.now(); },
-  lega(d, sel, fn) { d.querySelectorAll(sel).forEach((b, i) => { b.addEventListener('click', () => { if (performance.now() < blocco0) return; AudioEngine.avvia(); AudioEngine.fx('ui'); fn(b, i); }); b.addEventListener('pointermove', e => { if (!b.disabled && document.activeElement !== b && (e.movementX || e.movementY)) b.focus({ preventScroll: true }); }); /* solo se il mouse si muove: un foglio nuovo sotto un puntatore fermo non ruba il fuoco */ }); },
+  lega(d, sel, fn) { d.querySelectorAll(sel).forEach((b, i) => { b.addEventListener('click', () => { if (performance.now() < blocco0) return; AudioEngine.avvia(); if (b.dataset.rischio !== undefined && !this.sicuro(b)) return; AudioEngine.fx('ui'); fn(b, i); }); b.addEventListener('pointermove', e => { if (!b.disabled && document.activeElement !== b && (e.movementX || e.movementY)) b.focus({ preventScroll: true }); }); /* solo se il mouse si muove: un foglio nuovo sotto un puntatore fermo non ruba il fuoco */ }); },
   stampa() {
     identita(); tutto(); const c = this.aperto.classList;
     if (c.contains('finale')) box(0, 0, PW, PH, C.k); else if (c.contains('foglio')) { box(0, 0, PW, PH, C.w); box(6, 5, 468, 1, C.k); } else if (c.contains('inserto')) { box(IN.x + 4, IN.y + 4, IN.w, IN.h, scacchi(C.k)); box(IN.x, IN.y, IN.w, IN.h, C.w, C.k); }
@@ -33,8 +44,8 @@ const UI = {
     G.stato = 'menu'; G.room = null; G.run = null; AudioEngine.atto = 0; const V = [['via', t('titolo.via'), profilo.record ? t('titolo.record', { n: profilo.record }) : ''], ['giorno', t('titolo.giorno'), t('titolo.oggi')]];
     if (profilo.tiraturaMax) V.push(['tir', t('titolo.tiratura'), t('titolo.di', { a: profilo.tiratura + 1, b: profilo.tiraturaMax + 1 })]); V.push(['righe', t('titolo.righe'), t('titolo.frammenti', { n: profilo.frammenti })], ['mem', t('titolo.madre'), t('titolo.di', { a: profilo.memorie.length, b: MEMORIE.length })], ['opz', t('ui.impostazioni'), LOC.lingua.toUpperCase()]);
     const d = this.mostra('titolo', P => {
-      const k = largo(t('gioco.riga2'), 4, 1) > 190 ? 3 : 4; P.t(t('gioco.riga1'), 14, 20 + (4 - k) * 8, { k, gr: 1 }); P.t(t('gioco.riga2'), 14, 58, { k, gr: 1 }); P.par(t('titolo.intro'), 15, 108, 186); P.d(k => box(15, 152, 186, 2, k)); P.t('v1.3b', 201, 256, { al: 'r', col: C.g });
-      V.forEach(([a, n, q], i) => { const y = 154 + i * 15; P.b(15, y, 186, 15, { dati: { a }, lab: n, fuoco: !i }, (f, k, c) => { if (f) box(15, y, 186, 15, c); box(15, y + 14, 186, 1, C.k); testo(n, f ? 20 : 15, y + 4, k, { gr: 1 }); testo(q, 197, y + 4, k, { al: 'r' }); }); });
+      const k = largo(t('gioco.riga2'), 4, 1) > 190 ? 3 : 4; P.t(t('gioco.riga1'), 14, 20 + (4 - k) * 8, { k, gr: 1 }); P.t(t('gioco.riga2'), 14, 58, { k, gr: 1 }); P.par(t('titolo.intro'), 15, 108, 186); P.d(k => box(15, 152, 186, 2, k)); P.t('v1.4', 201, 256, { al: 'r' });
+      V.forEach(([a, n, q], i) => { const y = 154 + i * 15; P.b(15, y, 186, 15, { dati: { a }, lab: n, fuoco: !i }, (f, k, c) => { box(15, y + 14, 186, 1, C.k); if (f) P.fuoco(15, y, 186, 15); testo(n, f ? 20 : 15, y + 4, k, { gr: 1 }); testo(q, 197, y + 4, k, { al: 'r' }); }); });
     });
     this.lega(d, 'button', b => ({ via: () => this.parti(), giorno: () => this.parti(true), righe: () => this.righe(), mem: () => this.foglioMadre(), opz: () => this.opzioni(() => this.titolo()), tir: () => { profilo.tiratura = (profilo.tiratura + 1) % (profilo.tiraturaMax + 1); salva(); this.titolo(); $('[data-a=tir]').focus(); } })[b.dataset.a]());
   },
@@ -45,29 +56,37 @@ const UI = {
   },
   scelta() { G.stato = 'scelta'; },
 
-  /* schede affiancate. V: [{n, d, m, arte(x,y,w,h), piede(x,y,w,k,c), nota}] */
-  schede(P, V, y, h, dati, x0 = IN.x + 7, tot = IN.w - 14, ha0 = 34) {
-    const w = Math.floor((tot - (V.length - 1) * 6) / V.length);
-    V.forEach((v, i) => { const x = x0 + i * (w + 6); P.b(x, y, w, h, { cls: 'scheda', dati: dati(i), lab: v.n, fuoco: v.fuoco }, (f, k, c) => {
-      box(x, y, w, h, c, P.k); let q = y + 5; if (v.arte) { ritaglia(x + 1, y + 1, w - 2, ha0); v.arte(x + 1, y + 1, w - 2, ha0); tutto(); box(x, y + ha0 + 1, w, 1, P.k); q = y + ha0 + 6; }
-      q = paragrafo(v.n, x + 5, q, w - 9, k, { gr: 1 }) + 2; q = paragrafo(v.d, x + 5, q, w - 9, k); if (v.m) paragrafo(v.m, x + 5, q + 2, w - 9, f ? k : C.r); if (v.nota) { const L = avvolgi(v.nota, w - 12, 1, 1), n = L.length * 9 + 4, ny = y + h - 14 - n, l = Math.floor(performance.now() / 350) % 2; box(x + 3, ny, w - 6, n, f ? C.w : l ? C.k : C.g, C.k); L.forEach((s, j) => testo(s, x + 6, ny + 3 + j * 9, f ? C.k : C.w, { gr: 1 })); }
-      if (v.piede) v.piede(x + 5, y + h - 11, w - 10, k, c); testo(i + 1, x + w - 5, y + h - 11, k, { al: 'r' });
-    }); });
+  /* schede di scelta. V: [{n, tag, e, d, m, arte(x,y,w,h), delta, patto}]. e = effetto breve.
+     Testo normale: affiancate. Testo grande: una per riga, a scala doppia. La scheda a fuoco mostra il comando */
+  schede(P, V, y, h, dati, o = {}) {
+    const x0 = o.x || IN.x + 7, tot = o.w || IN.w - 14, k2 = grande() > 1, n = V.length, passoR = Math.floor(((o.hr || h) + 3) / n), yr = o.yr || y, w = k2 ? tot : Math.floor((tot - (n - 1) * 6) / n), ha0 = 30;
+    const comando = (x, yy, f, i, r) => { if (!f) { testo(i + 1, x, yy, r, { al: 'r' }); return; } const L = pezzi(o.via || 'raccogli.scegli', { tasto: conferma() }), l = largoPezzi(L); if (l > w - 10) L.length = 1; stampaPezzi(L, x, yy, r, { al: 'r' }); };
+    V.forEach((v, i) => { const x = k2 ? x0 : x0 + i * (w + 6), yy = k2 ? yr + i * passoR : y, hh = k2 ? passoR - 3 : h;
+      P.b(x, yy, w, hh, { cls: 'scheda', dati: dati(i), lab: `${v.n}. ${v.d}`, fuoco: v.fuoco }, (f, k, c) => {
+        if (f) { P.fuoco(x, yy, w, hh); P.scelta = v; } else box(x, yy, w, hh, c, P.k); const T = f !== P.nero ? { t: TINTE.negativo } : {}, segni = (q, z, kk) => { for (const a of v.tag || []) { icona(a, q, z, { ...T, k: kk }); q += 9 * kk; } return v.tag ? q + kk : q; };
+        if (k2) {
+          let q = x + 7; if (v.arte) { ritaglia(x + 2, yy + 2, 38, hh - 4); v.arte(x + 2, yy + 2, 38, hh - 4); tutto(); box(x + 40, yy + 1, 1, hh - 2, k); q = x + 47; } const lw = x + w - q - 6; testo(v.n, segni(q, yy + 2, 2), yy + 2, k, { k: 2, gr: largo(v.n, 2, 1) + (v.tag || []).length * 18 < lw - 60 }); comando(x + w - 6, yy + 5, f, i, k);
+          const z = paragrafo(v.e || v.d, q, yy + (n > 3 ? 17 : 19), lw, k, { k: 2, h: 8 }); if (v.m) testo(v.em || v.m, q, z, C.r, { k: 2 }); if (v.delta) stampaPezzi(pezziDelta(v.delta, f !== P.nero), q, yy + hh - (n > 3 ? 8 : 11), k); return; }
+        let q = yy + 5; if (v.arte) { ritaglia(x + 2, yy + 2, w - 4, ha0); v.arte(x + 2, yy + 2, w - 4, ha0); tutto(); box(x + 1, yy + ha0 + 2, w - 2, 1, k); q = yy + ha0 + 7; }
+        const nx = segni(x + 6, q, 1); q = paragrafo(v.n, nx, q, x + w - 5 - nx, k, { gr: 1 }) + 3; q = paragrafo(v.e || v.d, x + 6, q, w - 11, k); if (v.m) paragrafo(v.m, x + 6, q + 2, w - 11, C.r);
+        if (v.delta) { const d = v.delta, L = avvolgi(d.nome, w - 14, 1, 1).slice(0, 3), nh = L.length * 9 + 14, ny = yy + hh - 17 - nh, su = d.su; box(x + 3, ny, w - 6, nh, su ? f ? C.w : C.k : f ? C.k : C.w, su ? C.k : f ? C.w : C.g); const r = su !== f ? C.w : C.k; icona(d.tag, x + 7, ny + 3, r === C.w ? { t: TINTE.negativo } : {}); testo(su ? t('delta.accende') : `${d.n}/${d.tot} →`, x + 17, ny + 3, r); L.forEach((s, j) => testo(s, x + 7, ny + 12 + j * 9, r, { gr: 1 })); } else if (v.patto) testo(v.patto, x + 6, yy + hh - 12, k);
+        comando(x + w - 6, yy + hh - 12, f, i, k); }); });
   },
   chiose(asse, fine) {
     this.scelta(); const run = G.run; run.giro = (run.giro || 0) + 1; const giri = () => { const of = offriChiose(asse, run.giro);
       if (!of.length) { run.framm += 10; this.chiudi(); fine(); return; }
       const d = this.mostra('inserto', P => {
-        P.t(t('chiose.scegli'), 88, 33, { k: 2, gr: 1 }); P.d(() => InputManager.activeDevice === 'gamepad' ? stampaPezzi(pezzi('chiose.aiutoPad', { muovi: glifoCodice('PadCroce'), ok: glifoCodice('Pad0') }), 467, 37, C.g, { al: 'r' }) : testo(t('chiose.aiuto'), 467, 37, C.g, { al: 'r' }));
-        this.schede(P, of.map(c => { const nuove = SINERGIE.filter(s => !run.sin[s.id] && sinergiaOk(s, c)); return { n: c.n, d: c.d, nota: nuove.length ? t('chiose.compone', { n: nuove.map(s => s.n + (s.rischio ? t('chiose.rischio') : '')).join(', ') }) : ha(c.id) ? t('chiose.seconda') : '', arte: (x, y, w, h) => stampaScheda(x, y, w, h, c), piede: (x, y, w, k, ca) => { const t = k === C.w ? { t: TINTE.negativo } : {}; for (const a of [c.a, c.b]) if (a) { icona(a, x, y, t); testo('+1', x + 9, y, k); x += 24; } } }; }), 54, 164, i => ({ id: of[i].id }));
-        P.bott(t('chiose.ristampa', { n: run.ristampe }), 87, 225, { r: '' }, { dis: !run.ristampe }); P.t(t('chiose.composizioni'), 392, 230, { al: 'r' }); SINERGIE.forEach((s, i) => P.d(() => casellaSin(s, 398 + i * 17, 227)));
+        P.t(t('chiose.scegli'), 88, 33, { k: 2, gr: 1 }); P.d(() => { if (InputManager.activeDevice === 'gamepad') stampaPezzi(pezzi('chiose.aiutoPad', { muovi: glifoCodice('PadCroce'), ok: glifoCodice('Pad0') }), 467, 37, C.k, { al: 'r' }); else testo(t('chiose.aiuto'), 467, 37, C.k, { al: 'r' }); });
+        this.schede(P, of.map(c => ({ n: c.n + (ha(c.id) ? ' ×2' : ''), tag: [c.a, c.b].filter(Boolean), e: c.e, d: c.d, delta: delta(c), arte: (x, y, w, h) => stampaScheda(x, y, w, h, c) })), 53, 142, i => ({ id: of[i].id }), { yr: 50, hr: 174 });
+        if (grande() < 2) P.d(k => { if (P.scelta) paragrafo(P.scelta.d, 88, 201, 379, k); });
+        P.bott(t('chiose.ristampa', { n: run.ristampe }), 87, 226, { r: '' }, { dis: !run.ristampe }); P.t(t('chiose.composizioni'), 392, 231, { al: 'r' }); SINERGIE.forEach((s, i) => P.d(() => casellaSin(s, 398 + i * 17, 229)));
       });
       this.lega(d, '.scheda', b => { AudioEngine.fx('scelta'); const id = b.dataset.id; this.chiudi(); prendiChiosa(id); fine(); }); this.lega(d, '[data-r]', () => { if (run.ristampe > 0) { run.ristampe--; run.giro++; giri(); } }); }; giri();
   },
   memoria(i, fine) { this.scelta(); const m = MEMORIE[i], d = this.mostra('inserto', P => { P.t(m[0], 92, 38, { k: 3, gr: 1 }); P.d(k => box(92, 66, 370, 2, k)); P.par(m[1], 92, 80, 370, { k: 2, h: 10 }); P.bott(t('leggi.riponi'), 92, 222, {}); P.t(t('timbro.frammenti', { n: 10 }), 462, 228, { al: 'r' }); }); this.lega(d, 'button', () => { this.chiudi(); fine(); }); },
   corte(fine) {
     this.scelta(); const r = rngPer(G.run.seed, 'corte', G.room.k), of = r.shuffle(RELIQUIE.filter(q => !rel(q.id))).slice(0, 3), esci = v => { this.chiudi(); fine(v); };
-    const d = this.mostra('inserto', P => { P.t(t('corte.n'), 88, 33, { k: 2, gr: 1 }); P.par(t('corte.voce'), 88, 52, 379); this.schede(P, of.map(q => ({ n: q.n, d: q.d, m: q.m, arte: (x, y, w, h) => stampaReliquia(x, y, w, h, q.id), piede: (x, y, w, k) => testo(t('corte.patto'), x, y, k) })), 74, 146, i => ({ id: of[i].id })); P.bott(t('corte.via'), 87, 225, { no: '' }, { fuoco: true }); P.t(t('corte.dura'), 467, 230, { al: 'r' }); }, () => esci(false));
+    const d = this.mostra('inserto', P => { P.t(t('corte.n'), 88, 33, { k: 2, gr: 1 }); if (grande() < 2) P.par(t('corte.voce'), 88, 52, 379); this.schede(P, of.map(q => ({ n: q.n, d: q.d, m: q.m, em: q.em, ...(grande() > 1 ? { e: q.e } : {}), arte: (x, y, w, h) => stampaReliquia(x, y, w, h, q.id), patto: grande() > 1 ? '' : t('corte.patto') })), 74, 146, i => ({ id: of[i].id }), { yr: 53, hr: 168, via: 'raccogli.tratta' }); P.bott(t('corte.via'), 87, 225, { no: '' }, { fuoco: true }); P.t(t('corte.dura'), 467, 230, { al: 'r' }); }, () => esci(false));
     this.lega(d, '.scheda', b => { G.run.reliquie.push(b.dataset.id); const n = calcola(); esci(true); if (n.length) annuncia(n); else timbra(t('timbro.patto'), RELIQUIE.find(q => q.id === b.dataset.id).n); }); this.lega(d, '[data-no]', () => esci(false));
   },
   resoconto(P, y) {
@@ -82,51 +101,58 @@ const UI = {
   },
   righe(sel = 0) {
     G.room = null; G.run = null; G.stato = 'menu'; const d = this.mostra('foglio', P => { P.t(t('titolo.righe'), 14, 14, { k: 3, gr: 1 }); P.t(t('righe.d'), 16, 42); P.t(t('titolo.frammenti', { n: profilo.frammenti }), 464, 42, { al: 'r', gr: 1 }); P.d(k => box(16, 55, 448, 2, k));
-      RIGHE.forEach((q, i) => { const l = riga(q.id), c = q.c[l], y = 57 + i * 19, no = c === undefined || c > profilo.frammenti; P.b(16, y, 448, 19, { cls: 'riga', dati: { i }, lab: q.n }, (f, k, ca) => { if (f) box(16, y, 448, 19, ca); box(16, y + 18, 448, 1, C.k); const z = no ? f ? C.i : C.g : k; testo(q.n, f ? 21 : 17, y + 6, z, { gr: 1 }); testo(q.d, 122, y + 6, z); for (let j = 0; j < q.c.length; j++) box(390 + j * 8 - q.c.length * 4, y + 6, 6, 6, j < l ? z : null, z); testo(c === undefined ? t('righe.incisa') : c, 460, y + 6, z, { al: 'r', gr: 1 }); }); });
-      const x = P.bott(t('ui.risali'), 16, 230, { via: '' }); P.bott(t('ui.frontespizio'), x, 230, { t: '' }); }, () => this.titolo());
+      RIGHE.forEach((q, i) => { const l = riga(q.id), c = q.c[l], y = 57 + i * 19, no = c === undefined || c > profilo.frammenti; P.b(16, y, 448, 19, { cls: 'riga', dati: { i }, lab: `${q.n}. ${q.d}` }, (f, k, ca) => { box(16, y + 18, 448, 1, C.k); if (f) P.fuoco(16, y, 448, 19); const z = no ? f ? C.i : C.g : k; testo(q.n, f ? 21 : 17, y + 6, z, { gr: 1 }); if (grande() < 2) testo(q.d, 122, y + 6, f ? k : C.k); else if (f) paragrafo(q.d, 16, 213, 448, C.k, { k: 2, h: 8 }); for (let j = 0; j < q.c.length; j++) box(390 + j * 8 - q.c.length * 4, y + 6, 6, 6, j < l ? z : null, z); testo(c === undefined ? t('righe.incisa') : c, 460, y + 6, z, { al: 'r', gr: 1 }); }); });
+      const yb = grande() > 1 ? 248 : 230, x = P.bott(t('ui.risali'), 16, yb, { via: '' }); P.bott(t('ui.frontespizio'), x, yb, { t: '' }); }, () => this.titolo());
     this.lega(d, '.riga', (b, i) => { const q = RIGHE[i], c = q.c[riga(q.id)]; if (c === undefined || c > profilo.frammenti) { AudioEngine.fx('vuotoago'); return; } profilo.frammenti -= c; profilo.righe[q.id] = riga(q.id) + 1; salva(); AudioEngine.fx('timbro'); this.righe(i); }); this.lega(d, '[data-via]', () => this.parti()); this.lega(d, '[data-t]', () => this.titolo()); d.querySelectorAll('.riga')[sel].focus();
   },
   foglioMadre() {
     let letta = Math.min(...profilo.memorie, 99); const d = this.mostra('foglio', P => { P.t(t('titolo.madre'), 14, 14, { k: 3, gr: 1 }); P.d(k => box(16, 42, 448, 2, k));
-      MEMORIE.forEach((m, i) => { const y = 48 + i * 14, c = profilo.memorie.includes(i); if (!c) { P.d(() => box(18, y + 4, 60 + i * 13 % 40, 5, scacchi(C.i))); return; } P.b(16, y, 130, 14, { cls: 'voce', dati: { i }, lab: m[0] }, (f, k, ca) => { if (f) { box(16, y, 130, 14, ca); letta = i; } testo(m[0], 20, y + 3, k, { gr: 1 }); }); });
+      MEMORIE.forEach((m, i) => { const y = 48 + i * 14, c = profilo.memorie.includes(i); if (!c) { P.d(() => box(18, y + 4, 60 + i * 13 % 40, 5, scacchi(C.i))); return; } P.b(16, y, 130, 14, { cls: 'voce', dati: { i }, lab: m[0] }, (f, k, ca) => { if (f) { P.fuoco(16, y, 130, 13); letta = i; } testo(m[0], 20, y + 3, k, { gr: 1 }); }); });
       P.d(k => { if (letta > 90) { paragrafo(t('leggi.bianco'), 166, 52, 296, k, { k: 2, h: 10 }); return; } const y = paragrafo(MEMORIE[letta][0], 166, 50, 296, k, { k: 2, gr: 1 }); paragrafo(MEMORIE[letta][1], 166, y + 6, 296, k, { k: 2, h: 10 }); }); P.bott(t('ui.frontespizio'), 16, 232, { t: '' }); }, () => this.titolo()); this.lega(d, '[data-t]', () => this.titolo());
   },
   /* ---------- Impostazioni: tre fogli, Generale, Tastiera e Controller ---------- */
   testata(P, scheda) {
-    P.t(t('ui.impostazioni'), 14, 14, { k: 3, gr: 1 }); let x = 464; for (const k of ['controller', 'tastiera', 'generale']) { const w = largo(t('opz.' + k), 1, 1) + 14; x -= w; const x0 = x, su = k === scheda; P.b(x0, 24, w, 18, { dati: su ? { scheda: k, su: '' } : { scheda: k }, lab: t('opz.' + k) }, (f, ink) => { box(x0, 24, w, 19, su ? C.w : C.i, C.k); if (su) box(x0 + 1, 41, w - 2, 2, C.w); testo(t('opz.' + k), x0 + 7, 30, C.k, { gr: su }); if (f) box(x0 + 2, 26, w - 4, 14, null, C.k); }); x -= 4; }
+    P.t(t('ui.impostazioni'), 16, 21, { k: 2, gr: 1 }); let x = 464; for (const k of ['controller', 'tastiera', 'generale']) { const w = largo(t('opz.' + k), 1, 1) + 14; x -= w; const x0 = x, su = k === scheda; P.b(x0, 24, w, 18, { dati: su ? { scheda: k, su: '' } : { scheda: k }, lab: t('opz.' + k) }, (f, ink) => { box(x0, 24, w, 19, su ? C.w : C.i, C.k); if (su) box(x0 + 1, 41, w - 2, 2, C.w); testo(t('opz.' + k), x0 + 7, 30, C.k, { gr: su }); if (f) { P.fuoco(x0, 24, w, 18); testo(t('opz.' + k), x0 + 7, 30, C.w, { gr: su }); } }); x -= 4; }
     P.ops.unshift(() => box(16, 42, 448, 1, C.k));
   },
   legaTestata(d, torna) { this.lega(d, '[data-scheda]', b => this.scheda(b.dataset.scheda, torna)); },
   scheda(k, torna) { if (k === 'generale') this.opzioni(torna); else this.comandi(torna, { d: k === 'controller' ? 'gamepad' : 'keyboard' }); const b = $(`[data-scheda=${k}]`); if (b) b.focus({ preventScroll: true }); },
-  opzioni(torna, fuoco) {
-    const o = profilo.opz, d = this.mostra('foglio', P => { this.testata(P, 'generale');
-      P.t(t('opz.lingua'), 16, 56, { gr: 1 }); ['it', 'en'].forEach((l, i) => { const x = 76 + i * 88, su = () => LOC.lingua === l; P.b(x, 51, 84, 17, { dati: { l }, lab: LOC.nomi[l], fuoco: su() }, f => { box(x, 51, 84, 17, su() ? C.k : C.w, C.k); testo(LOC.nomi[l], x + 7, 56, su() ? C.w : C.k, { gr: 1 }); testo(l.toUpperCase(), x + 77, 56, su() ? C.w : C.g, { al: 'r' }); if (f) box(x + 2, 53, 80, 13, null, su() ? C.w : C.k); }); });
-      ['generale', 'musica', 'effetti'].forEach((k0, i) => { const y = 80 + i * 18, n = t(['opz.volume', 'opz.cadenza', 'opz.effetti'][i]); P.t(n, 16, y, { gr: 1 }); const e = P.el('input', 76, y - 3, 148, 13, { dati: { k: k0 }, lab: n }); e.type = 'range'; e.min = 0; e.max = 100; e.value = o[k0] * 100; P.d(k => { righelloPx(76, y - 1, 148, 10, o[k0], 10, C.k); if (document.activeElement === e) box(74, y - 3, 152, 14, null, k); testo(Math.round(o[k0] * 100), 248, y, k, { al: 'r' }); }); });
-      P.bott(this.vMuto(), 16, 136, { m: '' }, { w: 232 }); P.d(() => { const g = InputGlyph('muteAudio', { stato: document.activeElement === $('[data-m]') ? 'inverso' : '' }); if (g.codice) g.disegna(242 - g.w, 138); }); P.bott(this.vScosse(), 16, 157, { s: '' }, { w: 232 }); P.bott(this.vRiempi(), 16, 178, { z: '' }, { w: 232 }); P.par(t('opz.formatoD'), 16, 199, 232, { col: C.g });
-      const y = P.par(t('opz.aiuto1'), 272, 56, 192) + 6; P.par(t('opz.aiuto2'), 272, y, 192); P.bott(t('ui.indietro'), 16, 236, { b: '' }); }, torna); this.senzaAttesa();
+  opzioni(torna) {
+    const o = profilo.opz, INT = [['m', () => this.vMuto(), () => !o.muto, 'audio'], ['g', () => t('opz.grande'), () => o.grande, 'grande'], ['s', () => t('opz.riduci'), () => o.riduci, 'riduci'], ['z', () => this.vRiempi(), null, 'formato']];
+    const d = this.mostra('foglio', P => { this.testata(P, 'generale'); let nota = ''; const spiega = (e, k) => { if (document.activeElement === e) nota = t('opz.spiega.' + k); }; P.d(() => { nota = t('opz.spiega.scheda'); });
+      P.t(t('opz.lingua'), 16, 56, { gr: 1 }); ['it', 'en'].forEach((l, i) => { const x = 76 + i * 88, su = () => LOC.lingua === l; P.b(x, 51, 84, 17, { dati: { l }, lab: LOC.nomi[l], fuoco: su() }, (f, k, c, e) => { spiega(e, 'lingua'); if (f) P.fuoco(x, 51, 84, 17); else box(x, 51, 84, 17, C.w, C.k); if (su()) icona('fatto', x + 6, 56, f ? { t: TINTE.negativo } : {}); testo(LOC.nomi[l], x + 17, 56, k, { gr: su() }); }); });
+      ['generale', 'musica', 'effetti'].forEach((k0, i) => { const y = 79 + i * 18, n = t(['opz.volume', 'opz.cadenza', 'opz.effetti'][i]); P.t(n, 16, y, { gr: 1 }); const e = P.el('input', 76, y - 3, 148, 13, { dati: { k: k0 }, lab: n }); e.type = 'range'; e.min = 0; e.max = 100; e.value = o[k0] * 100; P.d(k => { spiega(e, 'volume'); righelloPx(76, y - 1, 148, 10, o[k0], 10, C.k); if (document.activeElement === e) { box(74, y - 3, 152, 14, null, k); box(73, y - 4, 154, 16, null, k); } testo(Math.round(o[k0] * 100), 248, y, k, { al: 'r' }); }); });
+      INT.forEach(([a, lab, su, sp], i) => { const y = 134 + i * 20; P.bott(lab(), 16, y, { [a]: '' }, { w: 232, su }); P.d(() => { const e = d0().querySelector(`[data-${a}]`); spiega(e, sp); if (a === 'm') { const g = InputGlyph('muteAudio', { stato: document.activeElement === e ? 'inverso' : '' }); if (g.codice) g.disegna(218 - g.w, y + 3); } }); });
+      P.bott(t('ui.indietro'), 16, 240, { b: '' }); P.d(k => { spiega(d0().querySelector('[data-b]'), 'indietro'); box(16, 217, 448, 16, C.w, k); testo(nota, 22, 221, k); });
+      // a destra: tre trucchi con la loro figura, poi l'anteprima del testo
+      const figura = (i, y) => { box(272, y, 26, 24, C.i, C.k); if (i < 2) { if (i) { box(284, y + 1, 7, 22, C.k); for (let j = 3; j < 22; j += 4) box(286, y + j, 3, 1, C.i); } else box(286, y + 1, 11, 22, scacchi(C.k, C.g)); box(276, y + 11, i ? 18 : 11, 1, C.w); box(276, y + 12, i ? 18 : 11, 1, C.k); for (const [a, b] of [[0, 0], [1, 1], [2, 2], [2, 0], [0, 2]]) pt((i ? 293 : 285) + a, y + 10 + b, C.k); } else { icona('carta', 276, y + 3); icona('ink', 286, y + 3); icona('carta', 276, y + 14); box(286, y + 14, 8, 7, C.k); box(288, y + 16, 4, 3, C.w); } };
+      ['muro', 'vuoto', 'tag'].forEach((k, i) => { const y = 51 + i * 28; P.d(() => figura(i, y)); const L = avvolgi(t('opz.trucchi.' + k), 158); L.forEach((s, j) => P.t(s, 306, y + (L.length > 1 ? 4 : 9) + j * 9)); });
+      P.t(t('opz.esempio'), 272, 140, { gr: 1 }); P.d(() => { const c = chiosa('segnalibro'); box(272, 150, 192, 62, C.i, C.k); tooltip(368, 183 + 18 * grande(), { icone: [c.a], nome: c.n, effetto: c.e, azione: pezzi('raccogli.via', { tasto: conferma() }) }, [272, 150, 192, 62]); }); }, torna); const d0 = () => this.aperto; this.senzaAttesa();
     d.querySelectorAll('input').forEach(i => i.addEventListener('input', () => { o[i.dataset.k] = i.value / 100; if (i.value > 0 && o.muto) o.muto = false; AudioEngine.avvia(); AudioEngine.imposta(o); d.querySelector('[data-m]').textContent = this.vMuto(); salva(); }));
-    d.querySelectorAll('input').forEach(i => i.addEventListener('change', () => { if (i.dataset.k !== 'musica') AudioEngine.fx('timbro'); })); this.lega(d, '[data-s]', b => { o.scosse = !o.scosse; b.textContent = this.vScosse(); salva(); }); this.lega(d, '[data-m]', () => mutoSiNo()); this.lega(d, '[data-z]', b => { o.riempi = !o.riempi; b.textContent = this.vRiempi(); salva(); adatta(); }); this.lega(d, '[data-b]', torna); this.legaTestata(d, torna);
+    d.querySelectorAll('input').forEach(i => i.addEventListener('change', () => { if (i.dataset.k !== 'musica') AudioEngine.fx('timbro'); })); const cambia = (k, f) => b => { o[k] = !o[k]; b.setAttribute('aria-pressed', o[k]); salva(); if (f) f(b); };
+    this.lega(d, '[data-g]', cambia('grande')); this.lega(d, '[data-s]', cambia('riduci')); this.lega(d, '[data-m]', () => mutoSiNo()); this.lega(d, '[data-z]', cambia('riempi', b => { b.textContent = this.vRiempi(); adatta(); })); this.lega(d, '[data-b]', torna); this.legaTestata(d, torna);
+    for (const [a, k] of [['g', 'grande'], ['s', 'riduci']]) d.querySelector(`[data-${a}]`).setAttribute('aria-pressed', !!o[k]);
     this.lega(d, '[data-l]', b => { cambiaLingua(b.dataset.l); this.opzioni(torna); });
   },
   /* i fogli delle impostazioni si aprono apposta: niente attesa contro i tasti premuti per sbaglio */
   senzaAttesa() { blocco0 = 0; },
   vMuto: () => `${t('opz.audio')}: ${t(profilo.opz.muto ? 'opz.muto' : 'opz.acceso')}`,
   vVibra: () => `${t('pad.vibrazione')}: ${t(profilo.opz.vibra ? 'opz.si' : 'opz.no')}`,
-  vScosse: () => `${t('opz.scosse')}: ${t(profilo.opz.scosse ? 'opz.si' : 'opz.no')}`, vRiempi: () => `${t('opz.formato')}: ${t(profilo.opz.riempi ? 'opz.riempi' : 'opz.intero')}`,
+  vRiempi: () => `${t('opz.formato')}: ${t(profilo.opz.riempi ? 'opz.riempi' : 'opz.intero')}`,
 
   /* rimappatura. st: {d} dispositivo; {a, i} casella scelta; fase: '' | 'ascolta' | 'conflitto' | 'prova'; c: comando proposto; nota: () => [pezzi, rosso] */
   comandi(torna, st = {}) {
     const IM = InputManager, pad = st.d === 'gamepad', dv = pad ? 'gamepad' : 'keyboard', m = IM.strato(dv), A = pad ? AZIONI_PAD : AZIONI, X = 113, LW = pad ? 57 : 117, altro = st.fase === 'conflitto' ? IM.conflitto(st.a, st.i, st.c) : null, nome = a => t('tasti.' + a), vai = (o = {}) => this.comandi(torna, { d: st.d, ...o }), qua = { a: st.a, i: st.i };
     const asc = st.fase === 'ascolta', scambio = altro && !!m[st.a][st.i], sopra = altro && !IM.ultimaPausa(m, altro.azione, altro.posto), frase = (k, p, rosso) => () => [pezzi(k, p), rosso];
-    const d = this.mostra('foglio comandi', P => { this.testata(P, pad ? 'controller' : 'tastiera'); P.t(t('tasti.azione'), 16, 47, { col: C.g }); for (let i = 0; i < POSTI; i++) P.t(i + 1, X + i * LW + 4, 47, { col: C.g });
+    const d = this.mostra('foglio comandi', P => { this.testata(P, pad ? 'controller' : 'tastiera'); P.t(t('tasti.azione'), 16, 47); for (let i = 0; i < POSTI; i++) P.t(i + 1, X + i * LW + 4, 47);
       A.forEach((a, r) => { const y = 57 + r * 13, orfana = !m[a].some(Boolean); P.t(nome(a), 16, y + 3, { gr: 1 }); P.d(() => box(16, y + 12, pad ? 264 : 448, 1, C.i));
         for (let i = 0; i < POSTI; i++) { const x = X + i * LW, w = LW - 4, qui = st.a === a && st.i === i, urto = altro && altro.azione === a && altro.posto === i; P.b(x, y, w, 13, { cls: 'tasto', dati: { a, i }, lab: `${nome(a)} ${i + 1}: ${IM.nome(m[a][i]) || t('tasti.nessuno')}`, fuoco: qui && !altro }, f => {
-          if (f && !(qui && asc)) box(x, y, w, 13, C.k); else if (qui && !asc) box(x, y, w, 13, C.w, C.k); else if (orfana) box(x, y, w, 13, null, C.r); InputGlyph(a, { dispositivo: dv, posto: i, stato: qui && asc ? 'ascolto' : urto ? 'conflitto' : f ? 'inverso' : '' }).disegna(x + 4, y); }); } });
+          if (f && !(qui && asc)) P.fuoco(x - 1, y - 1, w + 2, 14); else if (qui && !asc) box(x, y, w, 13, C.w, C.k); else if (orfana) box(x, y, w, 13, null, C.r); InputGlyph(a, { dispositivo: dv, posto: i, stato: qui && asc ? 'ascolto' : urto ? 'conflitto' : f ? 'inverso' : '' }).disegna(x + 4, y); }); } });
       if (pad) this.pannelloPad(P, st);
       const n = asc ? () => [pezzi(pad ? 'tasti.premiPad' : 'tasti.premi', { azione: nome(st.a), s: Math.max(1, Math.ceil((IM.scade - performance.now()) / 1000)) })] : altro ? frase('tasti.conflitto', { tasto: glifoCodice(st.c), azione: nome(altro.azione) }, 1) : st.fase === 'prova' ? frase('pad.provaD', { start: glifoCodice('Pad9') }) : st.nota || (pad ? () => [pezzi('tasti.aiutoPad', { ok: glifoCodice('Pad0'), svuota: glifoCodice('Pad3'), no: glifoCodice('Pad1') })] : frase('tasti.aiuto'));
       P.d(k => { const [L, rosso] = n(); box(16, 217, 448, 16, C.w, rosso ? C.r : C.k); stampaPezzi(L, 22, 221, rosso ? C.r : k); });
       let x = 16; if (altro) { if (scambio) x = P.bott(t('tasti.scambia'), x, 237, { modo: 'scambia' }, { fuoco: true }); if (sopra) x = P.bott(t('tasti.sovrascrivi'), x, 237, { modo: 'sovrascrivi' }, { fuoco: x === 16 }); P.bott(t('tasti.annulla'), x, 237, { no: '' }, { fuoco: x === 16 }); }
-      else { x = P.bott(t('ui.indietro'), x, 237, { b: '' }, { fuoco: !st.a }); x = P.bott(t(pad ? 'tasti.ripristinaPad' : 'tasti.ripristina'), x, 237, { rip: dv }); P.bott(t('tasti.ripristinaTutto'), x, 237, { rip: '' }); } }, altro || asc || st.fase === 'prova' ? () => vai(qua) : torna); this.senzaAttesa();
+      else { x = P.bott(t('ui.indietro'), x, 237, { b: '' }, { fuoco: !st.a }); x = P.bott(t(pad ? 'tasti.ripristinaPad' : 'tasti.ripristina'), x, 237, { rip: dv }, { rischio: 1 }); P.bott(t('tasti.ripristinaTutto'), x, 237, { rip: '' }, { rischio: 1 }); } }, altro || asc || st.fase === 'prova' ? () => vai(qua) : torna); this.senzaAttesa();
     const fatto = (c, modo) => { const senza = IM.assegna(st.a, st.i, c, modo); salvaTasti(); AudioEngine.fx('timbro'); vai({ ...qua, nota: senza ? frase('tasti.senza', { azione: nome(senza) }, 1) : frase('tasti.fatto', { azione: nome(st.a), tasto: glifoCodice(IM.norma(c)) }) }); };
     if (asc) { IM.scade = performance.now() + 8000; // chi ha solo l'altro dispositivo non resta bloccato in attesa
       IM.ascolto = c => { // riceve il prossimo comando, prima di chiunque altro
@@ -142,27 +168,32 @@ const UI = {
   },
   /* metà destra della scheda Controller: prova dal vivo, zone morte, vibrazione */
   pannelloPad(P, st) {
-    const IM = InputManager, X = 292; P.d(() => testo(t(IM.pad ? 'pad.collegato' : IM.estraneo ? 'pad.estraneo' : 'pad.assente'), X, 47, IM.pad ? C.k : C.g));
+    const IM = InputManager, X = 292; P.d(() => testo(t(IM.pad ? 'pad.collegato' : IM.estraneo ? 'pad.estraneo' : 'pad.assente'), X, 47, C.k));
     const leva = (cx, l, i, premi) => P.d(() => { const p = IM.pad, z = IM.zone[l] * 16, g = p ? p.grezzi : [0, 0, 0, 0], vivo = Math.hypot(...(p ? p[l] : [0, 0])) > 0, k = Math.min(1, 1 / (Math.hypot(g[i], g[i + 1]) || 1)); disco(cx, 78, 17, 17, C.w, C.k); disco(cx, 78, z, z, scacchi(C.i, C.w)); box(cx - 1, 77, 2, 2, C.g); const x = Math.round(cx + g[i] * k * 14), y = Math.round(78 + g[i + 1] * k * 14); box(x - 2, y - 2, 5, 5, vivo || p && p.giu.has(premi) ? C.r : C.k); });
     leva(X + 17, 'sx', 0, 'Pad10'); leva(X + 55, 'dx', 2, 'Pad11');
     P.d(() => { const su = n => !!IM.pad && IM.pad.giu.has('Pad' + n), riga = (L, x, y) => { for (const n of L) { const s = Glifi.di('Pad' + n); Glifi.stampa(s, x, y, su(n) ? ROSSO : null); x += s.w + 2; } return x; };
       riga([6, 4, 5, 7], X + 80, 59); const x = riga([2, 0, 1, 3], X + 80, 73) + 3; Glifi.stampa(Glifi.di('PadCroce'), x, 73); [12, 13, 14, 15].forEach((n, i) => { if (su(n)) box(x + [4, 4, 1, 7][i], 73 + [1, 7, 4, 4][i], 3, 3, C.r); }); riga([8, 9], X + 80, 87); });
-    ['sx', 'dx'].forEach((l, i) => { const y = 105 + i * 24, n = t(l === 'sx' ? 'pad.zonaSx' : 'pad.zonaDx'); P.t(n, X, y, { gr: 1 }); const e = P.el('input', X, y + 9, 172, 13, { dati: { z: l }, lab: n }); e.type = 'range'; e.min = ZONA.min * 100; e.max = ZONA.max * 100; e.step = 1; e.value = Math.round(IM.zone[l] * 100); P.d(k => { testo(IM.zone[l].toFixed(2), 464, y, k, { al: 'r' }); righelloPx(X, y + 10, 172, 10, (IM.zone[l] - ZONA.min) / (ZONA.max - ZONA.min), 8, C.k); if (document.activeElement === e) box(X - 2, y + 8, 176, 14, null, k); }); });
+    ['sx', 'dx'].forEach((l, i) => { const y = 105 + i * 24, n = t(l === 'sx' ? 'pad.zonaSx' : 'pad.zonaDx'); P.t(n, X, y, { gr: 1 }); const e = P.el('input', X, y + 9, 172, 13, { dati: { z: l }, lab: n }); e.type = 'range'; e.min = ZONA.min * 100; e.max = ZONA.max * 100; e.step = 1; e.value = Math.round(IM.zone[l] * 100); P.d(k => { testo(IM.zone[l].toFixed(2), 464, y, k, { al: 'r' }); righelloPx(X, y + 10, 172, 10, (IM.zone[l] - ZONA.min) / (ZONA.max - ZONA.min), 8, C.k); if (document.activeElement === e) { box(X - 2, y + 8, 176, 14, null, k); box(X - 3, y + 7, 178, 16, null, k); } }); });
     P.bott(this.vVibra(), X, 156, { v: '' }, { w: 172 }); P.bott(t('pad.prova'), X, 177, { prova: '' }, { w: 172, fuoco: st.fase === 'prova' });
   },
   pausa() {
-    if (G.stato !== 'gioco' || G.trans || !G.run) return; G.stato = 'pausa'; const r = G.run, ch = Object.keys(r.chiose); let nota = ['', t('pausa.aiuto')];
-    const d = this.mostra('inserto', P => { P.t(t('pausa.n'), 88, 33, { k: 2, gr: 1 }); const voce = (x, y, w, n, nt, disegna) => P.b(x, y, w, 11, { cls: 'voce', lab: n }, (f, k, c) => { if (f) { box(x, y, w, 11, c); nota = [n, nt]; } disegna(x, y, k, f); });
-      P.t(t('pausa.chiose'), 88, 54); if (!ch.length) P.t(t('pausa.vuoto'), 88, 66, { col: C.g }); const due = ch.length > 10; ch.forEach((id, i) => { const c = chiosa(id); voce(88 + (i >= 10 ? 96 : 0), 64 + i % 10 * 11, due ? 95 : 180, c.n, c.d, (x, y, k, f) => { icona(c.a, x + 1, y + 2, f ? { t: TINTE.negativo } : {}); testo(c.n + (r.chiose[id] > 1 ? ' ×2' : ''), x + 11, y + 2, k); if (!due && c.b) icona(c.b, x + 170, y + 2, f ? { t: TINTE.negativo } : {}); }); });
-      P.t(t('chiose.composizioni'), 290, 38); SINERGIE.forEach((s, i) => voce(290, 48 + i * 15, 177, s.n, Object.entries(s.c).map(([a, n]) => `${n} ${ASSI[a].nome}`).join(', ') + '. ' + s.d, (x, y, k, f) => { casellaSin(s, x, y - 1); testo(s.n, x + 19, y + 2, k, { gr: sin(s.id) }); }));
+    if (G.stato !== 'gioco' || G.trans || !G.run) return; G.stato = 'pausa'; const r = G.run, ch = Object.keys(r.chiose); let nota;
+    const d = this.mostra('inserto', P => { P.d(() => { nota = ['', t('pausa.aiuto')]; }); P.t(t('pausa.n'), 88, 33, { k: 2, gr: 1 }); const voce = (x, y, w, n, nt, disegna) => P.b(x, y, w, 11, { cls: 'voce', lab: n }, (f, k, c) => { if (f) { P.fuoco(x - 1, y - 1, w + 2, 13); nota = [n, nt, y]; } disegna(x, y, k, f); });
+      P.t(t('pausa.edizione', { n: r.seed }) + (r.tir ? ', ' + t('pausa.tiratura', { n: r.tir + 1 }) : ''), 98 + largo(t('pausa.n'), 2, 1), 40);
+      P.t(t('pausa.chiose'), 88, 54); if (!ch.length) P.t(t('pausa.vuoto'), 88, 66); const due = ch.length > 10; ch.forEach((id, i) => { const c = chiosa(id); voce(88 + (i >= 10 ? 96 : 0), 64 + i % 10 * 11, due ? 95 : 180, c.n, c.d, (x, y, k, f) => { const T = f ? { t: TINTE.negativo } : {}; icona(id, x + 1, y + 2, T); testo(c.n + (r.chiose[id] > 1 ? ' ×2' : ''), x + 11, y + 2, k); if (!due) { icona(c.a, x + 160, y + 2, T); if (c.b) icona(c.b, x + 170, y + 2, T); } }); });
+      P.t(t('chiose.composizioni'), 290, 34); SINERGIE.forEach((s, i) => voce(290, 48 + i * 15, 177, s.n, Object.entries(s.c).map(([a, n]) => `${n} ${ASSI[a].nome}`).join(', ') + '. ' + s.d, (x, y, k, f) => { casellaSin(s, x, y - 1); testo(s.n, x + 19, y + 2, k, { gr: sin(s.id) }); }));
       P.t(t('pausa.riuscite'), 290, 111); Object.keys(ASSI).forEach((a, i) => { const l = r.livelli[a], A = ASSI[a]; voce(290, 121 + i * 11, 177, A.nome, A.liv.map((q, j) => t(l > j ? 'pausa.attiva' : 'pausa.soglia', { s: SOGLIE[j], n: q[0], d: q[1] })).join(' '), (x, y, k, f) => { icona(a, x + 1, y + 2, f ? { t: TINTE.negativo } : {}); testo(`${A.nome} ${conta(a)}`, x + 11, y + 2, k); testo(l ? A.liv[l - 1][0] : t('pausa.a', { n: SOGLIE[0] }), x + 173, y + 2, k, { al: 'r', gr: l }); }); });
-      const ar = ARTICOLI.filter(a => art(a.id)); P.t(t('pausa.articoli'), 290, 158); if (!ar.length) P.t(t('pausa.nessuno'), 290, 169, { col: C.g }); const c2 = Math.max(89, ...ar.map((a, i) => i % 2 ? 0 : largo(a.n) + 5)); ar.forEach((a, i) => voce(288 + i % 2 * c2, 168 + (i >> 1) * 11, i % 2 ? 183 - c2 : c2 - 1, a.n, a.d + (a.m ? ' ' + a.m : ''), (x, y, k) => testo(a.n, x + 2, y + 2, k)));
-      P.d(k => { box(88, 192, 379, 1, k); const w = nota[0] ? testo(nota[0], 88, 196, k, { gr: 1 }) : 0; paragrafo(nota[1], 88, nota[0] ? 205 : 196, 379, k); });
-      let x = P.bott(t('pausa.riprendi'), 88, 226, { a: 'r' }, { fuoco: true }); x = P.bott(t('ui.impostazioni'), x, 226, { a: 'o' }); P.bott(t('pausa.abbandona'), x, 226, { a: 'x' }); }, () => this.chiudi());
+      const ar = ARTICOLI.filter(a => art(a.id)); P.t(t('pausa.articoli'), 290, 158); if (!ar.length) P.t(t('pausa.nessuno'), 290, 169); const c2 = Math.max(89, ...ar.map((a, i) => i % 2 ? 0 : largo(a.n) + 5)); ar.forEach((a, i) => voce(288 + i % 2 * c2, 168 + (i >> 1) * 11, i % 2 ? 183 - c2 : c2 - 1, a.n, a.d + (a.m ? ' ' + a.m : ''), (x, y, k) => testo(a.n, x + 2, y + 2, k)));
+      P.d(k => { box(88, 192, 379, 1, k); if (grande() < 2 || !nota[0]) { if (nota[0]) testo(nota[0], 88, 196, k, { gr: 1 }); paragrafo(nota[1], 88, nota[0] ? 205 : 196, 379, k); } });
+      let x = P.bott(t('pausa.riprendi'), 88, 226, { a: 'r' }, { fuoco: true }); x = P.bott(t('ui.impostazioni'), x, 226, { a: 'o' }); P.bott(t('pausa.abbandona'), x, 226, { a: 'x' }, { rischio: 1 });
+      // testo grande: la voce scelta si legge in un riquadro dal lato opposto
+      P.d(k => { if (grande() < 2 || !nota[0]) return; const L = avvolgi(nota[1], 374, 2), h = 24 + L.length * 16, y = nota[2] + 12 < 223 - h ? 223 - h : 28; box(82, y, 390, h, C.w, k); box(83, y + 1, 388, h - 2, null, k); testo(nota[0], 89, y + 5, k, { k: 2, gr: 1 }); L.forEach((s, i) => testo(s, 89, y + 21 + i * 16, k, { k: 2 })); });
+      // la testata dell'HUD è una voce della pausa: a fuoco apre mappa e bozza
+      P.b(HUD.hover[0], 2, HUD.td + 4 - HUD.hover[0], 20, { cls: 'voce', lab: t('pausa.mappa') }, f => { if (f) { box(HUD.hover[0], 2, HUD.td + 4 - HUD.hover[0], 20, null, C.k); box(HUD.hover[0] + 1, 3, HUD.td + 2 - HUD.hover[0], 18, null, C.k); pannelloMappa(G.room); } }); }, () => this.chiudi());
     this.lega(d, '.voce', () => { }); this.lega(d, '.bott', b => ({ r: () => this.chiudi(), o: () => this.opzioni(() => { G.stato = 'gioco'; this.pausa(); }), x: () => { chiudiConti(); this.titolo(); } })[b.dataset.a]());
   },
   finale() {
-    const d = this.mostra('foglio finale', P => { P.t(t('finale.n'), 14, 16, { k: 4, gr: 1 }); P.par(t('finale.d'), 16, 58, 440); this.schede(P, [{ n: t('finale.fermaN'), d: t('finale.fermaD') }, { n: t('finale.voltaN'), d: t('finale.voltaD') }], 110, 90, i => ({ k: ['ferma', 'volta'][i] }), 16, 448); });
+    const d = this.mostra('foglio finale', P => { P.t(t('finale.n'), 14, 16, { k: 4, gr: 1 }); P.par(t('finale.d'), 16, 58, 440); this.schede(P, [{ n: t('finale.fermaN'), d: t('finale.fermaD') }, { n: t('finale.voltaN'), d: t('finale.voltaD') }], 110, 90, i => ({ k: ['ferma', 'volta'][i] }), { x: 16, w: 448, yr: 100, hr: 124, via: 'ui.scegli' }); });
     this.lega(d, '.scheda', b => { const k = b.dataset.k, r = G.run; chiudiConti(); profilo.vinte++; if (!profilo.finali.includes(k)) profilo.finali.push(k); const nuova = r.tir >= profilo.tiraturaMax && profilo.tiraturaMax < 5; if (nuova) profilo.tiraturaMax++; profilo.record = 400; salva();
       const e = this.mostra('foglio finale', P => { P.t(LOC.voce('epilogo.' + k)[0], 14, 14, { k: 4, gr: 1 }); const y = P.par(LOC.voce('epilogo.' + k)[1], 16, 52, 448); P.d(c => box(16, y + 5, 448, 1, c)); this.resoconto(P, y + 14); P.bott(t('ui.frontespizio'), 16, 226, {}); if (nuova) P.t(t('finale.tiratura'), 464, 232, { al: 'r' }); }); this.lega(e, 'button', () => this.titolo()); });
   }
@@ -181,7 +212,7 @@ function stampaReliquia(x, y, w, h, id) {
   else if (id === 'ossa') for (let i = 0; i < 4; i++) { const q = cx - 28 + i * 16; box(q, cy - 10, 4, 20, C.w); for (const s of [-1, 1]) { disco(q, cy + s * 11, 2.6, 2.6, C.w); disco(q + 4, cy + s * 11, 2.6, 2.6, C.w); } }
   else if (id === 'rovente') { poli([[cx - 40, cy - 5], [cx + 28, cy - 6], [cx + 42, cy], [cx + 28, cy + 6], [cx - 40, cy + 5]], C.w); for (let i = 0; i < 7; i++) box(cx - 32 + i * 8, cy - 2, 3, 4, C.k); }
   else if (id === 'cuore') { for (let i = 0; i < 4; i++) disco(cx, cy, 16 - i * 4, 16 - i * 4, i % 2 ? C.k : C.w); linea([[x, cy], [cx - 18, cy], [cx - 12, cy - 11], [cx - 4, cy + 12], [cx + 4, cy - 7], [cx + 10, cy], [x + w, cy]], C.g, 2); }
-  else { testo(LOC.t('finale.nome'), cx, cy - 10, C.w, { k: 3, al: 'c', gr: 1 }); for (let i = 0; i < 5; i++) linea([[cx - 38 + i * 3, cy - 8 + i * 4], [cx + 38 - i * 2, cy - 10 + i * 4]], C.k); }
+  else { testo(LOC.t('finale.nome'), cx, cy - (w < 60 ? 3 : 10), C.w, { k: w < 60 ? 1 : 3, al: 'c', gr: 1 }); for (let i = 0; i < 5; i++) linea([[cx - 38 + i * 3, cy - 8 + i * 4], [cx + 38 - i * 2, cy - 10 + i * 4]], C.k); }
 }
 
 /* copertina: la torre, i ponti, la nebbia */
@@ -229,7 +260,7 @@ addEventListener('keydown', e => {
     if (e.repeat) return; if ((k === 'Delete' || k === 'Backspace') && document.activeElement.classList.contains('tasto')) { UI.svuota(document.activeElement); return; }
     const az = InputManager.azione(k), m = FRECCE[k] || VERSI[az]; if (m && !(campo && m[0])) { naviga(...m); return; } if (m) return;
     if (/^(Digit|Numpad)[1-4]$/.test(k)) { const b = ui.querySelectorAll('.scheda')[+k.slice(-1) - 1]; if (b) { b.click(); return; } }
-    if (k === 'Escape' || az === 'pauseMenu') { if (UI.indietro && performance.now() > blocco0) UI.indietro(); return; } esegui(az, k); return;
+    if (k === 'Escape' || az === 'pauseMenu') { UI.torna(); return; } esegui(az, k); return;
   }
   if (k === 'Enter') e.preventDefault(); const az = InputManager.premi(k); if (e.repeat) return; if (k === 'Escape') { UI.pausa(); return; } if (az) esegui(az, k);
 });
@@ -276,7 +307,7 @@ function menuPad(nuovi, ora) {
   if (!dx && !dy) { padNav = 0; padFermo = false; }
   else if (!padFermo && ora > padNav) { const cursore = dx && a.tagName === 'INPUT'; padNav = ora + (cursore ? 70 : padNav ? 160 : 300); if (cursore) { a.value = +a.value + dx * (a.max > 50 ? 2 : 1); a.dispatchEvent(new Event('input')); } else naviga(dx, dx ? 0 : dy); }
   for (const c of nuovi) {
-    if (c === 'Pad0') { if (a.tagName === 'BUTTON') a.click(); return; } if (c === 'Pad1' || c === 'Pad9') { if (UI.indietro && ora > blocco0) UI.indietro(); return; }
+    if (c === 'Pad0') { if (a.tagName === 'BUTTON') a.click(); return; } if (c === 'Pad1' || c === 'Pad9') { UI.torna(); return; }
     if (c === 'Pad3' && a.classList.contains('tasto')) { UI.svuota(a); return; }
     if (c === 'Pad4' || c === 'Pad5') { const T = [...ui.querySelectorAll('[data-scheda]')].reverse(), i = T.findIndex(b => b.dataset.su !== undefined), b = T[i + (c === 'Pad5' ? 1 : -1)]; if (T.length) { if (b) b.click(); return; } }
     if (InputManager.azione(c) === 'muteAudio') { mutoSiNo(); return; }

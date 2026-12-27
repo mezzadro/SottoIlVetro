@@ -21,42 +21,42 @@ const LOCALE = {
       ['Corpo morto', 'Ogni serrata conta un nemico in più.']] }
     },
     sinergia: {
-      autore: { n: 'Sanguinamento d’Autore', d: 'I colpi rapidi lasciano tracce d’inchiostro. Attraversale con lo scatto: esplodono a catena.' },
-      pesante: { n: 'Impaginazione Pesante', d: 'Chi viene stordito resta in una cornice che ferma i proiettili nemici.' },
-      corretta: { n: 'Bozza Corretta', d: 'Gru, fogli e trappole ereditano critico, macchie e stordimento del tuo ultimo colpo. Ogni stanza si apre con una gru.' },
-      errata: { n: 'Stampa Errata', d: 'Con la Cadenza oltre metà tutti vanno in Refuso e subiscono +35%. I Refusi sempre. La Cadenza corre il 15% di più.' }
+      autore: { n: 'Sanguinamento d’Autore', e: 'Tracce che esplodono con lo scatto', d: 'I colpi rapidi lasciano tracce d’inchiostro. Attraversale con lo scatto: esplodono a catena.' },
+      pesante: { n: 'Impaginazione Pesante', e: 'Gli storditi fermano i proiettili', d: 'Chi viene stordito resta in una cornice che ferma i proiettili nemici.' },
+      corretta: { n: 'Bozza Corretta', e: 'Gru e fogli copiano i tuoi colpi', d: 'Gru, fogli e trappole ereditano critico, macchie e stordimento del tuo ultimo colpo. Ogni stanza si apre con una gru.' },
+      errata: { n: 'Stampa Errata', e: 'Nemici in Refuso: danni +35%', d: 'Con la Cadenza oltre metà tutti vanno in Refuso e subiscono +35%. I Refusi sempre. La Cadenza corre il 15% di più.' }
     },
     articolo: {
-      lucida: { n: 'Carta lucida', d: 'Vedi prima dove nascerà la prossima ondata e dove puntano Refusi e proiettili. Velocità +10%.' },
-      fredda: { n: 'Pressa a freddo', d: 'La Cadenza rallenta del 35%.', m: 'Stecca e serrata: danni -20%.' },
-      fresco: { n: 'Inchiostro fresco', d: 'Ogni tuo colpo morde una seconda volta: 5 danni extra.', m: 'Ogni porta costa 2 grani. Se mancano, si secca.' },
-      antiriflesso: { n: 'Vetro antiriflesso', d: 'In ogni stanza annulla il primo proiettile che ti colpirebbe, anche in Refuso cromatico.' }
+      lucida: { n: 'Carta lucida', e: 'Vedi le ondate, velocità +10%', d: 'Vedi prima dove nascerà la prossima ondata e dove puntano Refusi e proiettili. Velocità +10%.' },
+      fredda: { n: 'Pressa a freddo', e: 'Cadenza -35%', em: 'Danni -20%', d: 'La Cadenza rallenta del 35%.', m: 'Stecca e serrata: danni -20%.' },
+      fresco: { n: 'Inchiostro fresco', e: '+5 danni per colpo', em: '-2 grani a porta', d: 'Ogni tuo colpo morde una seconda volta: 5 danni extra.', m: 'Ogni porta costa 2 grani. Se mancano, si secca.' },
+      antiriflesso: { n: 'Vetro antiriflesso', e: 'Annulla 1 proiettile a stanza', d: 'In ogni stanza annulla il primo proiettile che ti colpirebbe, anche in Refuso cromatico.' }
     },
     chiosa: {
-      penna: { n: 'Penna rapida', d: 'Velocità +12%. Lo scatto si ricarica il 15% più in fretta.' },
-      macchia: { n: 'Macchia', d: 'Ogni colpo di stecca lascia una macchia che corrode nel tempo.' },
-      scia: { n: 'Scia', d: 'Lo scatto versa una striscia d’inchiostro che macchia chi la calpesta.' },
-      intinto: { n: 'Ago intinto', d: 'L’ago applica 3 macchie al nemico che cuce.' },
-      capillare: { n: 'Capillarità', d: 'Chi muore macchiato schizza le sue macchie sui vicini.' },
-      doppio: { n: 'Doppio tratto', d: 'Uno scatto in più prima di ricaricare.' },
-      assorbi: { n: 'Carta assorbente', d: 'I nemici macchiati si muovono il 25% più lenti.' },
-      salasso: { n: 'Salasso', d: 'Un nemico su sei, se muore macchiato, restituisce 4 di telaio.' },
-      risguardo: { n: 'Risguardo', d: 'Un foglio para il prossimo colpo. Si ricompone in 12 secondi.' },
-      filigrana: { n: 'Filigrana', d: 'Il filo teso ferma i proiettili e taglia chi lo attraversa.' },
-      origami: { n: 'Origami', d: 'Serrare 2+ nemici piega una gru che combatte per te.' },
-      quaderno: { n: 'Quaderno', d: 'Due fogli ti orbitano attorno: feriscono e fermano i proiettili.' },
-      piega: { n: 'Piega a libro', d: 'La stecca rimanda i proiettili al mittente.' },
-      segnalibro: { n: 'Segnalibro', d: 'Un ago in più nel rocchetto.' },
-      paravento: { n: 'Paravento', d: 'Lo scatto lascia dietro di te un foglio che ferma i proiettili.' },
-      margine: { n: 'Margine largo', d: 'La stecca arriva il 25% più lontano.' },
-      corpo72: { n: 'Corpo 72', d: 'Il terzo colpo della stecca batte a terra e colpisce tutto intorno.' },
-      contraccolpo: { n: 'Contraccolpo', d: 'Spinta +60%. Chi sbatte contro un muro subisce 12 danni.' },
-      fusione: { n: 'Fusione', d: 'La serrata fa il 40% di danni in più.' },
-      interlinea: { n: 'Interlinea', d: 'Il terzo colpo stordisce per 0,8 secondi.' },
-      pesomorto: { n: 'Peso morto', d: 'Telaio massimo +25 e recuperi 25. Velocità -4%.' },
-      lega: { n: 'Lega densa', d: 'Danni +30% contro nemici storditi.' },
-      caduta: { n: 'Forma in caduta', d: 'Dove il filo si serra cade un blocco di caratteri: danno ad area.' },
-      cliche: { n: 'Cliché', d: 'Colpi critici +12%. Un critico fa il doppio.' }
+      penna: { n: 'Penna rapida', e: 'Velocità +12%, scatto più pronto', d: 'Velocità +12%. Lo scatto si ricarica il 15% più in fretta.' },
+      macchia: { n: 'Macchia', e: 'Ogni colpo macchia e corrode', d: 'Ogni colpo di stecca lascia una macchia che corrode nel tempo.' },
+      scia: { n: 'Scia', e: 'Lo scatto lascia inchiostro', d: 'Lo scatto versa una striscia d’inchiostro che macchia chi la calpesta.' },
+      intinto: { n: 'Ago intinto', e: 'Ago: +3 macchie', d: 'L’ago applica 3 macchie al nemico che cuce.' },
+      capillare: { n: 'Capillarità', e: 'Chi muore macchia i vicini', d: 'Chi muore macchiato schizza le sue macchie sui vicini.' },
+      doppio: { n: 'Doppio tratto', e: '+1 scatto', d: 'Uno scatto in più prima di ricaricare.' },
+      assorbi: { n: 'Carta assorbente', e: 'Macchiati: velocità -25%', d: 'I nemici macchiati si muovono il 25% più lenti.' },
+      salasso: { n: 'Salasso', e: '1 macchiato su 6: +4 telaio', d: 'Un nemico su sei, se muore macchiato, restituisce 4 di telaio.' },
+      risguardo: { n: 'Risguardo', e: 'Para 1 colpo ogni 12 s', d: 'Un foglio para il prossimo colpo. Si ricompone in 12 secondi.' },
+      filigrana: { n: 'Filigrana', e: 'Il filo ferma i proiettili', d: 'Il filo teso ferma i proiettili e taglia chi lo attraversa.' },
+      origami: { n: 'Origami', e: 'Serrata su 2+: 1 gru alleata', d: 'Serrare 2+ nemici piega una gru che combatte per te.' },
+      quaderno: { n: 'Quaderno', e: '2 fogli parano e feriscono', d: 'Due fogli ti orbitano attorno: feriscono e fermano i proiettili.' },
+      piega: { n: 'Piega a libro', e: 'La stecca rimanda i colpi', d: 'La stecca rimanda i proiettili al mittente.' },
+      segnalibro: { n: 'Segnalibro', e: '+1 ago', d: 'Un ago in più nel rocchetto.' },
+      paravento: { n: 'Paravento', e: 'Lo scatto lascia un riparo', d: 'Lo scatto lascia dietro di te un foglio che ferma i proiettili.' },
+      margine: { n: 'Margine largo', e: 'Portata stecca +25%', d: 'La stecca arriva il 25% più lontano.' },
+      corpo72: { n: 'Corpo 72', e: 'Terzo colpo: danno ad area', d: 'Il terzo colpo della stecca batte a terra e colpisce tutto intorno.' },
+      contraccolpo: { n: 'Contraccolpo', e: 'Spinta +60%, muro: 12 danni', d: 'Spinta +60%. Chi sbatte contro un muro subisce 12 danni.' },
+      fusione: { n: 'Fusione', e: 'Danni serrata +40%', d: 'La serrata fa il 40% di danni in più.' },
+      interlinea: { n: 'Interlinea', e: 'Terzo colpo: stordisce 0,8 s', d: 'Il terzo colpo stordisce per 0,8 secondi.' },
+      pesomorto: { n: 'Peso morto', e: 'Telaio +25, velocità -4%', d: 'Telaio massimo +25 e recuperi 25. Velocità -4%.' },
+      lega: { n: 'Lega densa', e: 'Danni +30% agli storditi', d: 'Danni +30% contro nemici storditi.' },
+      caduta: { n: 'Forma in caduta', e: 'Serrata: blocco, danno ad area', d: 'Dove il filo si serra cade un blocco di caratteri: danno ad area.' },
+      cliche: { n: 'Cliché', e: 'Critici +12%, danno doppio', d: 'Colpi critici +12%. Un critico fa il doppio.' }
     },
     bozza: {
       pulita: { n: 'Bozza pulita', d: 'Nessuna correzione.' },
@@ -68,11 +68,11 @@ const LOCALE = {
     },
     premio: { ink: { n: 'Inchiostro' }, carta: { n: 'Carta' }, piombo: { n: 'Piombo' }, colla: { n: 'Colla d’ossa' }, memoria: { n: 'Memoria' }, corte: { n: 'Corte dei Margini' }, bottega: { n: 'Tipografia-Bottega' }, boss: { n: 'Macchina-Autore' } },
     reliquia: {
-      cieco: { n: 'Punteruolo del cieco', d: 'L’ago trapassa e cuce ogni nemico sulla linea.', m: 'Cedi la vista lontana: il campo visivo si restringe.' },
-      ossa: { n: 'Colla della Gilda', d: 'La serrata fa il 60% di danni in più.', m: 'Cedi la mappa: le porte non dichiarano più nulla.' },
-      rovente: { n: 'Stecca rovente', d: 'La stecca fa il 60% di danni in più.', m: 'Cedi le cure: niente ti ripara più. Ogni ottavo fendente ti scotta di 3.' },
-      cuore: { n: 'Cuore di riserva', d: 'Fendi il 25% più in fretta. Ogni uccisione allenta la Cadenza.', m: 'Cedi il silenzio: la Cadenza corre il 50% più veloce.' },
-      nome: { n: 'Nome raschiato', d: 'Vali una chiosa in più su ogni asse, e apre subito le composizioni.', m: 'Cedi il nome: telaio massimo -35.' }
+      cieco: { n: 'Punteruolo del cieco', e: 'L’ago cuce tutti in linea', em: 'Vista ridotta', d: 'L’ago trapassa e cuce ogni nemico sulla linea.', m: 'Cedi la vista lontana: il campo visivo si restringe.' },
+      ossa: { n: 'Colla della Gilda', e: 'Danni serrata +60%', em: 'Porte senza indicazioni', d: 'La serrata fa il 60% di danni in più.', m: 'Cedi la mappa: le porte non dichiarano più nulla.' },
+      rovente: { n: 'Stecca rovente', e: 'Danni stecca +60%', em: 'Niente cure, scotta ogni 8 colpi', d: 'La stecca fa il 60% di danni in più.', m: 'Cedi le cure: niente ti ripara più. Ogni ottavo fendente ti scotta di 3.' },
+      cuore: { n: 'Cuore di riserva', e: 'Fendi più in fretta: +25%', em: 'Cadenza +50%, cala uccidendo', d: 'Fendi il 25% più in fretta. Ogni uccisione allenta la Cadenza.', m: 'Cedi il silenzio: la Cadenza corre il 50% più veloce.' },
+      nome: { n: 'Nome raschiato', e: '+1 a ogni tag', em: 'Telaio massimo -35', d: 'Vali una chiosa in più su ogni asse, e apre subito le sinergie.', m: 'Cedi il nome: telaio massimo -35.' }
     },
     riga: {
       occhio: { n: 'Occhio di bozza', d: 'Scegli fra quattro chiose invece di tre.' },
@@ -135,7 +135,8 @@ const LOCALE = {
       impostazioni: 'Impostazioni',
       frontespizio: 'Frontespizio',
       risali: 'Risali',
-      indietro: 'Indietro'
+      indietro: 'Indietro',
+      sicuro: 'Premi ancora', scegli: '{tasto} Scegli'
     },
     hud: {
       atrio: 'Atrio',
@@ -144,20 +145,22 @@ const LOCALE = {
       telaio: 'Telaio',
       aghi: 'Aghi',
       scatti: 'Scatti',
-      composizione: 'Composizione',
+      composizione: 'Sinergie',
       grani: 'Grani',
       frammenti: 'Frammenti',
-      giorno: 'del giorno',
-      edizione: 'ed. {n}',
-      tir: 'T{n}',
       cadenza: 'Cadenza',
       muto: 'Muto',
       rotativa: 'ULTIMA EDIZIONE',
       doppio: 'Doppio bottino',
-      avvicinati: 'Avvicinati',
       macchinaFerma: 'Macchina ferma',
       corte: 'Corte dei Margini',
-      corteD: 'Tra i muri si tratta.'
+      corteD: 'Tra i muri si tratta.',
+      piano: 'Piano {n}',
+      framm: 'Framm.',
+      restano: ['{n} stanza', '{n} stanze'],
+      qui: 'sei qui',
+      fatto: 'fatto',
+      avanti: 'premio'
     },
     porta: {
       ignota: 'Non dichiarato',
@@ -171,13 +174,12 @@ const LOCALE = {
       n: 'Tipografia-Bottega',
       d: 'Gli articoli durano fino a fine atto.',
       muto: 'Il venditore non parla.',
-      venduto: 'venduto',
-      visto: 'Tre articoli. Nessuna parola.',
-      primo: 'Un prototipo di Compositore. Non si muove.',
-      avvicinati: 'Avvicinati a un banco. Gli articoli si dissolvono a fine atto.',
-      compra: '{tasto} per comprare: {n} grani',
-      servono: 'Servono {n} grani, ne hai {ho}',
-      mancano: 'mancano {n}'
+      avvicinati: 'Avvicinati a un banco',
+      compra: '{tasto} Compra: {n} grani',
+      mancano: 'Mancano {n} grani',
+      dura: 'fino a fine atto',
+      attivo: 'attivo',
+      gia: 'Già attivo'
     },
     tutorial: {
       muovi: 'Muoviti',
@@ -190,7 +192,7 @@ const LOCALE = {
       salta: '{tasto} salta'
     },
     timbro: {
-      composizione: 'COMPOSIZIONE',
+      composizione: 'SINERGIA',
       riuscita: 'BOZZA RIUSCITA',
       secco: 'INCHIOSTRO SECCO',
       seccoD: 'mancavano i grani per la porta',
@@ -219,11 +221,33 @@ const LOCALE = {
       scegli: 'Scegli una chiosa',
       aiuto: '1, 2, 3 o frecce e Invio',
       aiutoPad: '{muovi} e {ok}',
-      compone: 'Compone: {n}',
       rischio: ' (rischio)',
       seconda: 'Seconda copia',
       ristampa: 'Ristampa ({n})',
-      composizioni: 'Composizioni'
+      composizioni: 'Sinergie'
+    },
+    delta: {
+      attiva: 'Attiva: {n}',
+      su: 'Sinergia attiva',
+      accende: 'Si attiva',
+      mancano: ['Manca {n} tag', 'Mancano {n} tag']
+    },
+    raccogli: {
+      via: '{tasto} Raccogli',
+      tratta: '{tasto} Tratta',
+      scegli: '{tasto} Raccogli',
+      tag: 'Scegli 1 chiosa su {n}',
+      boss: '1 chiosa, tutti i tag',
+      colla: 'Ripara il 35% del telaio',
+      memoria: '+10 frammenti e un ricordo',
+      corte: 'Un potere in cambio di un pezzo'
+    },
+    cadenza: {
+      calma: 'calma',
+      sale: 'sale',
+      vicina: 'Refusi vicini',
+      satura: 'Refusi!',
+      ferma: 'ferma'
     },
     leggi: {
       riponi: 'Riponi nel Foglio-Madre',
@@ -249,7 +273,7 @@ const LOCALE = {
       grani: 'Grani salvati',
       chiose: 'Chiose sfaldate in cenere: {n}.',
       nessuna: 'Nessuna chiosa da sfaldare.',
-      composizioni: 'Composizioni: {n}.',
+      composizioni: 'Sinergie: {n}.',
       restano: 'Restano il Foglio-Madre e le Righe incise.'
     },
     morte: {
@@ -274,7 +298,10 @@ const LOCALE = {
       articoli: 'Articoli, fino a fine atto',
       nessuno: 'Nessuno.',
       riprendi: 'Riprendi',
-      abbandona: 'Abbandona la risalita'
+      abbandona: 'Abbandona la risalita',
+      mappa: 'Mappa e bozza',
+      edizione: 'Edizione {n}',
+      tiratura: 'tiratura {n}'
     },
     finale: {
       n: 'L’ultima lastra',
@@ -297,15 +324,16 @@ const LOCALE = {
       audio: 'Audio',
       acceso: 'acceso',
       muto: 'muto',
-      scosse: 'Scosse dello schermo',
+      riduci: 'Riduci flash e scosse',
       si: 'sì',
       no: 'no',
       formato: 'Formato',
       riempi: 'riempi la finestra',
       intero: 'pixel a misura intera',
-      formatoD: 'A misura intera ogni pixel è un quadrato esatto. Riempiendo la finestra alcuni pixel risultano più larghi di altri.',
-      aiuto1: 'Ago su un muro o un pilastro: il filo si ancora lì, e i cuciti ci finiscono contro. Ago oltre un vuoto: ci cadono dentro.',
-      aiuto2: 'Due o tre tag giusti fra le tue chiose accendono una composizione: le caselle nella colonna dicono cosa manca.'
+      grande: 'Testo grande',
+      esempio: 'Anteprima',
+      spiega: { lingua: 'Cambia subito tutti i testi.', volume: 'Frecce o croce: più o meno.', audio: 'Spegne musica ed effetti.', grande: 'Chiose e descrizioni più leggibili.', riduci: 'Niente scosse, lampeggi lenti.', formato: 'Misura intera: pixel tutti uguali.', indietro: 'Le scelte sono già salvate.', scheda: 'Apre i comandi da cambiare.' },
+      trucchi: { muro: 'Ago sul muro: il filo si ancora.', vuoto: 'Ago oltre il vuoto: ci cadono.', tag: 'Tag giusti insieme: nasce una sinergia.' }
     },
     tasti: {
       azione: 'Azione',
@@ -321,10 +349,10 @@ const LOCALE = {
       muteAudio: 'Muto',
       fullscreen: 'Schermo intero',
       skipTutorial: 'Salta la prova',
-      aiuto: 'Scegli una casella e premi il nuovo tasto. Canc la svuota. Esc apre sempre la pausa.',
-      aiutoPad: 'Scegli una casella con {ok} e premi il nuovo pulsante. {svuota} la svuota, {no} torna indietro.',
-      premi: '{azione}: premi un tasto o un pulsante del mouse. Esc annulla. ({s})',
-      premiPad: '{azione}: premi un pulsante o inclina la levetta sinistra. Esc annulla. ({s})',
+      aiuto: 'Invio cambia, Canc svuota, Esc resta pausa.',
+      aiutoPad: '{ok} cambia, {svuota} svuota, {no} torna indietro.',
+      premi: '{azione}: premi un tasto. Esc annulla. ({s})',
+      premiPad: '{azione}: premi un pulsante. Esc annulla. ({s})',
       riservato: '{tasto} è riservato. Scegline un altro.',
       ultimaPausa: 'La pausa deve avere almeno un pulsante.',
       conflitto: '{tasto} è già assegnato a: {azione}.',
@@ -348,7 +376,7 @@ const LOCALE = {
       zonaDx: 'Zona morta, mira',
       vibrazione: 'Vibrazione',
       prova: 'Prova i pulsanti',
-      provaD: 'Prova: premi quello che vuoi. Tieni premuto {start} per uscire.'
+      provaD: 'Premi tutto. Tieni {start} per uscire.'
     },
     tasto: {
       Space: 'Spazio',
@@ -403,42 +431,42 @@ const LOCALE = {
         ['Dead Weight', 'Every cinch counts one extra enemy.']] }
     },
     sinergia: {
-      autore: { n: 'Author’s Bleed', d: 'Quick strikes leave ink trails. Dash through them: they burst in a chain.' },
-      pesante: { n: 'Heavy Layout', d: 'Anyone stunned is held in a frame that stops enemy projectiles.' },
-      corretta: { n: 'Corrected Proof', d: 'Cranes, sheets and traps inherit crit, stains and stun from your last hit. Every room opens with a crane.' },
-      errata: { n: 'Faulty Print', d: 'With Cadence past half everyone turns Pied and takes +35%. Pied Type always does. Cadence runs 15% faster.' }
+      autore: { n: 'Author’s Bleed', e: 'Trails that burst when you dash', d: 'Quick strikes leave ink trails. Dash through them: they burst in a chain.' },
+      pesante: { n: 'Heavy Layout', e: 'The stunned stop projectiles', d: 'Anyone stunned is held in a frame that stops enemy projectiles.' },
+      corretta: { n: 'Corrected Proof', e: 'Cranes and sheets copy your hits', d: 'Cranes, sheets and traps inherit crit, stains and stun from your last hit. Every room opens with a crane.' },
+      errata: { n: 'Faulty Print', e: 'Pied enemies: damage +35%', d: 'With Cadence past half everyone turns Pied and takes +35%. Pied Type always does. Cadence runs 15% faster.' }
     },
     articolo: {
-      lucida: { n: 'Glossy paper', d: 'See early where the next wave will appear and where Pied Type and projectiles are aimed. Speed +10%.' },
-      fredda: { n: 'Cold press', d: 'Cadence slows by 35%.', m: 'Bone folder and cinch: damage -20%.' },
-      fresco: { n: 'Fresh ink', d: 'Each of your hits bites a second time: 5 extra damage.', m: 'Every door costs 2 grains. If you run short, it dries up.' },
-      antiriflesso: { n: 'Anti-glare glass', d: 'In every room it cancels the first projectile that would hit you, even in Chromatic Misprint.' }
+      lucida: { n: 'Glossy paper', e: 'See waves early, speed +10%', d: 'See early where the next wave will appear and where Pied Type and projectiles are aimed. Speed +10%.' },
+      fredda: { n: 'Cold press', e: 'Cadence -35%', em: 'Damage -20%', d: 'Cadence slows by 35%.', m: 'Bone folder and cinch: damage -20%.' },
+      fresco: { n: 'Fresh ink', e: '+5 damage per hit', em: '-2 grains per door', d: 'Each of your hits bites a second time: 5 extra damage.', m: 'Every door costs 2 grains. If you run short, it dries up.' },
+      antiriflesso: { n: 'Anti-glare glass', e: 'Cancels 1 projectile per room', d: 'In every room it cancels the first projectile that would hit you, even in Chromatic Misprint.' }
     },
     chiosa: {
-      penna: { n: 'Quick Quill', d: 'Speed +12%. Dash recharges 15% faster.' },
-      macchia: { n: 'Stain', d: 'Every bone folder hit leaves a stain that corrodes over time.' },
-      scia: { n: 'Trail', d: 'Dashing spills a strip of ink that stains whoever steps on it.' },
-      intinto: { n: 'Dipped Needle', d: 'The needle applies 3 stains to the enemy it stitches.' },
-      capillare: { n: 'Capillarity', d: 'Stained enemies splash their stains on those nearby when they die.' },
-      doppio: { n: 'Double Stroke', d: 'One more dash before recharging.' },
-      assorbi: { n: 'Blotting Paper', d: 'Stained enemies move 25% slower.' },
-      salasso: { n: 'Bloodletting', d: 'One enemy in six, if it dies stained, gives back 4 frame.' },
-      risguardo: { n: 'Endpaper', d: 'A sheet blocks the next hit. It reforms in 12 seconds.' },
-      filigrana: { n: 'Watermark', d: 'The taut thread stops projectiles and cuts whoever crosses it.' },
-      origami: { n: 'Origami', d: 'Cinching 2+ enemies folds a crane that fights for you.' },
-      quaderno: { n: 'Quire', d: 'Two sheets orbit around you: they wound and stop projectiles.' },
-      piega: { n: 'Book Fold', d: 'The bone folder sends projectiles back to their sender.' },
-      segnalibro: { n: 'Bookmark', d: 'One more needle on the spool.' },
-      paravento: { n: 'Folding Screen', d: 'Dashing leaves a sheet behind you that stops projectiles.' },
-      margine: { n: 'Wide Margin', d: 'The bone folder reaches 25% farther.' },
-      corpo72: { n: '72 Point', d: 'The third strike slams the ground and hits everything around.' },
-      contraccolpo: { n: 'Recoil', d: 'Knockback +60%. Enemies slammed into a wall take 12 damage.' },
-      fusione: { n: 'Casting', d: 'Cinching deals 40% more damage.' },
-      interlinea: { n: 'Leading', d: 'The third strike stuns for 0.8 seconds.' },
-      pesomorto: { n: 'Deadweight', d: 'Max frame +25 and you recover 25. Speed -4%.' },
-      lega: { n: 'Dense Alloy', d: 'Damage +30% against stunned enemies.' },
-      caduta: { n: 'Falling Forme', d: 'Where the thread cinches, a block of type falls: area damage.' },
-      cliche: { n: 'Cliché', d: 'Critical hits +12%. A crit deals double.' }
+      penna: { n: 'Quick Quill', e: 'Speed +12%, faster dash', d: 'Speed +12%. Dash recharges 15% faster.' },
+      macchia: { n: 'Stain', e: 'Every hit stains and corrodes', d: 'Every bone folder hit leaves a stain that corrodes over time.' },
+      scia: { n: 'Trail', e: 'Dashing leaves ink', d: 'Dashing spills a strip of ink that stains whoever steps on it.' },
+      intinto: { n: 'Dipped Needle', e: 'Needle: +3 stains', d: 'The needle applies 3 stains to the enemy it stitches.' },
+      capillare: { n: 'Capillarity', e: 'The dying stain neighbours', d: 'Stained enemies splash their stains on those nearby when they die.' },
+      doppio: { n: 'Double Stroke', e: '+1 dash', d: 'One more dash before recharging.' },
+      assorbi: { n: 'Blotting Paper', e: 'Stained: speed -25%', d: 'Stained enemies move 25% slower.' },
+      salasso: { n: 'Bloodletting', e: '1 in 6 stained: +4 frame', d: 'One enemy in six, if it dies stained, gives back 4 frame.' },
+      risguardo: { n: 'Endpaper', e: 'Blocks 1 hit every 12 s', d: 'A sheet blocks the next hit. It reforms in 12 seconds.' },
+      filigrana: { n: 'Watermark', e: 'Thread stops projectiles', d: 'The taut thread stops projectiles and cuts whoever crosses it.' },
+      origami: { n: 'Origami', e: 'Cinch 2+: 1 allied crane', d: 'Cinching 2+ enemies folds a crane that fights for you.' },
+      quaderno: { n: 'Quire', e: '2 sheets block and wound', d: 'Two sheets orbit around you: they wound and stop projectiles.' },
+      piega: { n: 'Book Fold', e: 'Folder returns projectiles', d: 'The bone folder sends projectiles back to their sender.' },
+      segnalibro: { n: 'Bookmark', e: '+1 needle', d: 'One more needle on the spool.' },
+      paravento: { n: 'Folding Screen', e: 'Dashing leaves a cover', d: 'Dashing leaves a sheet behind you that stops projectiles.' },
+      margine: { n: 'Wide Margin', e: 'Folder reach +25%', d: 'The bone folder reaches 25% farther.' },
+      corpo72: { n: '72 Point', e: 'Third strike: area damage', d: 'The third strike slams the ground and hits everything around.' },
+      contraccolpo: { n: 'Recoil', e: 'Knockback +60%, wall: 12 dmg', d: 'Knockback +60%. Enemies slammed into a wall take 12 damage.' },
+      fusione: { n: 'Casting', e: 'Cinch damage +40%', d: 'Cinching deals 40% more damage.' },
+      interlinea: { n: 'Leading', e: 'Third strike: stuns 0.8 s', d: 'The third strike stuns for 0.8 seconds.' },
+      pesomorto: { n: 'Deadweight', e: 'Frame +25, speed -4%', d: 'Max frame +25 and you recover 25. Speed -4%.' },
+      lega: { n: 'Dense Alloy', e: 'Damage +30% to stunned', d: 'Damage +30% against stunned enemies.' },
+      caduta: { n: 'Falling Forme', e: 'Cinch: block, area damage', d: 'Where the thread cinches, a block of type falls: area damage.' },
+      cliche: { n: 'Cliché', e: 'Crits +12%, double damage', d: 'Critical hits +12%. A crit deals double.' }
     },
     bozza: {
       pulita: { n: 'Clean proof', d: 'No corrections.' },
@@ -450,11 +478,11 @@ const LOCALE = {
     },
     premio: { ink: { n: 'Ink' }, carta: { n: 'Paper' }, piombo: { n: 'Lead' }, colla: { n: 'Bone glue' }, memoria: { n: 'Memory' }, corte: { n: 'Court of Margins' }, bottega: { n: 'Type-Shop' }, boss: { n: 'Author-Machine' } },
     reliquia: {
-      cieco: { n: 'Blind Man’s Awl', d: 'The needle pierces and stitches every enemy in line.', m: 'You give up far sight: your field of view narrows.' },
-      ossa: { n: 'Guild Glue', d: 'Cinching deals 60% more damage.', m: 'You give up the map: doors no longer declare anything.' },
-      rovente: { n: 'Red-hot Folder', d: 'The bone folder deals 60% more damage.', m: 'You give up healing: nothing repairs you now. Every eighth strike burns you for 3.' },
-      cuore: { n: 'Spare Heart', d: 'You strike 25% faster. Every kill eases the Cadence.', m: 'You give up silence: Cadence runs 50% faster.' },
-      nome: { n: 'Scraped Name', d: 'You count as one more gloss on every axis, and compositions open at once.', m: 'You give up your name: max frame -35.' }
+      cieco: { n: 'Blind Man’s Awl', e: 'Needle stitches the whole line', em: 'Narrower sight', d: 'The needle pierces and stitches every enemy in line.', m: 'You give up far sight: your field of view narrows.' },
+      ossa: { n: 'Guild Glue', e: 'Cinch damage +60%', em: 'Doors declare nothing', d: 'Cinching deals 60% more damage.', m: 'You give up the map: doors no longer declare anything.' },
+      rovente: { n: 'Red-hot Folder', e: 'Folder damage +60%', em: 'No healing, burns every 8 hits', d: 'The bone folder deals 60% more damage.', m: 'You give up healing: nothing repairs you now. Every eighth strike burns you for 3.' },
+      cuore: { n: 'Spare Heart', e: 'You strike 25% faster', em: 'Cadence +50%, kills ease it', d: 'You strike 25% faster. Every kill eases the Cadence.', m: 'You give up silence: Cadence runs 50% faster.' },
+      nome: { n: 'Scraped Name', e: '+1 to every tag', em: 'Max frame -35', d: 'You count as one more gloss on every axis, and synergies open at once.', m: 'You give up your name: max frame -35.' }
     },
     riga: {
       occhio: { n: 'Proof Eye', d: 'Choose from four glosses instead of three.' },
@@ -517,7 +545,8 @@ const LOCALE = {
       impostazioni: 'Settings',
       frontespizio: 'Title page',
       risali: 'Climb again',
-      indietro: 'Back'
+      indietro: 'Back',
+      sicuro: 'Press again', scegli: '{tasto} Choose'
     },
     hud: {
       atrio: 'Lobby',
@@ -526,20 +555,22 @@ const LOCALE = {
       telaio: 'Frame',
       aghi: 'Needle',
       scatti: 'Dash',
-      composizione: 'Composition',
+      composizione: 'Synergies',
       grani: 'Grains',
       frammenti: 'Fragments',
-      giorno: 'daily',
-      edizione: 'ed. {n}',
-      tir: 'R{n}',
       cadenza: 'Cadence',
       muto: 'Mute',
       rotativa: 'LAST EDITION',
       doppio: 'Double loot',
-      avvicinati: 'Step closer',
       macchinaFerma: 'Machine halted',
       corte: 'Court of Margins',
-      corteD: 'Between the walls, one bargains.'
+      corteD: 'Between the walls, one bargains.',
+      piano: 'Floor {n}',
+      framm: 'Fragm.',
+      restano: ['{n} room', '{n} rooms'],
+      qui: 'you are here',
+      fatto: 'done',
+      avanti: 'reward'
     },
     porta: {
       ignota: 'Undeclared',
@@ -553,13 +584,12 @@ const LOCALE = {
       n: 'Type-Shop',
       d: 'Goods last until the act ends.',
       muto: 'The vendor does not speak.',
-      venduto: 'sold',
-      visto: 'Three items. Not a word.',
-      primo: 'A Typesetter prototype. It does not move.',
-      avvicinati: 'Step up to a counter. Goods dissolve when the act ends.',
-      compra: '{tasto} to buy: {n} grains',
-      servono: 'You need {n} grains, you have {ho}',
-      mancano: '{n} short'
+      avvicinati: 'Step up to a counter',
+      compra: '{tasto} Buy: {n} grains',
+      mancano: '{n} grains short',
+      dura: 'until act ends',
+      attivo: 'active',
+      gia: 'Already active'
     },
     tutorial: {
       muovi: 'Move',
@@ -572,7 +602,7 @@ const LOCALE = {
       salta: '{tasto} skip'
     },
     timbro: {
-      composizione: 'COMPOSITION',
+      composizione: 'SYNERGY',
       riuscita: 'PROOF PASSED',
       secco: 'INK RUN DRY',
       seccoD: 'not enough grains for the door',
@@ -601,11 +631,33 @@ const LOCALE = {
       scegli: 'Choose a gloss',
       aiuto: '1, 2, 3 or arrows and Enter',
       aiutoPad: '{muovi} and {ok}',
-      compone: 'Composes: {n}',
       rischio: ' (risk)',
       seconda: 'Second copy',
       ristampa: 'Reprint ({n})',
-      composizioni: 'Compositions'
+      composizioni: 'Synergies'
+    },
+    delta: {
+      attiva: 'Activates: {n}',
+      su: 'Synergy active',
+      accende: 'Activates',
+      mancano: ['{n} tag missing', '{n} tags missing']
+    },
+    raccogli: {
+      via: '{tasto} Pick up',
+      tratta: '{tasto} Bargain',
+      scegli: '{tasto} Pick up',
+      tag: 'Choose 1 gloss of {n}',
+      boss: '1 gloss, any tag',
+      colla: 'Repairs 35% of your frame',
+      memoria: '+10 fragments and a memory',
+      corte: 'A power for a piece of you'
+    },
+    cadenza: {
+      calma: 'calm',
+      sale: 'rising',
+      vicina: 'Pied Type near',
+      satura: 'Pied Type!',
+      ferma: 'still'
     },
     leggi: {
       riponi: 'File in the Mother Sheet',
@@ -631,7 +683,7 @@ const LOCALE = {
       grani: 'Grains kept',
       chiose: 'Glosses flaked to ash: {n}.',
       nessuna: 'No glosses to flake away.',
-      composizioni: 'Compositions: {n}.',
+      composizioni: 'Synergies: {n}.',
       restano: 'The Mother Sheet and the Etched Lines remain.'
     },
     morte: {
@@ -656,7 +708,10 @@ const LOCALE = {
       articoli: 'Goods, until the act ends',
       nessuno: 'None.',
       riprendi: 'Resume',
-      abbandona: 'Abandon the climb'
+      abbandona: 'Abandon the climb',
+      mappa: 'Map and proof',
+      edizione: 'Edition {n}',
+      tiratura: 'run {n}'
     },
     finale: {
       n: 'The last plate',
@@ -679,15 +734,16 @@ const LOCALE = {
       audio: 'Audio',
       acceso: 'on',
       muto: 'muted',
-      scosse: 'Screen shake',
+      riduci: 'Reduce flash and shake',
       si: 'yes',
       no: 'no',
       formato: 'Scaling',
       riempi: 'fill the window',
       intero: 'whole pixels',
-      formatoD: 'With whole pixels every pixel is an exact square. Filling the window makes some pixels wider than others.',
-      aiuto1: 'Needle into a wall or a pillar: the thread anchors there and the stitched crash into it. Needle across a void: they fall in.',
-      aiuto2: 'Two or three matching tags among your glosses light up a composition: the boxes in the side column show what is missing.'
+      grande: 'Large text',
+      esempio: 'Preview',
+      spiega: { lingua: 'Changes every text at once.', volume: 'Arrows or D-pad: louder or softer.', audio: 'Turns music and effects off.', grande: 'Larger glosses and descriptions.', riduci: 'No shaking, slow blinking.', formato: 'Whole pixels: every pixel is square.', indietro: 'Your choices are already saved.', scheda: 'Opens the controls to change.' },
+      trucchi: { muro: 'Needle on a wall: thread anchors.', vuoto: 'Needle across a void: they fall.', tag: 'Matching tags light up a synergy.' }
     },
     tasti: {
       azione: 'Action',
@@ -703,10 +759,10 @@ const LOCALE = {
       muteAudio: 'Mute',
       fullscreen: 'Fullscreen',
       skipTutorial: 'Skip the test',
-      aiuto: 'Pick a box and press the new key. Delete clears it. Esc always pauses.',
-      aiutoPad: 'Pick a box with {ok} and press the new button. {svuota} clears it, {no} goes back.',
-      premi: '{azione}: press any key or mouse button. Esc cancels. ({s})',
-      premiPad: '{azione}: press any button or tilt the left stick. Esc cancels. ({s})',
+      aiuto: 'Enter changes, Delete clears, Esc stays pause.',
+      aiutoPad: '{ok} changes, {svuota} clears, {no} goes back.',
+      premi: '{azione}: press a key. Esc cancels. ({s})',
+      premiPad: '{azione}: press a button. Esc cancels. ({s})',
       riservato: '{tasto} is reserved. Choose another one.',
       ultimaPausa: 'Pause needs at least one button.',
       conflitto: '{tasto} is already assigned to: {azione}.',
@@ -730,7 +786,7 @@ const LOCALE = {
       zonaDx: 'Deadzone, aim',
       vibrazione: 'Vibration',
       prova: 'Test the buttons',
-      provaD: 'Test: press anything. Hold {start} to leave.'
+      provaD: 'Press anything. Hold {start} to leave.'
     },
     tasto: {
       Space: 'Space',

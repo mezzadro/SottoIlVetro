@@ -1,4 +1,4 @@
-# Sotto il Vetro, v1.3b
+# Sotto il Vetro, v1.4
 
 Apri `gioco/index.html` con un doppio clic. Nessuna installazione, nessuna connessione, nessuna libreria esterna.
 
@@ -9,7 +9,7 @@ Apri `gioco/index.html` con un doppio clic. Nessuna installazione, nessuna conne
 | Stecca | tasto sinistro | J | RT o X |
 | Ago | tasto destro | K | RB o B |
 | Scatto, serra il filo | Spazio o Maiusc | L | A, LB o LT |
-| Compra, tratta | E | E | Y |
+| Compra, tratta, raccogli | E | E | Y |
 | Pausa | P o Esc | P o Esc | Start |
 | Muto | M | M | Select |
 | Mira | puntatore | automatica | levetta destra, altrimenti automatica |
@@ -32,7 +32,8 @@ Il gioco è una cartella statica: si può incorporare così com'è in Electron o
 | `gioco/js/dati.js` | tag delle chiose, `SINERGIE`, `ARTICOLI` e prezzi, bozze, reliquie, Righe incise, vita dei boss, piante delle stanze |
 | `gioco/js/gioco.js` | regole: giocatore, filo, nemici, boss, Cadenza |
 | `gioco/js/pixel.js` | motore a pixel: palette, retini, font bitmap, sprite, icone |
-| `gioco/js/disegno.js` | grafica della partita e colonna di stato |
+| `gioco/js/disegno.js` | grafica della partita |
+| `gioco/js/hud.js` | HUD ai quattro angoli, tooltip, banchi della Bottega, anteprima delle sinergie, barra della Cadenza |
 | `gioco/js/interfaccia.js` | menu, comandi, ciclo principale |
 | `gioco/js/locale.js` | tutti i testi, `LOCALE.it` e `LOCALE.en`, funzione `t(chiave, parametri)` |
 | `gioco/js/input.js` | `InputManager`: i due strati di comandi, conflitti, dispositivo attivo, zone morte, vibrazione |
@@ -40,23 +41,24 @@ Il gioco è una cartella statica: si può incorporare così com'è in Electron o
 | `gioco/js/audio.js` | `AudioEngine`: tutti i suoni e il battito della Cadenza |
 | `strumenti/bot.js` | bot di prova per il bilanciamento |
 | `strumenti/audio-prova.js` | misura e provino dell'audio |
-| `strumenti/pad-prova.js` | 45 prove del controller, con un controller finto |
-| `strumenti/lingue-prova.js` | prove di lingue, comandi e impaginazione |
+| `strumenti/interfaccia-prova.js` | 38 prove di menu, conferme, banchi, delta e accessibilità |
+| `strumenti/pad-prova.js` | 47 prove del controller, con un controller finto |
+| `strumenti/lingue-prova.js` | prove di lingue e comandi; impaginazione e contrasto di 2044 schermate |
 | `strumenti/verifica.js` | 26 prove automatiche delle regole v1.1 |
 
 ## Checklist di prova v1.1
 **Automatica.** Apri il gioco, incolla nella console del browser (F12) il contenuto di `strumenti/verifica.js`, poi scrivi `Verifica()`. Ogni riga deve iniziare con `OK`. Il profilo salvato non viene toccato.
 
-**A mano, composizioni.** Ogni chiosa vale +1 per ciascuno dei suoi tag, mostrati in fondo alla scheda.
-- [ ] La scheda che completa una composizione porta la striscia "Compone: ...". Sceglila: timbro COMPOSIZIONE e casella che lampeggia nella colonna.
+**A mano, sinergie.** Ogni chiosa vale +1 per ciascuno dei suoi tag, mostrati accanto al nome.
+- [ ] La scheda che completa una sinergia porta il riquadro nero "Si attiva". Sceglila: timbro SINERGIA e casella che lampeggia in basso a sinistra.
 - [ ] Sanguinamento d'Autore (2 Inchiostro, 1 Carta): i primi due colpi della stecca e gli aghi lasciano tracce, lo scatto sopra le fa esplodere.
 - [ ] Impaginazione Pesante (2 Piombo, 1 Carta): chi viene stordito resta in una cornice che ferma i proiettili. Serve una fonte di stordimento, per esempio Interlinea.
 - [ ] Bozza Corretta (2 Carta, 1 Inchiostro): la stanza si apre con una gru, che dopo un tuo critico fa critici anche lei.
-- [ ] Stampa Errata (1, 1, 1): oltre la tacca rossa della Cadenza i nemici si sfasano in rosso e subiscono +35%.
+- [ ] Stampa Errata (1, 1, 1): oltre la tacca lunga a metà della Cadenza i nemici si sfasano in rosso e subiscono +35%.
 
 **A mano, Bottega.**
-- [ ] Sulla mappa in basso a sinistra c'è un ramo laterale con il banco. Dopo quella stanza compare una quarta porta, "Bottega".
-- [ ] Senza grani il prezzo è grigio ed E non compra. Con i grani: timbro VENDUTO e icona nella colonna.
+- [ ] Sulla mappa in alto a destra un trattino sotto una colonna segna la Bottega; con il puntatore sopra si vede il ramo laterale. Dopo quella stanza compare una quarta porta, "Bottega".
+- [ ] Senza grani il banco è grigio, il prezzo rosso e barrato, ed E non compra. Con i grani: timbro VENDUTO e icona nella colonna.
 - [ ] Uscendo si riprende l'atto da dove lo avevi lasciato.
 
 **A mano, reset.**
@@ -79,7 +81,7 @@ Ogni suono è una riga di `AudioEngine.SFX`: priorità, intervallo minimo, voci 
 | Refuso | `refuso` | nascita dei nemici, in `passo` |
 | Grani | `granocade`, `grano` | `lasciaGrano`, raccolta in `passo` |
 | Acquisto | `acquisto` | `compra` |
-| Composizione, Bozza Riuscita | `sinergia` | `annuncia` |
+| Sinergia, Bozza Riuscita | `sinergia` | `annuncia` |
 | Cambio stanza | `stanza` | `voltaPagina` |
 | Rilegatura | `rilegatura` | `muori` |
 | Battito | `AudioEngine.cadenza(...)` | `passo`: 62 bpm a pressione zero, 98 al massimo, più atto e boss |
@@ -88,15 +90,15 @@ Ogni suono è una riga di `AudioEngine.SFX`: priorità, intervallo minimo, voci 
 ## Lingue e comandi v1.3
 
 ### Schema delle chiavi
-`t('gruppo.nome', { parametri })`. I segnaposto sono fra graffe: `'{tasto} per comprare: {n} grani'`. Un valore `[singolare, plurale]` si sceglie con `n`. Se manca una chiave in inglese si usa l'italiano.
+`t('gruppo.nome', { parametri })`. I segnaposto sono fra graffe: `'{tasto} Compra: {n} grani'`. Un valore `[singolare, plurale]` si sceglie con `n`. Se manca una chiave in inglese si usa l'italiano.
 
 | Gruppi | Contenuto |
 |---|---|
-| `chiosa.<id>`, `sinergia.<id>`, `articolo.<id>`, `reliquia.<id>`, `riga.<id>`, `bozza.<id>` | `.n` nome, `.d` descrizione, `.m` costo o malus, `.b` nome breve |
+| `chiosa.<id>`, `sinergia.<id>`, `articolo.<id>`, `reliquia.<id>`, `riga.<id>`, `bozza.<id>` | `.n` nome, `.d` descrizione, `.e` effetto breve, `.m` costo o malus, `.em` malus breve, `.b` nome breve |
 | `asse.<ink, carta, piombo>` | `.n` nome del tag, `.liv` le due Bozze Riuscite |
 | `boss.<id>`, `atto.<0-2>`, `premio.<id>`, `causa.<id>` | macchine, atti, premi delle porte, chi ti ha fermato |
 | `memoria.<0-11>`, `epilogo.<ferma, volta>` | `[titolo, testo]` |
-| `hud`, `porta`, `bottega`, `tutorial`, `timbro` | testi in partita |
+| `hud`, `cadenza`, `delta`, `raccogli`, `porta`, `bottega`, `tutorial`, `timbro` | testi in partita |
 | `pad` | pannello del controller |
 | `titolo`, `ui`, `chiose`, `leggi`, `corte`, `resoconto`, `morte`, `righe`, `pausa`, `finale` | menu e schede |
 | `opz`, `tasti`, `tasto` | Impostazioni, azioni, nomi dei tasti |
@@ -111,7 +113,7 @@ Ogni suono è una riga di `AudioEngine.SFX`: priorità, intervallo minimo, voci 
 3. Scheda Tastiera: assegna `J` allo scatto. Appare l'avviso; prova Scambia, Sovrascrivi e Annulla.
 4. Prova `Tab`: viene rifiutato. `Esc` annulla l'attesa. `Canc` svuota una casella.
 5. Cambia il tasto di "Compra, tratta": in Bottega il testo mostra quello nuovo, e quello vecchio non compra più.
-6. Ricarica la pagina: lingua e tasti restano. Ripristina tastiera riporta i tasti all'origine.
+6. Ricarica la pagina: lingua e tasti restano. Ripristina tastiera, premuto due volte, riporta i tasti all'origine.
 7. In console, dopo `bot.js` e `lingue-prova.js`: `ProvaLingue()` e `ProvaImpaginazione()`.
 
 ## Controller e icone v1.3b
@@ -153,3 +155,36 @@ Stati di `InputGlyph(azione, { dispositivo, posto, stato })`: `inverso` su fondo
 6. **Vibrazione.** Terzo colpo della stecca su un nemico: impulso breve. Con "Vibrazione: no" niente.
 7. **Distacco.** Stacca il controller in partita: il gioco va in pausa.
 8. In console, dopo `pad-prova.js`: `ProvaPad()`.
+
+## Interfaccia v1.4
+
+### Componenti (`gioco/js/hud.js`)
+| Componente | Cosa fa |
+|---|---|
+| `pagina(R)` | tutto l'HUD, sulla griglia `HUD`: margine esterno 8, colonna 8-70, testata e piede 80-472 |
+| `tooltip(cx, base, { icone, nome, dopo, effetto, malus, azione, rosso })` | scheda a tre righe: nome con icone, effetto, comando |
+| `delta(chiosa)` | la sinergia, o la Bozza Riuscita, che quella chiosa accende o avvicina |
+| `statoBanco(articolo)` | `compra`, `manca` o `attivo` |
+| `cadenza(R)`, `faseCadenza(R)` | barra e fase: calma, sale, Refusi vicini (dall'85% del limite), Refusi |
+| `mappina`, `pannelloMappa` | mappa compatta e riquadro esteso con bozza e premi |
+| `ridotto()`, `pulsa(hz)`, `grande()` | le due opzioni di accessibilità: ogni nuovo lampeggio passa da `pulsa` |
+
+In `interfaccia.js`: `Pagina.fuoco` stampa l'anello, `bott(..., { rischio: 1 })` chiede una seconda pressione, `bott(..., { su })` stampa un interruttore.
+
+### Checklist
+**Leggibilità**
+1. Guarda l'HUD per tre secondi e coprilo: vita, grani e fase della Cadenza devono restarti in mente.
+2. Impostazioni, Testo grande: l'anteprima cambia subito. Prova chiose, Bottega, Corte, pausa e Righe incise, in italiano e in inglese.
+3. Riduci flash e scosse: colpi e boss non scuotono lo schermo, i lampeggi rallentano.
+4. Passa il puntatore su mappa, chiose e sinergie: si apre il dettaglio. In pausa la mappa si raggiunge anche con le frecce, salendo.
+
+**Navigazione con il controller**
+1. Titolo, Impostazioni (tre schede), pausa, chiose e Corte senza toccare il mouse: il filo bianco del fuoco si vede sempre.
+2. B torna indietro ovunque tranne che nella scelta delle chiose, che è obbligata.
+3. Abbandona e Ripristina: la prima A mostra "Premi ancora" in rosso; B o uno spostamento annullano.
+4. In Bottega: vicino a un banco compare il tooltip con l'icona del controller.
+
+**Contrasto**
+1. Testo nero su bianco 21:1, vermiglio su bianco 4,6:1. L'ardesia (4,4:1) resta solo su pulsanti spenti e caselle vuote.
+2. Guarda lo schermo in scala di grigi: banchi e Cadenza si distinguono da icona, trama e testo, non solo dal colore.
+3. In console, dopo `bot.js`, `lingue-prova.js` e `interfaccia-prova.js`: `ProvaInterfaccia()` e `ProvaImpaginazione()`. La seconda deve segnalare solo ardesia su elementi spenti e la scritta dipinta sulla Rotativa.

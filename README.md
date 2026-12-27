@@ -16,10 +16,10 @@ Roguelike d'azione in pixel art. Tre atti, ognuno chiuso da un boss. Infilzi i n
 | Stecca | tasto sinistro | J | RT o X |
 | Ago | tasto destro | K | RB o B |
 | Scatto, serra il filo | Spazio o Maiusc | L | A |
-| Compra, tratta | E | E | Y |
+| Compra, tratta, raccogli | E | E | Y |
 | Pausa | P o Esc | P o Esc | Start |
 
-`F` schermo intero, `M` muto. Tastiera, mouse e controller si possono riassegnare nelle Impostazioni. Le icone a schermo seguono il dispositivo in uso.
+`F` schermo intero, `M` muto. Tastiera, mouse e controller si possono riassegnare nelle Impostazioni. Le icone a schermo seguono il dispositivo in uso. Nelle Impostazioni ci sono anche **Testo grande** e **Riduci flash e scosse**.
 
 Il gioco è in italiano e in inglese. *The game is also available in English: Settings, Language.*
 

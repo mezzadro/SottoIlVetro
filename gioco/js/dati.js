@@ -144,7 +144,7 @@ const PIANTE = [
 /* ---------- testi: letti dal dizionario a ogni accesso, così il cambio di lingua è immediato.
    Non enumerabili: copiare un oggetto con {...o} non deve congelare una lingua ---------- */
 function leggiDa(o, base, campi) { for (const c in campi) Object.defineProperty(o, c, { get: () => LOC.voce(base + '.' + campi[c]), configurable: true }); }
-const ND = { n: 'n', d: 'd' }, NDM = { ...ND, m: 'm' };
-for (const [L, g, c] of [[SINERGIE, 'sinergia', ND], [ARTICOLI, 'articolo', NDM], [CHIOSE, 'chiosa', ND], [RELIQUIE, 'reliquia', NDM], [RIGHE, 'riga', ND]]) for (const o of L) leggiDa(o, g + '.' + o.id, c);
+const ND = { n: 'n', d: 'd' }, NDM = { ...ND, m: 'm', e: 'e', em: 'em' }, NDE = { ...ND, e: 'e' }; // e, em: effetto e prezzo in poche parole, per tooltip e schede
+for (const [L, g, c] of [[SINERGIE, 'sinergia', NDE], [ARTICOLI, 'articolo', NDM], [CHIOSE, 'chiosa', NDE], [RELIQUIE, 'reliquia', NDM], [RIGHE, 'riga', ND]]) for (const o of L) leggiDa(o, g + '.' + o.id, c);
 for (const [D, g, c] of [[ASSI, 'asse', { nome: 'n', liv: 'liv' }], [BOZZE, 'bozza', { ...ND, b: 'b' }], [BOSS, 'boss', { n: 'n', s: 's', q: 'q' }], [PREMI, 'premio', { n: 'n' }]]) for (const k in D) leggiDa(D[k], g + '.' + k, c);
 ATTI.forEach((o, i) => leggiDa(o, 'atto.' + i, { n: 'n' })); MEMORIE.forEach((o, i) => leggiDa(o, 'memoria.' + i, { 0: 0, 1: 1 }));

@@ -3,9 +3,9 @@
 
 /* ---------- profilo (resta) ---------- */
 const CHIAVE = 'sotto-il-vetro:profilo';
-const PROFILO0 = { v: 1, frammenti: 0, righe: {}, memorie: [], vinte: 0, risalite: 0, grani: 0, record: 0, tiratura: 0, tiraturaMax: 0, tutorial: false, finali: [], opz: { generale: 0.8, musica: 0.6, effetti: 0.8, muto: false, scosse: true, lingua: null, tasti: null, pad: null, zone: null, vibra: true } };
+const PROFILO0 = { v: 1, frammenti: 0, righe: {}, memorie: [], vinte: 0, risalite: 0, grani: 0, record: 0, tiratura: 0, tiraturaMax: 0, tutorial: false, finali: [], opz: { generale: 0.8, musica: 0.6, effetti: 0.8, muto: false, grande: false, riduci: false, lingua: null, tasti: null, pad: null, zone: null, vibra: true } };
 let profilo = JSON.parse(JSON.stringify(PROFILO0));
-try { const s = JSON.parse(localStorage.getItem(CHIAVE)); if (s && s.v === 1) profilo = Object.assign(profilo, s, { opz: Object.assign({}, PROFILO0.opz, s.opz) }); } catch (e) { /* archivio non disponibile: si gioca lo stesso */ }
+try { const s = JSON.parse(localStorage.getItem(CHIAVE)); if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) profilo.opz.riduci = PROFILO0.opz.riduci = true; if (s && s.opz && s.opz.scosse === false && s.opz.riduci === undefined) s.opz.riduci = true; /* fino alla v1.3 */ if (s && s.v === 1) profilo = Object.assign(profilo, s, { opz: Object.assign({}, PROFILO0.opz, s.opz) }); } catch (e) { /* archivio non disponibile: si gioca lo stesso */ }
 function salva() { try { localStorage.setItem(CHIAVE, JSON.stringify(profilo)); } catch (e) { } }
 const riga = id => profilo.righe[id] || 0;
 
@@ -49,6 +49,7 @@ function calcola() {
   return nuovo;
 }
 function prendiChiosa(id, zitto) {
+  if (!zitto) G.run.avviso = { id, d: delta(chiosa(id)), t: 3.4 };
   G.run.chiose[id] = (G.run.chiose[id] || 0) + 1;
   const n = calcola(); if (id === 'pesomorto') cura(25); if (id === 'risguardo') G.p.scudo = true;
   if (!zitto) annuncia(n);
@@ -620,7 +621,7 @@ function offriChiose(asse, giro) {
 
 /* ---------- un passo ---------- */
 function passo(dt) {
-  G.t += dt; const run = G.run, R = G.room; timbri.forEach(t => { if (t.rit > 0) t.rit -= dt; else t.t -= dt; }); if (run && run.lampoSin) { run.lampoSin.t -= dt; if (run.lampoSin.t <= 0) run.lampoSin = null; } G.shake = Math.max(0, G.shake - dt * 38);
+  G.t += dt; const run = G.run, R = G.room; timbri.forEach(t => { if (t.rit > 0) t.rit -= dt; else t.t -= dt; }); if (run && run.lampoSin) { run.lampoSin.t -= dt; if (run.lampoSin.t <= 0) run.lampoSin = null; } G.shake = Math.max(0, G.shake - dt * 38); if (run && run.avviso && G.stato === 'gioco' && (run.avviso.t -= dt) <= 0) run.avviso = null;
   const sat = R ? R.sat : 0, lotta = R && G.stato === 'gioco' && (!R.vinta) && !R.tut, bpm = 62 + 36 * Math.min(1.2, sat) + (R && R.boss ? 26 : 0) + (run ? run.atto * 5 : 0), pr = G.beat; G.beat += dt * bpm / 60;
   if (Math.floor(pr * 4) !== Math.floor(G.beat * 4)) AudioEngine.cadenza(Math.floor(G.beat * 4), Math.min(1, sat), !!lotta);
   if (G.trans) { const t = G.trans; t.t += dt; if (!t.ok && t.t > t.d * 0.5) { t.ok = true; t.fatto(); G.stato = 'gioco'; } if (t.t >= t.d) { G.trans = null; } if (!t.ok || t.t < t.d * 0.72) return; }
@@ -648,7 +649,7 @@ function passo(dt) {
   }
   if (R.bozza === 'vapore' && !R.vinta) { R.vapT -= dt; if (R.vapT <= 0) { R.vapT = 3.4; const oriz = R.rng() < .5, n = 2; for (let i = 0; i < n; i++) { const v = i === 0 ? (oriz ? p.y : p.x) : (oriz ? AY0 + 50 + R.rng() * 420 : AX0 + 50 + R.rng() * 940); tele({ k: 'rett', c: true, x: oriz ? (AX0 + AX1) / 2 : clamp(v, AX0 + 30, AX1 - 30), y: oriz ? clamp(v, AY0 + 30, AY1 - 30) : (AY0 + AY1) / 2, w: oriz ? AX1 - AX0 : 56, h: oriz ? 56 : AY1 - AY0, t: 1.15, dmg: 11 * mul().dmg, causa: 'vapore', tutti: 16 }); } } }
   // premio, porte, Corte
-  if (R.premio) { R.premio.t += dt; if (R.premio.t > 0.6 && Math.hypot(p.x - R.premio.x, p.y - R.premio.y) < 40 && p.dash <= 0) ritiraPremio(); }
+  if (R.premio) { R.premio.t += dt; const d = Math.hypot(p.x - R.premio.x, p.y - R.premio.y); if (R.premio.t > 0.6 && p.dash <= 0 && (d < 40 || d < 150 && In.usaB > 0)) { In.usaB = 0; ritiraPremio(); } }
   for (const q of R.grani) { q.t += dt; const d = Math.hypot(q.x - p.x, q.y - p.y), raggio = R.vinta ? 230 : 92; if (q.t > 0.25 && d < raggio) { q.va = Math.min(620, (q.va || 120) + 1100 * dt); q.x += (p.x - q.x) / d * q.va * dt; q.y += (p.y - q.y) / d * q.va * dt; if (d < 18) { q.preso = true; run.grani++; AudioEngine.fx('grano'); numero(p.x, p.y - 48, '+1', 'w'); } } else { q.va = 0; q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 0.9; q.vy *= 0.9; risolvi(q, R); } } R.grani = R.grani.filter(q => !q.preso);
   if (R.slot) { R.vicino = R.slot.filter(s => !s.venduto && Math.hypot(s.x - p.x, s.y - p.y) < 74).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0] || null; if (R.vicino && In.usaB > 0) { In.usaB = 0; compra(R.vicino); } }
   if (R.npc && !R.npc.bottega && !R.npc.fatto && dist(p, R.npc) < 74 && (In.usaB > 0 || !R.npc.visto)) { R.npc.visto = true; In.usaB = 0; UI.corte(r => { if (r) { R.npc.fatto = true; } }); }
