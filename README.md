@@ -19,7 +19,9 @@ Roguelike d'azione in pixel art. Tre atti, ognuno chiuso da un boss. Infilzi i n
 | Compra, tratta | E | E | Y |
 | Pausa | P o Esc | P o Esc | Start |
 
-`F` schermo intero, `M` muto.
+`F` schermo intero, `M` muto. Tastiera e mouse si possono riassegnare nelle Impostazioni.
+
+Il gioco è in italiano e in inglese. *The game is also available in English: Settings, Language.*
 
 ## Giocare senza connessione
 

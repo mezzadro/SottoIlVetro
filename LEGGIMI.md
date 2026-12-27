@@ -1,4 +1,4 @@
-# Sotto il Vetro, v1.2
+# Sotto il Vetro, v1.3
 
 Apri `gioco/index.html` con un doppio clic. Nessuna installazione, nessuna connessione, nessuna libreria esterna.
 
@@ -12,7 +12,7 @@ Apri `gioco/index.html` con un doppio clic. Nessuna installazione, nessuna conne
 | Compra, tratta | E | E | Y |
 | Pausa | P o Esc | P o Esc | Start |
 
-F schermo intero, M muto.
+F schermo intero, M muto. Tastiera e mouse si riassegnano in **Impostazioni, Comandi** (dal titolo o dalla pausa); il gamepad è fisso. Le frecce navigano i menu ed Esc apre la pausa, con qualunque mappa.
 
 ## Mettere il gioco su itch.io
 1. `python strumenti/pacchetto.py` rigenera `sotto-il-vetro-itch.zip`.
@@ -27,14 +27,17 @@ Il gioco è una cartella statica: si può incorporare così com'è in Electron o
 ## Dove mettere le mani
 | File | Contenuto |
 |---|---|
-| `gioco/js/dati.js` | chiose e tag, `SINERGIE`, `ARTICOLI` e prezzi, bozze, reliquie, Righe incise, testi, vita dei boss, piante delle stanze |
+| `gioco/js/dati.js` | tag delle chiose, `SINERGIE`, `ARTICOLI` e prezzi, bozze, reliquie, Righe incise, vita dei boss, piante delle stanze |
 | `gioco/js/gioco.js` | regole: giocatore, filo, nemici, boss, Cadenza |
 | `gioco/js/pixel.js` | motore a pixel: palette, retini, font bitmap, sprite, icone |
 | `gioco/js/disegno.js` | grafica della partita e colonna di stato |
 | `gioco/js/interfaccia.js` | menu, comandi, ciclo principale |
+| `gioco/js/locale.js` | tutti i testi, `LOCALE.it` e `LOCALE.en`, funzione `t(chiave, parametri)` |
+| `gioco/js/input.js` | `InputManager`: mappa dei tasti, conflitti, nomi per i testi a schermo |
 | `gioco/js/audio.js` | `AudioEngine`: tutti i suoni e il battito della Cadenza |
 | `strumenti/bot.js` | bot di prova per il bilanciamento |
 | `strumenti/audio-prova.js` | misura e provino dell'audio |
+| `strumenti/lingue-prova.js` | prove di lingue, comandi e impaginazione |
 | `strumenti/verifica.js` | 26 prove automatiche delle regole v1.1 |
 
 ## Checklist di prova v1.1
@@ -77,3 +80,31 @@ Ogni suono è una riga di `AudioEngine.SFX`: priorità, intervallo minimo, voci 
 | Rilegatura | `rilegatura` | `muori` |
 | Battito | `AudioEngine.cadenza(...)` | `passo`: 62 bpm a pressione zero, 98 al massimo, più atto e boss |
 | Sblocco, muto, volumi | `avvia`, `imposta` | `interfaccia.js`: primo tasto o clic, `mutoSiNo`, `opzioni` |
+
+## Lingue e comandi v1.3
+
+### Schema delle chiavi
+`t('gruppo.nome', { parametri })`. I segnaposto sono fra graffe: `'{tasto} per comprare: {n} grani'`. Un valore `[singolare, plurale]` si sceglie con `n`. Se manca una chiave in inglese si usa l'italiano.
+
+| Gruppi | Contenuto |
+|---|---|
+| `chiosa.<id>`, `sinergia.<id>`, `articolo.<id>`, `reliquia.<id>`, `riga.<id>`, `bozza.<id>` | `.n` nome, `.d` descrizione, `.m` costo o malus, `.b` nome breve |
+| `asse.<ink, carta, piombo>` | `.n` nome del tag, `.liv` le due Bozze Riuscite |
+| `boss.<id>`, `atto.<0-2>`, `premio.<id>`, `causa.<id>` | macchine, atti, premi delle porte, chi ti ha fermato |
+| `memoria.<0-11>`, `epilogo.<ferma, volta>` | `[titolo, testo]` |
+| `hud`, `porta`, `bottega`, `tutorial`, `timbro` | testi in partita |
+| `titolo`, `ui`, `chiose`, `leggi`, `corte`, `resoconto`, `morte`, `righe`, `pausa`, `finale` | menu e schede |
+| `opz`, `tasti`, `tasto` | Impostazioni, azioni, nomi dei tasti |
+
+**Terza lingua:** copia il blocco `en` in `LOCALE` con un altro codice, aggiungilo a `LOC.nomi` e alla lista `['it', 'en']` in `opzioni` (`interfaccia.js`).
+
+**Nuova azione:** aggiungila a `PREDEFINITI` e `PAD` (`input.js`), a `tasti.<azione>` nelle due lingue e a `esegui` (`interfaccia.js`).
+
+### Checklist
+1. Impostazioni, English: titolo, menu e nome della scheda del browser cambiano subito.
+2. In partita: pausa, Impostazioni, cambia lingua, riprendi. Stanza, telaio e chiose restano.
+3. Comandi: assegna `J` allo scatto. Appare l'avviso; prova Scambia, Sovrascrivi e Annulla.
+4. Prova `Tab`: viene rifiutato. `Esc` annulla l'attesa. `Canc` svuota una casella.
+5. Cambia il tasto di "Compra, tratta": in Bottega il testo mostra quello nuovo, e quello vecchio non compra più.
+6. Ricarica la pagina: lingua e tasti restano. Ripristina predefiniti li riporta all'origine.
+7. In console, dopo `bot.js` e `lingue-prova.js`: `ProvaLingue()` e `ProvaImpaginazione()`.

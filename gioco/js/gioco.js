@@ -3,7 +3,7 @@
 
 /* ---------- profilo (resta) ---------- */
 const CHIAVE = 'sotto-il-vetro:profilo';
-const PROFILO0 = { v: 1, frammenti: 0, righe: {}, memorie: [], vinte: 0, risalite: 0, grani: 0, record: 0, tiratura: 0, tiraturaMax: 0, tutorial: false, finali: [], opz: { generale: 0.8, musica: 0.6, effetti: 0.8, muto: false, scosse: true } };
+const PROFILO0 = { v: 1, frammenti: 0, righe: {}, memorie: [], vinte: 0, risalite: 0, grani: 0, record: 0, tiratura: 0, tiraturaMax: 0, tutorial: false, finali: [], opz: { generale: 0.8, musica: 0.6, effetti: 0.8, muto: false, scosse: true, lingua: null, tasti: null } };
 let profilo = JSON.parse(JSON.stringify(PROFILO0));
 try { const s = JSON.parse(localStorage.getItem(CHIAVE)); if (s && s.v === 1) profilo = Object.assign(profilo, s, { opz: Object.assign({}, PROFILO0.opz, s.opz) }); } catch (e) { /* archivio non disponibile: si gioca lo stesso */ }
 function salva() { try { localStorage.setItem(CHIAVE, JSON.stringify(profilo)); } catch (e) { } }
@@ -34,8 +34,8 @@ function conta(a, extra) { let n = rel('nome') ? 1 : 0; for (const id in G.run.c
 const sinergiaOk = (s, extra) => Object.keys(s.c).every(a => conta(a, extra) >= s.c[a]);
 function calcola() {
   const p = G.p, L = G.run.livelli, nuovo = [];
-  for (const s of SINERGIE) { const ok = sinergiaOk(s); if (ok && !G.run.sin[s.id]) nuovo.push({ a: 'COMPOSIZIONE', b: s.n, sin: s.id }); G.run.sin[s.id] = ok; }
-  for (const a in L) { const n = conta(a), lv = n >= SOGLIE[1] ? 2 : n >= SOGLIE[0] ? 1 : 0; if (lv > L[a]) nuovo.push({ a: 'BOZZA RIUSCITA', b: ASSI[a].liv[lv - 1][0] }); L[a] = lv; }
+  for (const s of SINERGIE) { const ok = sinergiaOk(s); if (ok && !G.run.sin[s.id]) nuovo.push({ a: LOC.t('timbro.composizione'), b: s.n, sin: s.id }); G.run.sin[s.id] = ok; }
+  for (const a in L) { const n = conta(a), lv = n >= SOGLIE[1] ? 2 : n >= SOGLIE[0] ? 1 : 0; if (lv > L[a]) nuovo.push({ a: LOC.t('timbro.riuscita'), b: ASSI[a].liv[lv - 1][0] }); L[a] = lv; }
   S.vel = 232 * (1 + 0.12 * ha('penna')) * (1 - 0.04 * ha('pesomorto')) * (L.ink > 1 ? 1.15 : 1) * (art('lucida') ? 1.1 : 1);
   S.impatto = art('fredda') ? 0.8 : 1;
   S.scatti = 1 + ha('doppio'); S.scattoRic = 0.85 * Math.pow(0.85, ha('penna'));
@@ -86,7 +86,7 @@ function creaStanza(def) {
   if (def.premioDi === 'corte') { R.vinta = true; R.npc = { x: (AX0 + AX1) / 2, y: AY0 + 270, fatto: false }; pianta(R, r, PIANTE[2]); apriPorte(); return R; }
   if (def.premioDi === 'bottega') {
     R.vinta = true; run.bottegaVista = run.atto; R.tipo = 'macchine'; R.npc = { x: (AX0 + AX1) / 2, y: AY0 + 246, bottega: true };
-    r.shuffle(ARTICOLI).slice(0, 3).forEach((a, i) => (R.slot = R.slot || []).push({ ...a, p: Math.round(a.p * RINCARO[run.atto]), x: R.npc.x + (i - 1) * 270, y: AY0 + 350 })); apriPorte(); return R;
+    r.shuffle(ARTICOLI).slice(0, 3).forEach((a, i) => (R.slot = R.slot || []).push(Object.assign(Object.create(a), { p: Math.round(a.p * RINCARO[run.atto]), x: R.npc.x + (i - 1) * 270, y: AY0 + 350 }))); apriPorte(); return R;
   }
   if (sin('corretta')) gru(p.x, p.y - 20);
   if (def.premioDi === 'boss') { creaBoss(R); return R; }
@@ -142,7 +142,7 @@ function apriPorte() {
 function entraPorta(d) {
   const run = G.run; if (G.trans) return;
   let avviso = null;
-  if (art('fresco') && !G.room.tut && G.room.premioDi !== 'boss') { if (run.grani >= COSTO_PORTA) run.grani -= COSTO_PORTA; else { delete run.articoli.fresco; avviso = ['INCHIOSTRO SECCO', 'mancavano i grani per la porta']; } }
+  if (art('fresco') && !G.room.tut && G.room.premioDi !== 'boss') { if (run.grani >= COSTO_PORTA) run.grani -= COSTO_PORTA; else { delete run.articoli.fresco; avviso = [LOC.t('timbro.secco'), LOC.t('timbro.seccoD')]; } }
   if (G.room.tut) { profilo.tutorial = true; salva(); }
   else if (G.room.premioDi === 'boss') { cambiaAtto(); avviso = null; }
   else if (d.premioDi !== 'bottega') { run.passo++; }
@@ -153,8 +153,8 @@ function entraPorta(d) {
 function cambiaAtto() { const run = G.run; run.atto++; run.passo = 0; run.via = []; run.grafo = grafoAtto(run.seed, run.atto); run.articoli = {}; calcola(); }
 function compra(s) {
   const run = G.run; if (s.venduto || art(s.id)) return false;
-  if (run.grani < s.p) { AudioEngine.fx('vuotoago'); numero(s.x, s.y - 70, 'mancano ' + (s.p - run.grani), 'w'); return false; }
-  run.grani -= s.p; s.venduto = true; run.articoli[s.id] = true; calcola(); AudioEngine.fx('acquisto'); timbra('VENDUTO', s.n + ', fino a fine atto', 'k', 0, true); return true;
+  if (run.grani < s.p) { AudioEngine.fx('vuotoago'); numero(s.x, s.y - 70, LOC.t('bottega.mancano', { n: s.p - run.grani }), 'w'); return false; }
+  run.grani -= s.p; s.venduto = true; run.articoli[s.id] = true; calcola(); AudioEngine.fx('acquisto'); timbra(LOC.t('timbro.venduto'), LOC.t('timbro.vendutoD', { n: s.n }), 'k', 0, true); return true;
 }
 function voltaPagina(fatto, veloce) { G.trans = { t: 0, d: veloce ? 0.8 : 1.25, fatto, ok: false }; AudioEngine.fx('stanza'); }
 
@@ -255,7 +255,7 @@ function uccidi(e) {
   }
   if (run.livelli.ink > 1) G.p.scatti = Math.min(S.scatti, G.p.scatti + 1);
   if (rel('cuore')) R.sat = Math.max(0, R.sat - 0.025);
-  if (e.elite) { run.framm += 3; numero(e.x, e.y - 60, '+3 frammenti', 'w'); }
+  if (e.elite) { run.framm += 3; numero(e.x, e.y - 60, LOC.t('timbro.frammenti', { n: 3 }), 'w'); }
 }
 function lasciaGrano(x, y) { const a = Math.random() * TAU; G.room.grani.push({ x, y, r: 6, vx: Math.cos(a) * 90, vy: Math.sin(a) * 90, t: 0 }); AudioEngine.fx('granocade', 1, x); }
 function feritoGiocatore(dmg, causa) {
@@ -264,7 +264,7 @@ function feritoGiocatore(dmg, causa) {
   dmg = Math.round(dmg); p.hp -= dmg; p.inv = 0.75; p.flash = 0.18; G.stop = 0.07; scuoti(9); numero(p.x, p.y - 56, '-' + dmg, 'r', true); AudioEngine.fx('ferita');
   FX({ k: 'ferita', x: p.x, y: p.y, t: 0.25 }); G.run.causa = causa;
   if (p.hp <= 0) {
-    if (G.run.punto) { G.run.punto = false; p.hp = 35; p.inv = 2; timbra('PUNTO DI RISERVA', 'la cucitura tiene'); return true; }
+    if (G.run.punto) { G.run.punto = false; p.hp = 35; p.inv = 2; timbra(LOC.t('timbro.punto'), LOC.t('timbro.puntoD')); return true; }
     p.hp = 0; muori();
   }
   return true;
@@ -420,7 +420,7 @@ function aggiornaProj(dt) {
     for (const o of R.ost) if (solido(o) && o.tipo !== 'piatto' && b.x > o.x && b.x < o.x + o.w && b.y > o.y - 6 && b.y < o.y + o.h) { b.t = 0; if (b.am && o.tipo === 'barriera') o.ttl = 0; }
     if (b.t <= 0) continue;
     if (b.am) { for (const e of R.nem) if (e.st !== 'nasce' && dentroNemico(e, b.x, b.y, 8)) { ferisci(e, b.dmg, { ang: Math.atan2(b.vy, b.vx), kb: 120 }); b.t = 0; break; } continue; }
-    if (Math.hypot(b.x - p.x, b.y - (p.y - 10)) < b.r + 11 && on) { if (R.vetro && p.inv <= 0 && p.dash <= 0) { R.vetro = false; b.t = 0; p.inv = 0.35; FX({ k: 'strappo', x: p.x, y: p.y - 14, t: 0.35 }); numero(p.x, p.y - 56, 'ANNULLATO', 'w'); AudioEngine.fx('taglio'); continue; } if (feritoGiocatore(b.dmg, b.causa)) b.t = 0; continue; }
+    if (Math.hypot(b.x - p.x, b.y - (p.y - 10)) < b.r + 11 && on) { if (R.vetro && p.inv <= 0 && p.dash <= 0) { R.vetro = false; b.t = 0; p.inv = 0.35; FX({ k: 'strappo', x: p.x, y: p.y - 14, t: 0.35 }); numero(p.x, p.y - 56, LOC.t('timbro.annullato'), 'w'); AudioEngine.fx('taglio'); continue; } if (feritoGiocatore(b.dmg, b.causa)) b.t = 0; continue; }
     for (const z of R.zone) if (z.k === 'bordo' && Math.abs(b.x - z.x) < z.r && Math.abs(b.y - z.y) < z.r) { b.t = 0; FX({ k: 'strappo', x: b.x, y: b.y, t: 0.2 }); } else if (z.k === 'griglia' && Math.hypot(b.x - z.x, b.y - z.y) < z.r) b.t = 0; else if (z.k === 'foglio' && distSeg(b.x, b.y, z.x - Math.cos(z.a) * z.r, z.y - Math.sin(z.a) * z.r, z.x + Math.cos(z.a) * z.r, z.y + Math.sin(z.a) * z.r) < 12) { b.t = 0; FX({ k: 'strappo', x: b.x, y: b.y, t: 0.2 }); }
     if (ha('filigrana') && p.punti.length) { const L = lineaFilo(); for (let i = 1; i < L.length; i++) if (distSeg(b.x, b.y, L[i - 1].x, L[i - 1].y, L[i].x, L[i].y) < 11) { b.t = 0; FX({ k: 'strappo', x: b.x, y: b.y, t: 0.2 }); break; } }
   }
@@ -475,7 +475,7 @@ function aggiornaNemici(dt) {
 function cadeVuoto(e, g) {
   const R = G.room; if (g) { g.resto--; if (!g.fatto) { g.fatto = true; schianto(g, e.x, e.y); } } e.yank = null; e.kx = e.ky = 0;
   if (e.elite) { ferisci(e, 60 * mul().hp, { ang: 0, stun: 1 }); risolvi(e, R); return; }
-  FX({ k: 'caduta', x: e.x, y: e.y, t: 0.5, tipo: e.tipo, r: e.r }); numero(e.x, e.y - 30, 'NEL VUOTO', 'w', true); AudioEngine.fx('vuoto', 1, e.x); e.hp = 0; uccidi(e);
+  FX({ k: 'caduta', x: e.x, y: e.y, t: 0.5, tipo: e.tipo, r: e.r }); numero(e.x, e.y - 30, LOC.t('timbro.vuoto'), 'w', true); AudioEngine.fx('vuoto', 1, e.x); e.hp = 0; uccidi(e);
 }
 const colpoMischia = (e, a, w, h, t, dmg) => tele({ k: 'rett', x: e.x, y: e.y, a, w, h, t, dmg: dmg * e.dm, causa: e.tipo, di: e, segui: q => { q.x = e.x; q.y = e.y; } });
 const IA = {
@@ -519,7 +519,7 @@ const IA = {
     else if (e.st === 'carica') { if (e.t <= 0) { e.st = 'balzo'; e.t = 0.32; e.toccato = false; } }
     else if (e.st === 'balzo') {
       const a = { x: e.x, y: e.y - 12 }; e.x += Math.cos(e.ang) * 800 * dt; e.y += Math.sin(e.ang) * 800 * dt; const b = { x: e.x, y: e.y - 12 };
-      if (p.punti.length && !p.punti.some(q => q.e === e)) { const L = lineaFilo(); for (let i = 1; i < L.length; i++) if (incrocia(a, b, L[i - 1], L[i])) { p.punti = []; AudioEngine.fx('taglio'); numero((L[i].x + L[i - 1].x) / 2, L[i].y - 20, 'FILO RECISO', 'r', true); break; } }
+      if (p.punti.length && !p.punti.some(q => q.e === e)) { const L = lineaFilo(); for (let i = 1; i < L.length; i++) if (incrocia(a, b, L[i - 1], L[i])) { p.punti = []; AudioEngine.fx('taglio'); numero((L[i].x + L[i - 1].x) / 2, L[i].y - 20, LOC.t('timbro.reciso'), 'r', true); break; } }
       if (!e.toccato && dist(e, p) < e.r + p.r) { e.toccato = true; feritoGiocatore(11 * e.dm, 'cesoia'); } if (risolvi(e, R)) e.t = 0; if (e.t <= 0) { e.st = 'cammina'; e.cd = 1.3 + R.rng(); }
     }
   },
@@ -556,7 +556,7 @@ IA.torchio = (b, dt, p, R) => {
     FX({ k: 'blocchi', x: b.x, y: b.y, r: 180, t: 0.4 }); const n = f2(b) ? 14 : 10; for (let i = 0; i < n; i++) { const a = i / n * TAU + b.n * 0.3; spara(b.x + Math.cos(a) * b.w / 2, b.y + Math.sin(a) * b.h / 2, a, 175, 9 * b.dm, 'torchio'); }
     R.ost.push({ x: b.x - b.w / 2 + 8, y: b.y - b.h / 2 + 8, w: b.w - 16, h: b.h - 16, tipo: 'piatto', di: b }); } return; }
   if (b.st === 'giu') { spingiFuori(p, b); if (b.t <= 0) { R.ost = R.ost.filter(o => o.di !== b); b.inv = true; b.st = 'insegue'; b.t = 1.15 * veloce; p.punti = p.punti.filter(q => q.e !== b);
-      if (f2(b) && !b.margini) { b.margini = true; timbra('MARGINI STRETTI', 'la gabbia si chiude', 'r'); for (const s of [0, 1]) tele({ k: 'rett', c: true, x: s ? AX1 - 60 : AX0 + 60, y: (AY0 + AY1) / 2, w: 120, h: AY1 - AY0, t: 1.6, dmg: 14 * b.dm, causa: 'torchio', fisso: true, poi: () => { R.mB = { x0: AX0 + 120, x1: AX1 - 120 }; AudioEngine.fx('pressa'); scuoti(10); } }); } } }
+      if (f2(b) && !b.margini) { b.margini = true; timbra(LOC.t('timbro.margini'), LOC.t('timbro.marginiD'), 'r'); for (const s of [0, 1]) tele({ k: 'rett', c: true, x: s ? AX1 - 60 : AX0 + 60, y: (AY0 + AY1) / 2, w: 120, h: AY1 - AY0, t: 1.6, dmg: 14 * b.dm, causa: 'torchio', fisso: true, poi: () => { R.mB = { x0: AX0 + 120, x1: AX1 - 120 }; AudioEngine.fx('pressa'); scuoti(10); } }); } } }
 };
 function spingiFuori(p, b) { const hw = b.w / 2 + p.r, hh = b.h / 2 + p.r, dx = p.x - b.x, dy = p.y - b.y; if (Math.abs(dx) < hw && Math.abs(dy) < hh) { if (hw - Math.abs(dx) < hh - Math.abs(dy)) p.x = b.x + Math.sign(dx || 1) * hw; else p.y = b.y + Math.sign(dy || 1) * hh; } p.x = clamp(p.x, B.x0 + p.r, B.x1 - p.r); p.y = clamp(p.y, B.y0 + p.r, B.y1 - p.r); }
 function rigaPiombo(dir, gap, v, dmg, causa) {
@@ -591,12 +591,12 @@ IA.rotativa = (b, dt, p, R) => {
   if (b.st === 'esposta') { if (b.t <= 0) { b.y = lerp(b.y, AY0 + 60, 0.06); if (b.y < AY0 + 64) { b.y = AY0 + 60; b.st = 'riposa'; b.t = 0.5; } } return; }
   if (b.st === 'spirale') { if (b.t > 0) return; if (b.q++ > 26) { b.st = 'riposa'; b.t = 1.3; return; } b.t = 0.13; const br = f < 0.6 ? 3 : 2; for (let i = 0; i < br; i++) spara(b.x, b.y + 10, b.q * 0.27 * (b.n % 4 < 2 ? 1 : -1) + i / br * TAU, 185, 9 * b.dm, 'rotativa'); if (b.q % 3 === 0) AudioEngine.fx('sparo'); return; }
   if (b.st === 'righe') { if (b.t > 0) return; if (b.q++ >= 4) { b.st = 'riposa'; b.t = 1.8; return; } b.t = 1.05; rigaPiombo(b.q % 2 ? 1 : -1, clamp(p.y + (R.rng() - .5) * 220, AY0 + 170, AY1 - 80), 240, 13 * b.dm, 'rotativa'); AudioEngine.fx('timbro'); return; }
-  if (b.st === 'turno') { if (b.t > 0) return; if (b.q++ >= 2) { b.st = 'riposa'; b.t = 1.6; return; } b.t = 2.3; if (b.q === 1) timbra('TURNO ZERO', 'resta sotto il fermacarte', 'r'); const s = []; for (let i = 0; i < 2; i++) s.push({ x: AX0 + 130 + R.rng() * 330 + i * 450, y: AY0 + 230 + R.rng() * 210, r: 82 }); tele({ k: 'tuttotranne', salvi: s, t: 2, dmg: 26 * b.dm, causa: 'vapore', tutti: 40, poi: () => { AudioEngine.fx('pressa'); scuoti(12); } }); }
+  if (b.st === 'turno') { if (b.t > 0) return; if (b.q++ >= 2) { b.st = 'riposa'; b.t = 1.6; return; } b.t = 2.3; if (b.q === 1) timbra(LOC.t('timbro.zero'), LOC.t('timbro.zeroD'), 'r'); const s = []; for (let i = 0; i < 2; i++) s.push({ x: AX0 + 130 + R.rng() * 330 + i * 450, y: AY0 + 230 + R.rng() * 210, r: 82 }); tele({ k: 'tuttotranne', salvi: s, t: 2, dmg: 26 * b.dm, causa: 'vapore', tutti: 40, poi: () => { AudioEngine.fx('pressa'); scuoti(12); } }); }
 };
 function vintoBoss(b) {
-  const R = G.room, run = G.run; R.nem = []; R.proj = []; R.tele = []; R.spawn = []; R.ost = R.ost.filter(o => o.tipo === 'blocco'); R.nastro = 0; R.boss = null; G.p.punti = []; run.framm += 15; for (let i = 0; i < 6; i++) lasciaGrano(b.x + (Math.random() - .5) * 120, b.y + 90); run.storia.push(BOSS[b.tipo].n);
+  const R = G.room, run = G.run; R.nem = []; R.proj = []; R.tele = []; R.spawn = []; R.ost = R.ost.filter(o => o.tipo === 'blocco'); R.nastro = 0; R.boss = null; G.p.punti = []; run.framm += 15; for (let i = 0; i < 6; i++) lasciaGrano(b.x + (Math.random() - .5) * 120, b.y + 90); run.storia.push(b.tipo);
   for (let i = 0; i < 5; i++) cenere(b.x + (Math.random() - .5) * 200, b.y + (Math.random() - .5) * 80, 16); FX({ k: 'onda', x: b.x, y: b.y, t: 0.8, r: 800 }); scuoti(20); G.stop = 0.25; AudioEngine.fx('crollo'); G.lento = 0.8;
-  timbra('MACCHINA FERMA', BOSS[b.tipo].n); R.mB = { x0: AX0, x1: AX1 };
+  timbra(LOC.t('timbro.ferma'), BOSS[b.tipo].n); R.mB = { x0: AX0, x1: AX1 };
   if (run.atto >= 2) { R.finale = 2.4; return; }
   cura(Math.round(G.p.max * 0.4)); vinciStanza();
 }
@@ -604,7 +604,7 @@ function vinciStanza() {
   const R = G.room, run = G.run; if (R.vinta) return; R.vinta = true; R.vintaT = 0; R.proj = R.proj.filter(b => b.am); R.tele = [];
   run.framm += 4 + (BOZZE[R.bozza] || BOZZE.pulita).f; R.premio = { x: (AX0 + AX1) / 2, y: (AY0 + AY1) / 2 + 20, k: R.premioDi, n: R.bozza === 'pressione' || R.premioDi === 'boss' && run.atto === 1 ? 2 : 1, t: 0 };
   if (nelVuoto(R, R.premio.x, R.premio.y) || R.ost.some(o => segRett(R.premio.x - 1, R.premio.y, R.premio.x + 1, R.premio.y, o, 30))) { const [c, q] = [13, 11]; R.premio.x = AX0 + c * CELL; R.premio.y = AY0 + q * CELL - 10; }
-  if (R.premioDi !== 'boss') timbra('VISTO, SI STAMPI', 'piano ' + run.piano);
+  if (R.premioDi !== 'boss') timbra(LOC.t('timbro.visto'), LOC.t('timbro.vistoD', { n: run.piano }));
 }
 function ritiraPremio() {
   const R = G.room, k = R.premio.k;
@@ -643,7 +643,7 @@ function passo(dt) {
   else if (R.primaOnda !== undefined) { R.primaOnda -= dt; const vivi = R.nem.filter(e => e.tipo !== 'refuso').length + R.spawn.filter(s => s.tipo !== 'refuso').length; if (R.primaOnda <= 0 && R.onde.length && (vivi === 0 || R.bozza === 'pressione' && vivi <= 2)) { lanciaOnda(R); R.primaOnda = 0.8; } else if (!R.onde.length && vivi === 0 && !R.vinta && R.primaOnda <= 0) vinciStanza(); }
   // Cadenza
   if (!R.tut && !R.npc) {
-    const T = (R.boss ? 150 : 52) * (riga('battito') ? 1.25 : 1) / (rel('cuore') ? 1.5 : 1) / (1 + .08 * run.tir) / (sin('errata') ? 1.15 : 1) / (art('fredda') ? 0.65 : 1), pr = R.sat; R.sat += dt / T * (R.vinta ? 0.6 : 1); if (pr < 1 && R.sat >= 1) timbra('ARIA SATURA', 'arrivano i Refusi: sali', 'r');
+    const T = (R.boss ? 150 : 52) * (riga('battito') ? 1.25 : 1) / (rel('cuore') ? 1.5 : 1) / (1 + .08 * run.tir) / (sin('errata') ? 1.15 : 1) / (art('fredda') ? 0.65 : 1), pr = R.sat; R.sat += dt / T * (R.vinta ? 0.6 : 1); if (pr < 1 && R.sat >= 1) timbra(LOC.t('timbro.satura'), LOC.t('timbro.saturaD'), 'r');
     if (R.sat >= 1) { R.refT -= dt; if (R.refT <= 0) { R.refT = Math.max(2.6, 6.5 - (R.sat - 1) * 5); if (R.nem.filter(e => e.tipo === 'refuso').length < 7) chiama('refuso'); } }
   }
   if (R.bozza === 'vapore' && !R.vinta) { R.vapT -= dt; if (R.vapT <= 0) { R.vapT = 3.4; const oriz = R.rng() < .5, n = 2; for (let i = 0; i < n; i++) { const v = i === 0 ? (oriz ? p.y : p.x) : (oriz ? AY0 + 50 + R.rng() * 420 : AX0 + 50 + R.rng() * 940); tele({ k: 'rett', c: true, x: oriz ? (AX0 + AX1) / 2 : clamp(v, AX0 + 30, AX1 - 30), y: oriz ? clamp(v, AY0 + 30, AY1 - 30) : (AY0 + AY1) / 2, w: oriz ? AX1 - AX0 : 56, h: oriz ? 56 : AY1 - AY0, t: 1.15, dmg: 11 * mul().dmg, causa: 'vapore', tutti: 16 }); } } }
@@ -658,6 +658,6 @@ function fxPasso(dt) { const R = G.room; for (const f of R.fx) { f.t -= dt; if (
 function tutorial(R, p) {
   const s = R.passoTut; if (s === 0 && R.t > 0.5 && (Math.hypot(p.x - AX0 / 2 - AX1 / 2, p.y - AY1 + 150) > 60)) R.passoTut = 1;
   if (s === 1 && R.nem.some(e => e.hp < e.max)) R.passoTut = 2; if (s === 2 && p.punti.filter(q => q.e).length >= 2) R.passoTut = 3; if (s === 3 && !p.punti.length && !R.serrate) R.passoTut = 2;
-  if (R.serrate && s < 4 && !R.nem.some(e => e.yank)) { R.passoTut = 4; R.porte = [{ ...G.run.grafo.col[0][0], i: 0, x: (AX0 + AX1) / 2, y: AY0, prima: true }]; R.vinta = true; AudioEngine.fx('porta'); timbra('CUCITURA VALIDA', 'la porta è aperta'); }
+  if (R.serrate && s < 4 && !R.nem.some(e => e.yank)) { R.passoTut = 4; R.porte = [{ ...G.run.grafo.col[0][0], i: 0, x: (AX0 + AX1) / 2, y: AY0, prima: true }]; R.vinta = true; AudioEngine.fx('porta'); timbra(LOC.t('timbro.cucitura'), LOC.t('timbro.cucituraD')); }
   for (const e of R.nem) if (!e.yank && e.stun <= 0) { e.hp = Math.min(e.max, e.hp + .4); }
 }

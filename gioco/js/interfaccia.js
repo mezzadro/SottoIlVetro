@@ -18,11 +18,11 @@ class Pagina {
 const UI = {
   aperto: null, indietro: null, pag: null,
   mostra(cls, fn, back) {
-    ui.innerHTML = ''; const d = document.createElement('section'); d.className = cls; ui.appendChild(d); this.pag = new Pagina(d); fn(this.pag); this.aperto = d; this.indietro = back || null; blocco0 = performance.now() + (G.room ? 420 : 60); In.attB = In.agoB = In.scattoB = 0; In.att = false;
+    this.cattura = null; ui.innerHTML = ''; const d = document.createElement('section'); d.className = cls; ui.appendChild(d); this.pag = new Pagina(d); fn(this.pag); this.aperto = d; this.indietro = back || null; blocco0 = performance.now() + (G.room ? 420 : 60); In.attB = In.agoB = In.scattoB = 0; In.att = false;
     const f = d.querySelector('[data-f]') || d.querySelector('button:not(:disabled)'); if (f) f.focus({ preventScroll: true }); palco.classList.remove('lotta'); return d;
   },
   chiudi() { ui.innerHTML = ''; this.aperto = null; this.indietro = null; G.stato = 'gioco'; palco.classList.add('lotta'); ultimo = performance.now(); },
-  lega(d, sel, fn) { d.querySelectorAll(sel).forEach((b, i) => { b.addEventListener('click', () => { if (performance.now() < blocco0) return; AudioEngine.avvia(); AudioEngine.fx('ui'); fn(b, i); }); b.addEventListener('pointerenter', () => { if (!b.disabled) b.focus({ preventScroll: true }); }); }); },
+  lega(d, sel, fn) { d.querySelectorAll(sel).forEach((b, i) => { b.addEventListener('click', () => { if (performance.now() < blocco0) return; AudioEngine.avvia(); AudioEngine.fx('ui'); fn(b, i); }); b.addEventListener('pointermove', e => { if (!b.disabled && document.activeElement !== b && (e.movementX || e.movementY)) b.focus({ preventScroll: true }); }); /* solo se il mouse si muove: un foglio nuovo sotto un puntatore fermo non ruba il fuoco */ }); },
   stampa() {
     identita(); tutto(); const c = this.aperto.classList;
     if (c.contains('finale')) box(0, 0, PW, PH, C.k); else if (c.contains('foglio')) { box(0, 0, PW, PH, C.w); box(6, 5, 468, 1, C.k); } else if (c.contains('inserto')) { box(IN.x + 4, IN.y + 4, IN.w, IN.h, scacchi(C.k)); box(IN.x, IN.y, IN.w, IN.h, C.w, C.k); }
@@ -30,10 +30,10 @@ const UI = {
   },
 
   titolo() {
-    G.stato = 'menu'; G.room = null; G.run = null; AudioEngine.atto = 0; const V = [['via', 'Comincia la risalita', profilo.record ? 'record ' + profilo.record : ''], ['giorno', 'Edizione del giorno', 'oggi']];
-    if (profilo.tiraturaMax) V.push(['tir', 'Tiratura', `${profilo.tiratura + 1} di ${profilo.tiraturaMax + 1}`]); V.push(['righe', 'Righe incise', profilo.frammenti + (profilo.frammenti === 1 ? ' frammento' : ' frammenti')], ['mem', 'Foglio-Madre', `${profilo.memorie.length} di ${MEMORIE.length}`], ['opz', 'Comandi e opzioni', '']);
+    G.stato = 'menu'; G.room = null; G.run = null; AudioEngine.atto = 0; const V = [['via', t('titolo.via'), profilo.record ? t('titolo.record', { n: profilo.record }) : ''], ['giorno', t('titolo.giorno'), t('titolo.oggi')]];
+    if (profilo.tiraturaMax) V.push(['tir', t('titolo.tiratura'), t('titolo.di', { a: profilo.tiratura + 1, b: profilo.tiraturaMax + 1 })]); V.push(['righe', t('titolo.righe'), t('titolo.frammenti', { n: profilo.frammenti })], ['mem', t('titolo.madre'), t('titolo.di', { a: profilo.memorie.length, b: MEMORIE.length })], ['opz', t('ui.impostazioni'), LOC.lingua.toUpperCase()]);
     const d = this.mostra('titolo', P => {
-      P.t('Sotto', 14, 20, { k: 4, gr: 1 }); P.t('il Vetro', 14, 58, { k: 4, gr: 1 }); P.par('La Cartiera ha quattrocento piani e ogni notte li riscrive. Sei l’ultimo Legatore. Cuci ciò che incontri, serra il filo, sali.', 15, 108, 186); P.d(k => box(15, 152, 186, 2, k)); P.t('v1.2', 201, 256, { al: 'r', col: C.g });
+      const k = largo(t('gioco.riga2'), 4, 1) > 190 ? 3 : 4; P.t(t('gioco.riga1'), 14, 20 + (4 - k) * 8, { k, gr: 1 }); P.t(t('gioco.riga2'), 14, 58, { k, gr: 1 }); P.par(t('titolo.intro'), 15, 108, 186); P.d(k => box(15, 152, 186, 2, k)); P.t('v1.3', 201, 256, { al: 'r', col: C.g });
       V.forEach(([a, n, q], i) => { const y = 154 + i * 15; P.b(15, y, 186, 15, { dati: { a }, lab: n, fuoco: !i }, (f, k, c) => { if (f) box(15, y, 186, 15, c); box(15, y + 14, 186, 1, C.k); testo(n, f ? 20 : 15, y + 4, k, { gr: 1 }); testo(q, 197, y + 4, k, { al: 'r' }); }); });
     });
     this.lega(d, 'button', b => ({ via: () => this.parti(), giorno: () => this.parti(true), righe: () => this.righe(), mem: () => this.foglioMadre(), opz: () => this.opzioni(() => this.titolo()), tir: () => { profilo.tiratura = (profilo.tiratura + 1) % (profilo.tiraturaMax + 1); salva(); this.titolo(); $('[data-a=tir]').focus(); } })[b.dataset.a]());
@@ -58,65 +58,95 @@ const UI = {
     this.scelta(); const run = G.run; run.giro = (run.giro || 0) + 1; const giri = () => { const of = offriChiose(asse, run.giro);
       if (!of.length) { run.framm += 10; this.chiudi(); fine(); return; }
       const d = this.mostra('inserto', P => {
-        P.t('Scegli una chiosa', 88, 33, { k: 2, gr: 1 }); P.t('1, 2, 3 o frecce e Invio', 467, 37, { al: 'r', col: C.g });
-        this.schede(P, of.map(c => { const nuove = SINERGIE.filter(s => !run.sin[s.id] && sinergiaOk(s, c)); return { n: c.n, d: c.d, nota: nuove.length ? 'Compone: ' + nuove.map(s => s.n + (s.rischio ? ' (rischio)' : '')).join(', ') : ha(c.id) ? 'Seconda copia' : '', arte: (x, y, w, h) => stampaScheda(x, y, w, h, c), piede: (x, y, w, k, ca) => { const t = k === C.w ? { t: TINTE.negativo } : {}; for (const a of [c.a, c.b]) if (a) { icona(a, x, y, t); testo('+1', x + 9, y, k); x += 24; } } }; }), 54, 164, i => ({ id: of[i].id }));
-        P.bott(`Ristampa (${run.ristampe})`, 87, 225, { r: '' }, { dis: !run.ristampe }); P.t('Composizioni', 392, 230, { al: 'r' }); SINERGIE.forEach((s, i) => P.d(() => casellaSin(s, 398 + i * 17, 227)));
+        P.t(t('chiose.scegli'), 88, 33, { k: 2, gr: 1 }); P.t(t('chiose.aiuto'), 467, 37, { al: 'r', col: C.g });
+        this.schede(P, of.map(c => { const nuove = SINERGIE.filter(s => !run.sin[s.id] && sinergiaOk(s, c)); return { n: c.n, d: c.d, nota: nuove.length ? t('chiose.compone', { n: nuove.map(s => s.n + (s.rischio ? t('chiose.rischio') : '')).join(', ') }) : ha(c.id) ? t('chiose.seconda') : '', arte: (x, y, w, h) => stampaScheda(x, y, w, h, c), piede: (x, y, w, k, ca) => { const t = k === C.w ? { t: TINTE.negativo } : {}; for (const a of [c.a, c.b]) if (a) { icona(a, x, y, t); testo('+1', x + 9, y, k); x += 24; } } }; }), 54, 164, i => ({ id: of[i].id }));
+        P.bott(t('chiose.ristampa', { n: run.ristampe }), 87, 225, { r: '' }, { dis: !run.ristampe }); P.t(t('chiose.composizioni'), 392, 230, { al: 'r' }); SINERGIE.forEach((s, i) => P.d(() => casellaSin(s, 398 + i * 17, 227)));
       });
       this.lega(d, '.scheda', b => { AudioEngine.fx('scelta'); const id = b.dataset.id; this.chiudi(); prendiChiosa(id); fine(); }); this.lega(d, '[data-r]', () => { if (run.ristampe > 0) { run.ristampe--; run.giro++; giri(); } }); }; giri();
   },
-  memoria(i, fine) { this.scelta(); const m = MEMORIE[i], d = this.mostra('inserto', P => { P.t(m[0], 92, 38, { k: 3, gr: 1 }); P.d(k => box(92, 66, 370, 2, k)); P.par(m[1], 92, 80, 370, { k: 2, h: 10 }); P.bott('Riponi nel Foglio-Madre', 92, 222, {}); P.t('+10 frammenti', 462, 228, { al: 'r' }); }); this.lega(d, 'button', () => { this.chiudi(); fine(); }); },
+  memoria(i, fine) { this.scelta(); const m = MEMORIE[i], d = this.mostra('inserto', P => { P.t(m[0], 92, 38, { k: 3, gr: 1 }); P.d(k => box(92, 66, 370, 2, k)); P.par(m[1], 92, 80, 370, { k: 2, h: 10 }); P.bott(t('leggi.riponi'), 92, 222, {}); P.t(t('timbro.frammenti', { n: 10 }), 462, 228, { al: 'r' }); }); this.lega(d, 'button', () => { this.chiudi(); fine(); }); },
   corte(fine) {
     this.scelta(); const r = rngPer(G.run.seed, 'corte', G.room.k), of = r.shuffle(RELIQUIE.filter(q => !rel(q.id))).slice(0, 3), esci = v => { this.chiudi(); fine(v); };
-    const d = this.mostra('inserto', P => { P.t('La Corte dei Margini', 88, 33, { k: 2, gr: 1 }); P.par('«Qui dentro non si paga in moneta. Lascia un pezzo di te, tanto domani ti rilegano.»', 88, 52, 379); this.schede(P, of.map(q => ({ n: q.n, d: q.d, m: q.m, arte: (x, y, w, h) => stampaReliquia(x, y, w, h, q.id), piede: (x, y, w, k) => testo('Patto', x, y, k) })), 74, 146, i => ({ id: of[i].id })); P.bott('Tieni tutto e vai', 87, 225, { no: '' }, { fuoco: true }); P.t('Un patto vale fino alla rilegatura', 467, 230, { al: 'r' }); }, () => esci(false));
-    this.lega(d, '.scheda', b => { G.run.reliquie.push(b.dataset.id); const n = calcola(); esci(true); if (n.length) annuncia(n); else timbra('PATTO SIGLATO', RELIQUIE.find(q => q.id === b.dataset.id).n); }); this.lega(d, '[data-no]', () => esci(false));
+    const d = this.mostra('inserto', P => { P.t(t('corte.n'), 88, 33, { k: 2, gr: 1 }); P.par(t('corte.voce'), 88, 52, 379); this.schede(P, of.map(q => ({ n: q.n, d: q.d, m: q.m, arte: (x, y, w, h) => stampaReliquia(x, y, w, h, q.id), piede: (x, y, w, k) => testo(t('corte.patto'), x, y, k) })), 74, 146, i => ({ id: of[i].id })); P.bott(t('corte.via'), 87, 225, { no: '' }, { fuoco: true }); P.t(t('corte.dura'), 467, 230, { al: 'r' }); }, () => esci(false));
+    this.lega(d, '.scheda', b => { G.run.reliquie.push(b.dataset.id); const n = calcola(); esci(true); if (n.length) annuncia(n); else timbra(t('timbro.patto'), RELIQUIE.find(q => q.id === b.dataset.id).n); }); this.lega(d, '[data-no]', () => esci(false));
   },
   resoconto(P, y) {
-    const r = G.run, t = Math.floor(r.tempo), ch = Object.keys(r.chiose), si = SINERGIE.filter(s => r.sin[s.id]);
-    [['Piano raggiunto', r.piano + ' di 400'], ['Tempo', Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0')], ['Nemici ridotti in cenere', r.uccisi], ['Serrata più grande', r.maxSerrata + ' nemici'], ['Edizione', (r.giornaliera ? 'del giorno, ' : '') + 'n. ' + r.seed], ['Frammenti raccolti', '+' + r.framm], ['Grani salvati', `${profilo.grani} di ${r.grani}`]].forEach(([a, b], i) => { const q = y + i * 14; P.t(a, 16, q); P.t(b, 226, q, { al: 'r', gr: 1 }); P.d(k => box(16, q + 10, 210, 1, k)); });
-    let q = P.par(ch.length ? 'Chiose sfaldate in cenere: ' + ch.map(id => chiosa(id).n + (r.chiose[id] > 1 ? ' ×2' : '')).join(', ') + '.' : 'Nessuna chiosa da sfaldare.', 250, y, 214) + 5; if (si.length) q = P.par('Composizioni: ' + si.map(s => s.n).join(', ') + '.', 250, q, 214, { gr: 1 }) + 5; P.par('Restano il Foglio-Madre e le Righe incise.', 250, q, 214);
+    const r = G.run, sec = Math.floor(r.tempo), ch = Object.keys(r.chiose), si = SINERGIE.filter(s => r.sin[s.id]);
+    [[t('resoconto.piano'), t('titolo.di', { a: r.piano, b: 400 })], [t('resoconto.tempo'), Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0')], [t('resoconto.uccisi'), r.uccisi], [t('resoconto.serrata'), t('resoconto.nemici', { n: r.maxSerrata })], [t('resoconto.edizione'), t(r.giornaliera ? 'resoconto.numeroG' : 'resoconto.numero', { n: r.seed })], [t('resoconto.frammenti'), '+' + r.framm], [t('resoconto.grani'), t('titolo.di', { a: profilo.grani, b: r.grani })]].forEach(([a, b], i) => { const q = y + i * 14; P.t(a, 16, q); P.t(b, 226, q, { al: 'r', gr: 1 }); P.d(k => box(16, q + 10, 210, 1, k)); });
+    let q = P.par(ch.length ? t('resoconto.chiose', { n: ch.map(id => chiosa(id).n + (r.chiose[id] > 1 ? ' ×2' : '')).join(', ') }) : t('resoconto.nessuna'), 250, y, 214) + 5; if (si.length) q = P.par(t('resoconto.composizioni', { n: si.map(s => s.n).join(', ') }), 250, q, 214, { gr: 1 }) + 5; P.par(t('resoconto.restano'), 250, q, 214);
   },
   morte() {
     const r = G.run; chiudiConti(); const conv = RIGHE.some(q => riga(q.id) < q.c.length && q.c[riga(q.id)] <= profilo.frammenti);
-    const d = this.mostra('foglio morte', P => { P.t('Rilegatura', 14, 16, { k: 5, gr: 1 }); P.t(`Ti ha fermato ${NOMI[r.causa] || 'la Cartiera'}. I tubi ti comprimono e ti riportano nell’atrio.`, 16, 62); P.d(k => box(16, 76, 448, 2, k)); this.resoconto(P, 88); let x = P.bott('Risali', 16, 224, { a: 'via' }, { fuoco: true }); x = P.bott(`Righe incise (${profilo.frammenti})`, x, 224, { a: 'righe' }); P.bott('Frontespizio', x, 224, { a: 't' }); if (conv) P.t('Hai abbastanza frammenti per incidere una riga', 16, 248); });
+    const d = this.mostra('foglio morte', P => { P.t(t('morte.n'), 14, 16, { k: 5, gr: 1 }); P.t(t('morte.d', { n: LOC.voce('causa.' + r.causa) || t('causa.ignota') }), 16, 62); P.d(k => box(16, 76, 448, 2, k)); this.resoconto(P, 88); let x = P.bott(t('ui.risali'), 16, 224, { a: 'via' }, { fuoco: true }); x = P.bott(t('morte.righe', { n: profilo.frammenti }), x, 224, { a: 'righe' }); P.bott(t('ui.frontespizio'), x, 224, { a: 't' }); if (conv) P.t(t('morte.conviene'), 16, 248); });
     this.lega(d, 'button', b => ({ via: () => this.parti(), righe: () => this.righe(), t: () => this.titolo() })[b.dataset.a]());
   },
   righe(sel = 0) {
-    G.room = null; G.run = null; G.stato = 'menu'; const d = this.mostra('foglio', P => { P.t('Righe incise', 14, 14, { k: 3, gr: 1 }); P.t('Restano sul telaio dopo ogni rilegatura.', 16, 42); P.t(profilo.frammenti + ' frammenti', 464, 42, { al: 'r', gr: 1 }); P.d(k => box(16, 55, 448, 2, k));
-      RIGHE.forEach((q, i) => { const l = riga(q.id), c = q.c[l], y = 57 + i * 19, no = c === undefined || c > profilo.frammenti; P.b(16, y, 448, 19, { cls: 'riga', dati: { i }, lab: q.n }, (f, k, ca) => { if (f) box(16, y, 448, 19, ca); box(16, y + 18, 448, 1, C.k); const z = no ? f ? C.i : C.g : k; testo(q.n, f ? 21 : 17, y + 6, z, { gr: 1 }); testo(q.d, 122, y + 6, z); for (let j = 0; j < q.c.length; j++) box(390 + j * 8 - q.c.length * 4, y + 6, 6, 6, j < l ? z : null, z); testo(c === undefined ? 'incisa' : c, 460, y + 6, z, { al: 'r', gr: 1 }); }); });
-      const x = P.bott('Risali', 16, 230, { via: '' }); P.bott('Frontespizio', x, 230, { t: '' }); }, () => this.titolo());
+    G.room = null; G.run = null; G.stato = 'menu'; const d = this.mostra('foglio', P => { P.t(t('titolo.righe'), 14, 14, { k: 3, gr: 1 }); P.t(t('righe.d'), 16, 42); P.t(t('titolo.frammenti', { n: profilo.frammenti }), 464, 42, { al: 'r', gr: 1 }); P.d(k => box(16, 55, 448, 2, k));
+      RIGHE.forEach((q, i) => { const l = riga(q.id), c = q.c[l], y = 57 + i * 19, no = c === undefined || c > profilo.frammenti; P.b(16, y, 448, 19, { cls: 'riga', dati: { i }, lab: q.n }, (f, k, ca) => { if (f) box(16, y, 448, 19, ca); box(16, y + 18, 448, 1, C.k); const z = no ? f ? C.i : C.g : k; testo(q.n, f ? 21 : 17, y + 6, z, { gr: 1 }); testo(q.d, 122, y + 6, z); for (let j = 0; j < q.c.length; j++) box(390 + j * 8 - q.c.length * 4, y + 6, 6, 6, j < l ? z : null, z); testo(c === undefined ? t('righe.incisa') : c, 460, y + 6, z, { al: 'r', gr: 1 }); }); });
+      const x = P.bott(t('ui.risali'), 16, 230, { via: '' }); P.bott(t('ui.frontespizio'), x, 230, { t: '' }); }, () => this.titolo());
     this.lega(d, '.riga', (b, i) => { const q = RIGHE[i], c = q.c[riga(q.id)]; if (c === undefined || c > profilo.frammenti) { AudioEngine.fx('vuotoago'); return; } profilo.frammenti -= c; profilo.righe[q.id] = riga(q.id) + 1; salva(); AudioEngine.fx('timbro'); this.righe(i); }); this.lega(d, '[data-via]', () => this.parti()); this.lega(d, '[data-t]', () => this.titolo()); d.querySelectorAll('.riga')[sel].focus();
   },
   foglioMadre() {
-    let letta = Math.min(...profilo.memorie, 99); const d = this.mostra('foglio', P => { P.t('Foglio-Madre', 14, 14, { k: 3, gr: 1 }); P.d(k => box(16, 42, 448, 2, k));
+    let letta = Math.min(...profilo.memorie, 99); const d = this.mostra('foglio', P => { P.t(t('titolo.madre'), 14, 14, { k: 3, gr: 1 }); P.d(k => box(16, 42, 448, 2, k));
       MEMORIE.forEach((m, i) => { const y = 48 + i * 14, c = profilo.memorie.includes(i); if (!c) { P.d(() => box(18, y + 4, 60 + i * 13 % 40, 5, scacchi(C.i))); return; } P.b(16, y, 130, 14, { cls: 'voce', dati: { i }, lab: m[0] }, (f, k, ca) => { if (f) { box(16, y, 130, 14, ca); letta = i; } testo(m[0], 20, y + 3, k, { gr: 1 }); }); });
-      P.d(k => { if (letta > 90) { paragrafo('Ancora bianco. Cerca le porte con il segno della memoria.', 166, 52, 296, k, { k: 2, h: 10 }); return; } const y = paragrafo(MEMORIE[letta][0], 166, 50, 296, k, { k: 2, gr: 1 }); paragrafo(MEMORIE[letta][1], 166, y + 6, 296, k, { k: 2, h: 10 }); }); P.bott('Frontespizio', 16, 232, { t: '' }); }, () => this.titolo()); this.lega(d, '[data-t]', () => this.titolo());
+      P.d(k => { if (letta > 90) { paragrafo(t('leggi.bianco'), 166, 52, 296, k, { k: 2, h: 10 }); return; } const y = paragrafo(MEMORIE[letta][0], 166, 50, 296, k, { k: 2, gr: 1 }); paragrafo(MEMORIE[letta][1], 166, y + 6, 296, k, { k: 2, h: 10 }); }); P.bott(t('ui.frontespizio'), 16, 232, { t: '' }); }, () => this.titolo()); this.lega(d, '[data-t]', () => this.titolo());
   },
-  opzioni(torna) {
-    const o = profilo.opz, d = this.mostra('foglio', P => { P.t('Comandi e opzioni', 14, 14, { k: 3, gr: 1 }); P.d(k => box(16, 42, 448, 2, k));
-      [['Muovi', 'WASD, frecce, levetta sinistra'], ['Stecca', 'tasto sinistro, J, X, grilletto'], ['Ago', 'tasto destro, K, B, dorsale'], ['Scatto e serrata', 'Spazio, Maiusc, L, A'], ['Compra, tratta', 'E, Y'], ['Pausa', 'P, Esc, Start'], ['Schermo intero, muto', 'F, M']].forEach(([a, b], i) => { const y = 51 + i * 14; P.t(a, 16, y, { gr: 1 }); P.t(b, 252, y, { al: 'r' }); P.d(k => box(16, y + 10, 236, 1, k)); });
-      P.par('Ago su un muro o un pilastro: il filo si ancora lì, e i cuciti ci finiscono contro. Ago oltre un vuoto: ci cadono dentro.', 16, 158, 236); P.par('Due o tre tag giusti fra le tue chiose accendono una composizione: le caselle nella colonna dicono cosa manca.', 16, 192, 236);
-      ['generale', 'musica', 'effetti'].forEach((k0, i) => { const y = 51 + i * 18; P.t(['Volume', 'Cadenza', 'Effetti'][i], 276, y, { gr: 1 }); const e = P.el('input', 330, y - 3, 108, 13, { dati: { k: k0 }, lab: k0 }); e.type = 'range'; e.min = 0; e.max = 100; e.value = o[k0] * 100; P.d(k => { righelloPx(330, y - 1, 108, 10, o[k0], 10, C.k); if (document.activeElement === e) box(328, y - 3, 112, 14, null, k); testo(Math.round(o[k0] * 100), 464, y, k, { al: 'r' }); }); });
-      P.bott(this.vMuto(), 276, 106, { m: '' }, { w: 188 }); P.bott(this.vScosse(), 276, 127, { s: '' }, { w: 188 }); P.bott(this.vRiempi(), 276, 148, { z: '' }, { w: 188 }); P.par('A misura intera ogni pixel è un quadrato esatto. Riempiendo la finestra alcuni pixel risultano più larghi di altri.', 276, 170, 188, { col: C.g }); P.bott('Indietro', 16, 232, { b: '' }, { fuoco: true }); }, torna);
+  /* ---------- Impostazioni: due fogli, Generale e Comandi ---------- */
+  testata(P, scheda) {
+    P.t(t('ui.impostazioni'), 14, 14, { k: 3, gr: 1 }); let x = 464; for (const k of ['comandi', 'generale']) { const w = largo(t('opz.' + k), 1, 1) + 14; x -= w; const x0 = x, su = k === scheda; P.b(x0, 24, w, 18, { dati: { scheda: k }, lab: t('opz.' + k) }, (f, ink) => { box(x0, 24, w, 19, su ? C.w : C.i, C.k); if (su) box(x0 + 1, 41, w - 2, 2, C.w); testo(t('opz.' + k), x0 + 7, 30, C.k, { gr: su }); if (f) box(x0 + 2, 26, w - 4, 14, null, C.k); }); x -= 4; }
+    P.ops.unshift(() => box(16, 42, 448, 1, C.k));
+  },
+  legaTestata(d, torna) { this.lega(d, '[data-scheda]', b => b.dataset.scheda === 'comandi' ? this.comandi(torna) : this.opzioni(torna)); },
+  opzioni(torna, fuoco) {
+    const o = profilo.opz, d = this.mostra('foglio', P => { this.testata(P, 'generale');
+      P.t(t('opz.lingua'), 16, 56, { gr: 1 }); ['it', 'en'].forEach((l, i) => { const x = 76 + i * 88, su = () => LOC.lingua === l; P.b(x, 51, 84, 17, { dati: { l }, lab: LOC.nomi[l], fuoco: su() }, f => { box(x, 51, 84, 17, su() ? C.k : C.w, C.k); testo(LOC.nomi[l], x + 7, 56, su() ? C.w : C.k, { gr: 1 }); testo(l.toUpperCase(), x + 77, 56, su() ? C.w : C.g, { al: 'r' }); if (f) box(x + 2, 53, 80, 13, null, su() ? C.w : C.k); }); });
+      ['generale', 'musica', 'effetti'].forEach((k0, i) => { const y = 80 + i * 18, n = t(['opz.volume', 'opz.cadenza', 'opz.effetti'][i]); P.t(n, 16, y, { gr: 1 }); const e = P.el('input', 76, y - 3, 148, 13, { dati: { k: k0 }, lab: n }); e.type = 'range'; e.min = 0; e.max = 100; e.value = o[k0] * 100; P.d(k => { righelloPx(76, y - 1, 148, 10, o[k0], 10, C.k); if (document.activeElement === e) box(74, y - 3, 152, 14, null, k); testo(Math.round(o[k0] * 100), 248, y, k, { al: 'r' }); }); });
+      P.bott(this.vMuto(), 16, 136, { m: '' }, { w: 232 }); P.bott(this.vScosse(), 16, 157, { s: '' }, { w: 232 }); P.bott(this.vRiempi(), 16, 178, { z: '' }, { w: 232 }); P.par(t('opz.formatoD'), 16, 199, 232, { col: C.g });
+      const y = P.par(t('opz.aiuto1'), 272, 56, 192) + 6; P.par(t('opz.aiuto2'), 272, y, 192); P.bott(t('ui.indietro'), 16, 236, { b: '' }); }, torna); this.senzaAttesa();
     d.querySelectorAll('input').forEach(i => i.addEventListener('input', () => { o[i.dataset.k] = i.value / 100; if (i.value > 0 && o.muto) o.muto = false; AudioEngine.avvia(); AudioEngine.imposta(o); d.querySelector('[data-m]').textContent = this.vMuto(); salva(); }));
-    d.querySelectorAll('input').forEach(i => i.addEventListener('change', () => { if (i.dataset.k !== 'musica') AudioEngine.fx('timbro'); })); this.lega(d, '[data-s]', b => { o.scosse = !o.scosse; b.textContent = this.vScosse(); salva(); }); this.lega(d, '[data-m]', () => mutoSiNo()); this.lega(d, '[data-z]', b => { o.riempi = !o.riempi; b.textContent = this.vRiempi(); salva(); adatta(); }); this.lega(d, '[data-b]', torna);
+    d.querySelectorAll('input').forEach(i => i.addEventListener('change', () => { if (i.dataset.k !== 'musica') AudioEngine.fx('timbro'); })); this.lega(d, '[data-s]', b => { o.scosse = !o.scosse; b.textContent = this.vScosse(); salva(); }); this.lega(d, '[data-m]', () => mutoSiNo()); this.lega(d, '[data-z]', b => { o.riempi = !o.riempi; b.textContent = this.vRiempi(); salva(); adatta(); }); this.lega(d, '[data-b]', torna); this.legaTestata(d, torna);
+    this.lega(d, '[data-l]', b => { cambiaLingua(b.dataset.l); this.opzioni(torna); });
   },
-  vMuto: () => 'Audio: ' + (profilo.opz.muto ? 'muto' : 'acceso') + ' (tasto M)',
-  vScosse: () => 'Scosse dello schermo: ' + (profilo.opz.scosse ? 'sì' : 'no'), vRiempi: () => 'Formato: ' + (profilo.opz.riempi ? 'riempi la finestra' : 'pixel a misura intera'),
+  /* i fogli delle impostazioni si aprono apposta: niente attesa contro i tasti premuti per sbaglio */
+  senzaAttesa() { blocco0 = 0; },
+  vMuto: () => `${t('opz.audio')}: ${t(profilo.opz.muto ? 'opz.muto' : 'opz.acceso')} (${InputManager.etichetta('muteAudio')})`,
+  vScosse: () => `${t('opz.scosse')}: ${t(profilo.opz.scosse ? 'opz.si' : 'opz.no')}`, vRiempi: () => `${t('opz.formato')}: ${t(profilo.opz.riempi ? 'opz.riempi' : 'opz.intero')}`,
+
+  /* rimappatura. st: {a, i} casella scelta; fase: '' | 'ascolta' | 'conflitto'; c: tasto proposto; nota: [testo, rosso] */
+  cattura: null,
+  comandi(torna, st = {}) {
+    const IM = InputManager, X = 104, LW = 86, altro = st.fase === 'conflitto' ? IM.conflitto(st.a, st.i, st.c) : null, nome = a => t('tasti.' + a); this.cattura = null;
+    const d = this.mostra('foglio comandi', P => { this.testata(P, 'comandi'); P.t(t('tasti.pad'), 372, 47, { col: C.g }); P.t(t('tasti.azione'), 16, 47, { col: C.g }); for (let i = 0; i < POSTI; i++) P.t(i + 1, X + i * LW + 4, 47, { col: C.g });
+      AZIONI.forEach((a, r) => { const y = 57 + r * 13, orfana = !IM.mappa[a].some(Boolean); P.t(nome(a), 16, y + 3, { gr: 1 }); P.t(VERSI[a] ? t('tasto.levetta') : PAD[a] || '-', 372, y + 3, { col: PAD[a] || VERSI[a] ? C.k : C.g }); P.d(() => box(16, y + 12, 448, 1, C.i));
+        for (let i = 0; i < POSTI; i++) { const x = X + i * LW, qui = st.a === a && st.i === i, urto = altro && altro.azione === a && altro.posto === i, c = IM.mappa[a][i]; P.b(x, y, LW - 4, 12, { cls: 'tasto', dati: { a, i }, lab: `${nome(a)} ${i + 1}: ${IM.nome(c) || t('tasti.nessuno')}`, fuoco: qui && !altro }, f => {
+          const asc = qui && st.fase === 'ascolta', acceso = asc ? Math.floor(performance.now() / 300) % 2 : f; box(x, y, LW - 4, 12, acceso ? C.k : C.w, urto || orfana ? C.r : f || qui ? C.k : C.i); testo(asc ? '...' : IM.nome(c) || '-', x + 5, y + 3, acceso ? C.w : urto ? C.r : c ? C.k : C.g, { gr: qui && !!c }); }); } });
+      const n = st.fase === 'ascolta' ? [t('tasti.premi', { azione: nome(st.a) })] : altro ? [t('tasti.conflitto', { tasto: IM.nome(st.c), azione: nome(altro.azione) }), 1] : st.nota || [t('tasti.aiuto')]; P.d(k => { box(16, 217, 448, 14, C.w, n[1] ? C.r : C.k); testo(n[0], 22, 221, n[1] ? C.r : k); });
+      let x = 16; if (altro) { if (IM.mappa[st.a][st.i]) x = P.bott(t('tasti.scambia'), x, 236, { modo: 'scambia' }, { fuoco: true }); x = P.bott(t('tasti.sovrascrivi'), x, 236, { modo: 'sovrascrivi' }, { fuoco: x === 16 }); P.bott(t('tasti.annulla'), x, 236, { no: '' }); }
+      else { x = P.bott(t('ui.indietro'), x, 236, { b: '' }, { fuoco: !st.a }); P.bott(t('tasti.ripristina'), x, 236, { rip: '' }); } }, altro || st.fase === 'ascolta' ? () => this.comandi(torna, { a: st.a, i: st.i }) : torna); this.senzaAttesa();
+    const fatto = (c, modo) => { const senza = IM.assegna(st.a, st.i, c, modo); salvaTasti(); AudioEngine.fx('timbro'); this.comandi(torna, { a: st.a, i: st.i, nota: senza ? [t('tasti.senza', { azione: nome(senza) }), 1] : [t('tasti.fatto', { azione: nome(st.a), tasto: IM.nome(IM.norma(c)) })] }); };
+    if (st.fase === 'ascolta') this.cattura = c => { // riceve il prossimo tasto o pulsante, prima di chiunque altro
+      if (c === 'Escape') { this.comandi(torna, { a: st.a, i: st.i }); return; } const k = IM.norma(c);
+      if (IM.riservato(k)) { this.comandi(torna, { a: st.a, i: st.i, nota: [t('tasti.riservato', { tasto: IM.nome(k) || c }), 1] }); return; }
+      if (IM.conflitto(st.a, st.i, k)) { AudioEngine.fx('vuotoago'); this.comandi(torna, { a: st.a, i: st.i, fase: 'conflitto', c: k }); return; } fatto(k); };
+    this.lega(d, '.tasto', b => this.comandi(torna, { a: b.dataset.a, i: +b.dataset.i, fase: 'ascolta' })); this.lega(d, '[data-modo]', b => fatto(st.c, b.dataset.modo)); this.lega(d, '[data-no]', () => this.comandi(torna, { a: st.a, i: st.i })); this.lega(d, '[data-b]', torna); this.legaTestata(d, torna);
+    this.lega(d, '[data-rip]', () => { IM.ripristina(); salvaTasti(); this.comandi(torna, { nota: [t('tasti.ripristinati')] }); });
+    this.svuota = b => { const a = b.dataset.a, i = +b.dataset.i; if (!IM.mappa[a][i]) return; IM.svuota(a, i); salvaTasti(); AudioEngine.fx('vuotoago'); this.comandi(torna, { a, i, nota: IM.mappa[a].some(Boolean) ? null : [t('tasti.senza', { azione: nome(a) }), 1] }); };
+  },
   pausa() {
-    if (G.stato !== 'gioco' || G.trans || !G.run) return; G.stato = 'pausa'; const r = G.run, ch = Object.keys(r.chiose); let nota = ['', 'Scegli una voce per leggerla.'];
-    const d = this.mostra('inserto', P => { P.t('Pausa', 88, 33, { k: 2, gr: 1 }); const voce = (x, y, w, n, t, disegna) => P.b(x, y, w, 11, { cls: 'voce', lab: n }, (f, k, c) => { if (f) { box(x, y, w, 11, c); nota = [n, t]; } disegna(x, y, k, f); });
-      P.t('Chiose', 88, 54); if (!ch.length) P.t('Nessuna, per ora.', 88, 66, { col: C.g }); const due = ch.length > 10; ch.forEach((id, i) => { const c = chiosa(id); voce(88 + (i >= 10 ? 96 : 0), 64 + i % 10 * 11, due ? 95 : 180, c.n, c.d, (x, y, k, f) => { icona(c.a, x + 1, y + 2, f ? { t: TINTE.negativo } : {}); testo(c.n + (r.chiose[id] > 1 ? ' ×2' : ''), x + 11, y + 2, k); if (!due && c.b) icona(c.b, x + 170, y + 2, f ? { t: TINTE.negativo } : {}); }); });
-      P.t('Composizioni', 290, 38); SINERGIE.forEach((s, i) => voce(290, 48 + i * 15, 177, s.n, Object.entries(s.c).map(([a, n]) => `${n} ${ASSI[a].nome}`).join(', ') + '. ' + s.d, (x, y, k, f) => { casellaSin(s, x, y - 1); testo(s.n, x + 19, y + 2, k, { gr: sin(s.id) }); }));
-      P.t('Bozze Riuscite', 290, 111); Object.keys(ASSI).forEach((a, i) => { const l = r.livelli[a], A = ASSI[a]; voce(290, 121 + i * 11, 177, A.nome, A.liv.map((q, j) => `${l > j ? 'Attiva' : 'A ' + SOGLIE[j]}: ${q[0]}. ${q[1]}`).join(' '), (x, y, k, f) => { icona(a, x + 1, y + 2, f ? { t: TINTE.negativo } : {}); testo(`${A.nome} ${conta(a)}`, x + 11, y + 2, k); testo(l ? A.liv[l - 1][0] : 'a ' + SOGLIE[0], x + 173, y + 2, k, { al: 'r', gr: l }); }); });
-      const ar = ARTICOLI.filter(a => art(a.id)); P.t('Articoli, fino a fine atto', 290, 158); if (!ar.length) P.t('Nessuno.', 290, 169, { col: C.g }); ar.forEach((a, i) => voce(290 + i % 2 * 89, 168 + (i >> 1) * 11, 88, a.n, a.d + (a.m ? ' ' + a.m : ''), (x, y, k) => testo(a.n, x + 2, y + 2, k)));
+    if (G.stato !== 'gioco' || G.trans || !G.run) return; G.stato = 'pausa'; const r = G.run, ch = Object.keys(r.chiose); let nota = ['', t('pausa.aiuto')];
+    const d = this.mostra('inserto', P => { P.t(t('pausa.n'), 88, 33, { k: 2, gr: 1 }); const voce = (x, y, w, n, nt, disegna) => P.b(x, y, w, 11, { cls: 'voce', lab: n }, (f, k, c) => { if (f) { box(x, y, w, 11, c); nota = [n, nt]; } disegna(x, y, k, f); });
+      P.t(t('pausa.chiose'), 88, 54); if (!ch.length) P.t(t('pausa.vuoto'), 88, 66, { col: C.g }); const due = ch.length > 10; ch.forEach((id, i) => { const c = chiosa(id); voce(88 + (i >= 10 ? 96 : 0), 64 + i % 10 * 11, due ? 95 : 180, c.n, c.d, (x, y, k, f) => { icona(c.a, x + 1, y + 2, f ? { t: TINTE.negativo } : {}); testo(c.n + (r.chiose[id] > 1 ? ' ×2' : ''), x + 11, y + 2, k); if (!due && c.b) icona(c.b, x + 170, y + 2, f ? { t: TINTE.negativo } : {}); }); });
+      P.t(t('chiose.composizioni'), 290, 38); SINERGIE.forEach((s, i) => voce(290, 48 + i * 15, 177, s.n, Object.entries(s.c).map(([a, n]) => `${n} ${ASSI[a].nome}`).join(', ') + '. ' + s.d, (x, y, k, f) => { casellaSin(s, x, y - 1); testo(s.n, x + 19, y + 2, k, { gr: sin(s.id) }); }));
+      P.t(t('pausa.riuscite'), 290, 111); Object.keys(ASSI).forEach((a, i) => { const l = r.livelli[a], A = ASSI[a]; voce(290, 121 + i * 11, 177, A.nome, A.liv.map((q, j) => t(l > j ? 'pausa.attiva' : 'pausa.soglia', { s: SOGLIE[j], n: q[0], d: q[1] })).join(' '), (x, y, k, f) => { icona(a, x + 1, y + 2, f ? { t: TINTE.negativo } : {}); testo(`${A.nome} ${conta(a)}`, x + 11, y + 2, k); testo(l ? A.liv[l - 1][0] : t('pausa.a', { n: SOGLIE[0] }), x + 173, y + 2, k, { al: 'r', gr: l }); }); });
+      const ar = ARTICOLI.filter(a => art(a.id)); P.t(t('pausa.articoli'), 290, 158); if (!ar.length) P.t(t('pausa.nessuno'), 290, 169, { col: C.g }); const c2 = Math.max(89, ...ar.map((a, i) => i % 2 ? 0 : largo(a.n) + 5)); ar.forEach((a, i) => voce(288 + i % 2 * c2, 168 + (i >> 1) * 11, i % 2 ? 183 - c2 : c2 - 1, a.n, a.d + (a.m ? ' ' + a.m : ''), (x, y, k) => testo(a.n, x + 2, y + 2, k)));
       P.d(k => { box(88, 192, 379, 1, k); const w = nota[0] ? testo(nota[0], 88, 196, k, { gr: 1 }) : 0; paragrafo(nota[1], 88, nota[0] ? 205 : 196, 379, k); });
-      let x = P.bott('Riprendi', 88, 226, { a: 'r' }, { fuoco: true }); x = P.bott('Comandi e opzioni', x, 226, { a: 'o' }); P.bott('Abbandona la risalita', x, 226, { a: 'x' }); }, () => this.chiudi());
+      let x = P.bott(t('pausa.riprendi'), 88, 226, { a: 'r' }, { fuoco: true }); x = P.bott(t('ui.impostazioni'), x, 226, { a: 'o' }); P.bott(t('pausa.abbandona'), x, 226, { a: 'x' }); }, () => this.chiudi());
     this.lega(d, '.voce', () => { }); this.lega(d, '.bott', b => ({ r: () => this.chiudi(), o: () => this.opzioni(() => { G.stato = 'gioco'; this.pausa(); }), x: () => { chiudiConti(); this.titolo(); } })[b.dataset.a]());
   },
   finale() {
-    const d = this.mostra('foglio finale', P => { P.t('L’ultima lastra', 14, 16, { k: 4, gr: 1 }); P.par('La Rotativa è ferma. Sotto il vetro, Ossa-Nove è composta per intero, tranne una riga: «Fermata da». Il Turno Zero non era un guasto. Era la bozza, e il peso che manca alla pagina è il tuo.', 16, 58, 440); this.schede(P, [{ n: 'Fai da fermacarte', d: 'Stenditi sulla lastra. La città resta com’è, ferma e intera.' }, { n: 'Lascia voltare la pagina', d: 'Alza la mano. L’edizione esce, e quello che viene dopo non è scritto.' }], 110, 90, i => ({ k: ['ferma', 'volta'][i] }), 16, 448); });
+    const d = this.mostra('foglio finale', P => { P.t(t('finale.n'), 14, 16, { k: 4, gr: 1 }); P.par(t('finale.d'), 16, 58, 440); this.schede(P, [{ n: t('finale.fermaN'), d: t('finale.fermaD') }, { n: t('finale.voltaN'), d: t('finale.voltaD') }], 110, 90, i => ({ k: ['ferma', 'volta'][i] }), 16, 448); });
     this.lega(d, '.scheda', b => { const k = b.dataset.k, r = G.run; chiudiConti(); profilo.vinte++; if (!profilo.finali.includes(k)) profilo.finali.push(k); const nuova = r.tir >= profilo.tiraturaMax && profilo.tiraturaMax < 5; if (nuova) profilo.tiraturaMax++; profilo.record = 400; salva();
-      const e = this.mostra('foglio finale', P => { P.t(FINALI[k][0], 14, 14, { k: 4, gr: 1 }); const y = P.par(FINALI[k][1], 16, 52, 448); P.d(c => box(16, y + 5, 448, 1, c)); this.resoconto(P, y + 14); P.bott('Frontespizio', 16, 226, {}); if (nuova) P.t('Nuova tiratura dal frontespizio: macchine più dure', 464, 232, { al: 'r' }); }); this.lega(e, 'button', () => this.titolo()); });
+      const e = this.mostra('foglio finale', P => { P.t(LOC.voce('epilogo.' + k)[0], 14, 14, { k: 4, gr: 1 }); const y = P.par(LOC.voce('epilogo.' + k)[1], 16, 52, 448); P.d(c => box(16, y + 5, 448, 1, c)); this.resoconto(P, y + 14); P.bott(t('ui.frontespizio'), 16, 226, {}); if (nuova) P.t(t('finale.tiratura'), 464, 232, { al: 'r' }); }); this.lega(e, 'button', () => this.titolo()); });
   }
 };
 
@@ -133,7 +163,7 @@ function stampaReliquia(x, y, w, h, id) {
   else if (id === 'ossa') for (let i = 0; i < 4; i++) { const q = cx - 28 + i * 16; box(q, cy - 10, 4, 20, C.w); for (const s of [-1, 1]) { disco(q, cy + s * 11, 2.6, 2.6, C.w); disco(q + 4, cy + s * 11, 2.6, 2.6, C.w); } }
   else if (id === 'rovente') { poli([[cx - 40, cy - 5], [cx + 28, cy - 6], [cx + 42, cy], [cx + 28, cy + 6], [cx - 40, cy + 5]], C.w); for (let i = 0; i < 7; i++) box(cx - 32 + i * 8, cy - 2, 3, 4, C.k); }
   else if (id === 'cuore') { for (let i = 0; i < 4; i++) disco(cx, cy, 16 - i * 4, 16 - i * 4, i % 2 ? C.k : C.w); linea([[x, cy], [cx - 18, cy], [cx - 12, cy - 11], [cx - 4, cy + 12], [cx + 4, cy - 7], [cx + 10, cy], [x + w, cy]], C.g, 2); }
-  else { testo('NOME', cx, cy - 10, C.w, { k: 3, al: 'c', gr: 1 }); for (let i = 0; i < 5; i++) linea([[cx - 38 + i * 3, cy - 8 + i * 4], [cx + 38 - i * 2, cy - 10 + i * 4]], C.k); }
+  else { testo(LOC.t('finale.nome'), cx, cy - 10, C.w, { k: 3, al: 'c', gr: 1 }); for (let i = 0; i < 5; i++) linea([[cx - 38 + i * 3, cy - 8 + i * 4], [cx + 38 - i * 2, cy - 10 + i * 4]], C.k); }
 }
 
 /* copertina: la torre, i ponti, la nebbia */
@@ -155,33 +185,55 @@ function copertina() {
 }
 
 /* ---------- comandi ---------- */
-const tasti = new Set(); const MOV = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
 function naviga(dx, dy) {
   const L = [...ui.querySelectorAll('button:not(:disabled), input')]; if (!L.length) return; const a = document.activeElement; if (!L.includes(a)) { L[0].focus(); return; } const r = a.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; let b = null, bs = 1e9;
   for (const e of L) { if (e === a) continue; const q = e.getBoundingClientRect(), u = q.left + q.width / 2 - x, v = q.top + q.height / 2 - y, av = u * dx + v * dy, la = Math.abs(u * dy) + Math.abs(v * dx); if (av < 6) continue; const s = av + la * 1.6; if (s < bs) { bs = s; b = e; } } if (b) { b.focus(); AudioEngine.fx('ui'); }
 }
+const FRECCE = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+/* una pressione, da tastiera o mouse, diventa un'azione */
+function esegui(az, codice) {
+  const mouse = codice.startsWith('Mouse');
+  if (az === 'muteAudio') { mutoSiNo(); return; } if (az === 'fullscreen') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => { }); return; }
+  if (UI.aperto) return; if (az === 'pauseMenu') { UI.pausa(); return; }
+  if (az === 'primaryAttack' || az === 'secondaryAction') In.modo = mouse ? 'mouse' : 'tasti'; if (az === 'primaryAttack') { In.att = true; In.attB = .16; } if (az === 'secondaryAction') In.agoB = .16; if (az === 'dash') In.scattoB = .16; if (az === 'interact') In.usaB = .16;
+  if (az === 'skipTutorial' && G.room && G.room.tut && !G.trans && G.stato === 'gioco') entraPorta({ ...G.run.grafo.col[0][0], i: 0 });
+}
+function lascia(codice) { const az = InputManager.rilascia(codice); if (az === 'primaryAttack' && !InputManager.attiva(az)) In.att = false; }
 addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return; const k = e.code; if (k !== 'Escape') AudioEngine.avvia(); // primo tasto: sblocca l'audio if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(k) && !(k === 'Tab' && UI.aperto) && !(e.target.tagName === 'INPUT' && k.startsWith('ArrowL') || e.target.tagName === 'INPUT' && k === 'ArrowRight')) e.preventDefault();
-  if (UI.aperto && (k === 'Enter' || k === 'NumpadEnter') && (e.repeat || performance.now() < blocco0)) { e.preventDefault(); return; }
-  tasti.add(k); if (e.repeat) return;
-  if (k === 'KeyF') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => { }); return; }
-  if (k === 'KeyM') { mutoSiNo(); return; }
-  if (UI.aperto) { const m = MOV[k]; if (m && !(e.target.tagName === 'INPUT' && m[0])) { naviga(...m); return; } if (/^(Digit|Numpad)[1-4]$/.test(k)) { const b = ui.querySelectorAll('.scheda')[+k.slice(-1) - 1]; if (b) b.click(); return; } if ((k === 'Escape' || k === 'KeyP') && UI.indietro && performance.now() > blocco0) UI.indietro(); return; }
-  if (k === 'Escape' || k === 'KeyP') { UI.pausa(); return; }
-  if (k === 'KeyJ') { In.modo = 'tasti'; In.attB = .16; } if (k === 'KeyK') { In.modo = 'tasti'; In.agoB = .16; } if (k === 'Space' || k === 'ShiftLeft' || k === 'ShiftRight' || k === 'KeyL') In.scattoB = .16; if (k === 'KeyE') In.usaB = .16;
-  if (k === 'KeyT' && G.room && G.room.tut && !G.trans && G.stato === 'gioco') entraPorta({ ...G.run.grafo.col[0][0], i: 0 });
+  const k = e.code; if (UI.cattura) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) UI.cattura(k); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return; const campo = e.target.tagName === 'INPUT';
+  if (k !== 'Escape') AudioEngine.avvia(); /* il primo tasto sblocca l'audio */
+  /* niente scorrimento della pagina che ospita il gioco */
+  if (!(k === 'Tab' && UI.aperto) && !(campo && (k === 'ArrowLeft' || k === 'ArrowRight')) && (k === 'Space' || k === 'Tab' || k === 'Quote' || k === 'Slash' || k === 'Backspace' || FRECCE[k])) e.preventDefault();
+  if (UI.aperto) {
+    if (k === 'Enter' || k === 'NumpadEnter') { if (e.repeat || performance.now() < blocco0) e.preventDefault(); return; } if (k === 'Space' || k === 'Tab') return;
+    if (e.repeat) return; if ((k === 'Delete' || k === 'Backspace') && document.activeElement.classList.contains('tasto')) { UI.svuota(document.activeElement); return; }
+    const az = InputManager.azione(k), m = FRECCE[k] || VERSI[az]; if (m && !(campo && m[0])) { naviga(...m); return; } if (m) return;
+    if (/^(Digit|Numpad)[1-4]$/.test(k)) { const b = ui.querySelectorAll('.scheda')[+k.slice(-1) - 1]; if (b) { b.click(); return; } }
+    if (k === 'Escape' || az === 'pauseMenu') { if (UI.indietro && performance.now() > blocco0) UI.indietro(); return; } esegui(az, k); return;
+  }
+  if (k === 'Enter') e.preventDefault(); const az = InputManager.premi(k); if (e.repeat) return; if (k === 'Escape') { UI.pausa(); return; } if (az) esegui(az, k);
 });
-addEventListener('keyup', e => { tasti.delete(e.code); if (e.code === 'Space' && UI.aperto) e.preventDefault(); });
+addEventListener('keyup', e => { lascia(e.code); if (e.code === 'Space' && UI.aperto) e.preventDefault(); });
+function cambiaLingua(l) { LOC.imposta(l); profilo.opz.lingua = LOC.lingua; timbri = []; if (G.room) G.room.num = []; salva(); }
+function salvaTasti() { profilo.opz.tasti = InputManager.copia(InputManager.mappa); salva(); }
 function mutoSiNo() { const o = profilo.opz; o.muto = !o.muto; AudioEngine.imposta(o); AudioEngine.avvia(); AudioEngine.fx('ui'); salva(); const b = ui.querySelector('[data-m]'); if (b) b.textContent = UI.vMuto(); }
 const punta = e => { const r = palco.getBoundingClientRect(); In.ax = (e.clientX - r.left) / r.width * W; In.ay = (e.clientY - r.top) / r.height * H; };
 addEventListener('pointermove', e => { punta(e); if (Math.abs(e.movementX) + Math.abs(e.movementY) > 1) In.modo = 'mouse'; });
 addEventListener('pointerdown', () => AudioEngine.avvia(), true); addEventListener('pointerup', () => AudioEngine.avvia(), true);
-palco.addEventListener('pointerdown', e => { if (UI.aperto) return; punta(e); In.modo = 'mouse'; if (e.button === 0) { In.att = true; In.attB = .16; } if (e.button === 2) In.agoB = .16; e.preventDefault(); });
-addEventListener('pointerup', e => { if (e.button === 0) In.att = false; }); addEventListener('contextmenu', e => e.preventDefault());
-addEventListener('blur', () => { tasti.clear(); In.att = false; UI.pausa(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { UI.pausa(); if (AudioEngine.ctx) AudioEngine.ctx.suspend(); } else if (AudioEngine.ctx) AudioEngine.avvia(); });
+let mangia = false; // il pulsante appena assegnato non deve anche premere ciò che ha sotto
+addEventListener('pointerdown', e => { if (!UI.cattura) return; mangia = true; e.preventDefault(); e.stopPropagation(); UI.cattura('Mouse' + e.button); }, true);
+for (const n of ['click', 'auxclick']) addEventListener(n, e => { if (mangia) { e.preventDefault(); e.stopPropagation(); } mangia = false; }, true);
+addEventListener('pointerup', () => { if (mangia) setTimeout(() => { mangia = false; }); }, true);
+palco.addEventListener('pointerdown', e => { if (UI.aperto) return; punta(e); const c = 'Mouse' + e.button, az = InputManager.premi(c); In.modo = 'mouse'; if (az) esegui(az, c); e.preventDefault(); });
+/* un secondo pulsante mentre il primo è giù non genera pointerdown: arriva come pointermove con il pulsante cambiato */
+addEventListener('pointermove', e => { if (e.button < 0) return; const c = 'Mouse' + e.button; if (!(e.buttons & [1, 4, 2, 8, 16][e.button])) { lascia(c); return; } if (UI.aperto || !palco.contains(e.target)) return; const az = InputManager.premi(c); if (az) esegui(az, c); });
+addEventListener('mouseup', e => { if (e.button > 2) e.preventDefault(); }); // i pulsanti laterali non devono cambiare pagina
+addEventListener('pointerup', e => lascia('Mouse' + e.button)); addEventListener('pointercancel', e => lascia('Mouse0')); addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('blur', () => { InputManager.azzera(); In.att = false; UI.pausa(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { UI.pausa(); if (AudioEngine.ctx) AudioEngine.ctx.suspend(); } else if (AudioEngine.ctx) AudioEngine.avvia(); });
 const padPrima = {}; let padNav = 0;
 function leggiComandi() {
-  let x = 0, y = 0; for (const k of tasti) if (MOV[k]) { x += MOV[k][0]; y += MOV[k][1]; } x = clamp(x, -1, 1); y = clamp(y, -1, 1); if (tasti.has('KeyJ')) In.attB = Math.max(In.attB, .02);
+  let [x, y] = InputManager.asse();
   const pad = navigator.getGamepads ? [...navigator.getGamepads()].find(p => p && p.connected && p.mapping === 'standard') : null;
   if (pad) {
     const B2 = i => pad.buttons[i] && pad.buttons[i].value > .4, giu = i => { const v = B2(i), r = v && !padPrima[i]; padPrima[i] = v; return r; }, lx = pad.axes[0], ly = pad.axes[1], rx = pad.axes[2], ry = pad.axes[3]; const a = giu(0), b = giu(1), xx = giu(2), yy = giu(3), rb = giu(5), rt = giu(7), lb = giu(4), lt = giu(6), st = giu(9); if (a || b || xx || rb || rt || st) AudioEngine.avvia();
@@ -203,4 +255,4 @@ function quadro(ora) {
   requestAnimationFrame(quadro); let dt = Math.min(.1, (ora - ultimo) / 1000); ultimo = ora; if (dt < 0) dt = 0; leggiComandi(); if (G.run) AudioEngine.atto = G.run.atto; resto += dt; let n = 0; while (resto >= 1 / 60 && n++ < 5) { passo(1 / 60); resto -= 1 / 60; } if (n >= 5) resto = 0; stampa();
 }
 function stampa() { if (G.room) disegna(); else if (!UI.aperto || UI.aperto.classList.contains('titolo')) copertina(); if (UI.aperto) UI.stampa(); if (G.trans) voltata(G.trans); pubblica(); }
-impostaCanvas($('#tela')); AudioEngine.imposta(profilo.opz); adatta(); UI.titolo(); requestAnimationFrame(quadro);
+impostaCanvas($('#tela')); AudioEngine.imposta(profilo.opz); InputManager.carica(profilo.opz.tasti); LOC.imposta(profilo.opz.lingua || LOC.rileva()); adatta(); UI.titolo(); requestAnimationFrame(quadro);
