@@ -2,10 +2,11 @@
 /* Macchina-Autore dell'atto I: Il Torchio-Autore (Linotype Mk.IV), Sala delle Matrici.
    Simulazione in alto, stampa in basso. I numeri stanno in torchio-config.js.
 
-   intro > [giro della fase] > ... > cambio > [giro della fase dopo] ...
+   scena intro > intro > [giro della fase] > ... > cambio > [giro della fase dopo] ...
    giro 1: colonna > giu > rullo > colonna > giu > raffredda
    giro 2: croce > pesante > colonna > giu > raffredda        (più i Correttori)
    giro 3: (rapida > giu > vapore) x 3 > aperta               (più il perimetro che si stringe)
+   vita a zero > sconfitta (scena) > vintoBoss: bottino e porte. Le scene stanno in torchio-scene.js.
    "cambio" può interrompere solo uno stato in cui la macchina è a terra: giu, raffredda, aperta. */
 const LETTERE = { I: '111010010010111', L: '100100100100111', T: '111010010010010', H: '101101111101101', E: '111100110100111', F: '111100110100100', C: '111100100100111', U: '101101101101111' };
 const Torchio = {
@@ -182,7 +183,12 @@ const Torchio = {
     for (const z of R.zone) { if (z.k === 'griglia' && su(z.x, z.y, z.r)) return true; if (z.k === 'foglio' && z.t > 0) { const c = Math.cos(z.a) * z.r, s = Math.sin(z.a) * z.r; if (su(z.x, z.y, 14) || incrocia(a, b, { x: z.x - c, y: z.y - s }, { x: z.x + c, y: z.y + s })) return true; } }
     if (ha('quaderno') && su(G.p.x, G.p.y - 8, 74)) return true; if (ha('filigrana') && G.p.punti.length) { const L = lineaFilo(); for (let i = 1; i < L.length; i++) if (incrocia(a, b, L[i - 1], L[i])) return true; } return false;
   },
-  vinto(R) { Object.assign(R, { rullo: null, vapori: [], fissi: [], nota: null }); R.mB = { x0: AX0, x1: AX1, y0: AY0, y1: AY1 }; AudioEngine.fx('vittoria'); },
+  /* vita a zero: tutto si ferma e parte la scena; il bottino arriva quando finisce o quando la si salta */
+  sconfitta(b, R) {
+    if (b.st === 'sconfitta') return; b.st = 'sconfitta'; b.m = ''; b.diario.push('sconfitta'); b.hp = 0; b.passa = false; b.croce = b.fai = null; b.blo = 0; Object.assign(R, { rullo: null, vapori: [], nota: null, nem: [b], proj: [], tele: [], spawn: [], aghi: [], gru: [] }); R.ost = R.ost.filter(o => o.di !== b);
+    if (G.stato === 'morte') vintoBoss(b); else CutscenePlayer.avvia(SCENE_TORCHIO.sconfitta, { R, b, p: G.p });
+  },
+  vinto(R) { Object.assign(R, { rullo: null, vapori: [], fissi: [], nota: null }); R.mB = { x0: AX0, x1: AX1, y0: AY0, y1: AY1 }; const q = R.relitto; if (q) R.ost.push({ x: q.x - q.w / 2 + 8, y: q.y - q.h / 2 + 8, w: q.w - 16, h: q.h - 16, tipo: 'piatto', di: q }); },
 
   /* ==================== stampa ==================== */
   /* segni di bozza: guide tratteggiate che scorrono, crocini ai quattro angoli, retino che cala con il tempo */
@@ -203,7 +209,10 @@ const Torchio = {
   lampo(t, q) { ritaglia(...AR); const f = ridotto() ? retino(C.w, q * .4) : q > .6 ? C.w : retino(C.w, q * 1.3); if (t.k === 'croce') box(...AR, (x, y) => t.dentro((x - camX) / ZOOM, (y - camY) / ZOOM) ? typeof f === 'function' ? f(x, y) : f : 0); else R4(t.x - t.w / 2, t.y - t.h / 2, t.w, t.h, f); tutto(); },
   /* sotto a tutto: corsie, margini, vapore */
   sotto(R) {
-    ritaglia(...AR); for (const c of this.colonne()) { for (const x of [c.x0, c.x1]) linea([[x, B.y0], [x, B.y1]], (x, y) => y % 6 < 4 ? C.k : 0); this.crocini(c.x0 + 6, B.y0 + 8, c.x1 - 6, B.y1 - 6, C.g); }
+    ritaglia(...AR); const U = R.guide; this.colonne().forEach((c, i) => {
+      const f = U ? U.p[i] : 1, col = U && U.rosso ? C.r : C.k; if (f <= 0) return; if (U && U.rotte && i === 1) { for (const [n, x] of [[0, c.x0], [1, c.x1]]) for (let y = B.y0, j = n; y < B.y1; y += 34, j++) if (j % 4 !== 1) { const o = (j * 7 % 5 - 2) * 5, s = (j * 3 % 3 - 1) * 9; linea([[x + o, y], [x + o + s, Math.min(B.y1, y + 26)]], C.k); } return; }
+      const yf = lerp(B.y0, B.y1, f); for (const x of [c.x0, c.x1]) { linea([[x, B.y0], [x, yf]], (x, y) => y % 6 < 4 ? col : 0); if (f < 1) R4(x - 4, yf - 4, 9, 9, C.r); } if (f >= 1) this.crocini(c.x0 + 6, B.y0 + 8, c.x1 - 6, B.y1 - 6, U && U.rosso ? C.r : C.g);
+    }); if (R.relitto) SCENE_TORCHIO.detriti(99, false);
     this.margini().forEach(([a, b], i) => { const m = R.margini[i]; if (!m || m.t <= 0) return; const s = Math.min(1, m.t * 1.5), x = (a + b) / 2; for (let j = 0; j < 4; j++) goccia(x + (j % 2 ? 5 : -5), clamp(m.y + (j - 1.5) * 34, B.y0 + 14, B.y1 - 10), (b - a) * .42 * s, m.seme + j); });
     for (const v of R.vapori) { const f = v.t / v.d; R4(B.x0, v.y - v.h / 2, B.x1 - B.x0, v.h, retino(C.w, .35 + f * .6)); for (let i = 0; i < 26; i++) { const x = B.x0 + (i * 137 + G.t * 260) % (B.x1 - B.x0), y = v.y + Math.sin(i * 2.4 + G.t * 9) * v.h * .4; cerchio(x, y, 9 + i % 4 * 3, i % 3 ? C.w : C.i, i % 3 ? C.g : null); } for (const s of [-1, 1]) linea([[B.x0, v.y + s * v.h / 2], [B.x1, v.y + s * v.h / 2]], C.r, 1); } tutto();
   },
@@ -211,29 +220,36 @@ const Torchio = {
     const a = tr([o.x, o.y]), x = Math.round(a[0]), y = Math.round(a[1]) - 9, w = 30, h = 15, fl = o.flash > 0, rotta = o.vita < 2; box(x, y + h - 1, w, 10, C.k); for (let i = x + 2; i < x + w - 1; i += 3) box(i, y + h + 1, 2, 6, C.g); box(x, y, w, h, fl ? C.w : C.i, C.k); for (let i = 0; i < 3; i++) { box(x + 2 + i * 9, y + 2, 8, h - 4, fl ? C.w : C.k, C.k); if (!(G.room.boss && G.room.boss.st === 'intro')) testo('MATRICE'[(o.seme + i) % 7], x + 6 + i * 9, y + 4, fl ? C.k : C.w, { al: 'c', gr: 1 }); } if (rotta) { const p = [[8, 0], [11, 5], [9, 9], [14, 15], [12, 24]]; for (let i = 1; i < p.length; i++) segm([x + p[i - 1][0], y + p[i - 1][1]], [x + p[i][0], y + p[i][1]], C.k, 2); box(x + 22, y - 1, 9, 5, C.i); box(x + 22, y + 3, 8, 1, C.k); }
   },
   sopra(R) {
-    ritaglia(...AR); for (const f of R.fissi) { const [x, y] = this.postoFisso(f.u); if (f.t < 1.2) { cerchio(x, y, 14 + (1.2 - f.t) * 24, null, C.r); continue; } corpo({ tipo: 'refuso', x, y: y + 12, id: Math.floor(f.u * 97), ang: 0, passo: 0, st: '', flash: 0, z: 0, stun: 0 }); }
+    ritaglia(...AR); const reg = R.boss.st === 'sconfitta' ? CutscenePlayer.v('registro') : 1; for (const f of R.fissi) { const [x, y] = this.postoFisso(f.u); if (reg < 1) { if (reg > 0) { const a = tr([x, y]); disco(a[0], a[1], 7, 7, retino(C.r, reg * .8)); for (let i = 0; i < 4; i++) box(Math.round(a[0] - 6 + i * 4), Math.round(a[1] - (1 - reg) * (18 + i * 7 % 11)), 2, 2, reg > .3 ? C.r : C.k); } continue; } if (f.t < 1.2) { cerchio(x, y, 14 + (1.2 - f.t) * 24, null, C.r); continue; } corpo({ tipo: 'refuso', x, y: y + 12, id: Math.floor(f.u * 97), ang: 0, passo: 0, st: '', flash: 0, z: 0, stun: 0 }); }
     for (const e of R.nem) if (e.segno && e.tipo === 'correttore' && e.st !== 'nasce') { const c = (e.cieco || 0) > G.t, s = e.segno, k = c ? 0 : clamp((e.lavoro || 0) / this.cfg.correttore.cancella, 0, 1), o = Math.floor(G.t * 20); if (c) { tw('X', e.x, e.y - 52, C.k, { bo: C.w, gr: 1 }); continue; } linea([[e.x, e.y - 16], [s.x, s.y]], C.k, 3); linea([[e.x, e.y - 16], [s.x, s.y]], (x, y) => (x + y + o) % 6 < 3 ? C.w : 0); linea([[e.x, e.y - 16], [lerp(e.x, s.x, k), lerp(e.y - 16, s.y, k)]], C.w, 2); }
     const r = R.rullo; if (r) { const n = 26, w = (B.x1 - B.x0) / n; for (let i = 0; i < n; i++) { const x = B.x0 + i * w, su = R.ost.some(o => o.cop && x + w > o.x && x < o.x + o.w && r.y > o.y - 10 && r.y < o.y + o.h + 10) ? 26 : 0; if (su) R4(x, r.y - 6, w, 12, scacchi(C.g)); R4(x, r.y - r.h - 10 - su, w + 1, r.h * 2, C.k); for (let j = 0; j < 3; j++) { const q = ((j * 12 + r.g * .4) % 36 + 36) % 36; R4(x, r.y - r.h - 10 - su + (r.dir > 0 ? q : 36 - q), w + 1, 3, i % 2 ? C.g : C.w); } } const y = r.y + r.dir * (r.h + 2); linea([[B.x0, y], [B.x1, y]], C.r); for (let i = 0; i < 12; i++) { const x = B.x0 + (i * 197 + r.g * 3) % (B.x1 - B.x0); R4(x, r.y - r.dir * (22 + i % 4 * 7), 5, 5, i % 2 ? C.k : C.w); } } tutto();
   },
   corpo(b, R) {
-    const fl = colpito(b), w = b.w, h = b.h, y = b.y - b.z, x0 = b.x - w / 2, cy = y - h / 2, apre = b.st === 'aperta' && b.m === 'fermo', caldo = b.st === 'raffredda' && b.m === 'fermo'; ritaglia(77, 24, 398, 225);
+    const fl = colpito(b), w = b.w, h = b.h, y = b.y - b.z, luce = b.luce === undefined ? b.fase === 2 : b.luce, x0 = b.x - w / 2, cy = y - h / 2, apre = b.st === 'aperta' && b.m === 'fermo', caldo = b.st === 'raffredda' && b.m === 'fermo'; ritaglia(AR[0] - 4, AR[1] - 25, 398, 225);
+    // staccata dalla rotaia: la vite resta appesa, il corpo cade inclinato
+    if (b.sgancio && !b.dentro) { if (!R.porte.length) { R4(b.x - 26, 62, 52, 84, C.g, C.k); for (let q = 66; q < 136; q += 14) linea([[b.x - 24, q + 8], [b.x + 24, q]], C.k); poli([[b.x - 28, 150], [b.x - 28, 134], [b.x - 10, 146], [b.x + 4, 130], [b.x + 14, 144], [b.x + 28, 128], [b.x + 28, 150]], C.k); } const R1 = R0; conT(b.x, y, b.inclina || 0, 1, 1, () => { this.corpo({ ...b, x: 0, y: 0, z: 0, dentro: true }, R); if (b.rotto) this.crepe(w, h); }); R0 = R1; tutto(); return; }
     // colonna della vite
-    R4(b.x - 26, 62, 52, Math.max(4, cy - 78), C.g, C.k); for (let q = 66 + (b.z % 14); q < cy - 16; q += 14) linea([[b.x - 24, q + 8], [b.x + 24, q]], C.k);
-    if (b.z > 60) { R4(x0, cy - 22, w, h, null, C.k); R4(x0 + 3, cy - 19, w - 6, h - 6, null, C.w); R4(x0, cy + h - 22, w, 24, C.k); for (const s of [0, 16]) linea([[x0 + 20 + s, cy + h - 34], [x0 + 60 + s, cy - 8]], C.w); tutto(); return; }
+    if (!b.dentro) { R4(b.x - 26, 62, 52, Math.max(4, cy - 78), C.g, C.k); for (let q = 66 + (b.z % 14); q < cy - 16; q += 14) linea([[b.x - 24, q + 8], [b.x + 24, q]], C.k); }
+    if (b.z > 60 && !b.pieno) { R4(x0, cy - 22, w, h, null, C.k); R4(x0 + 3, cy - 19, w - 6, h - 6, null, C.w); R4(x0, cy + h - 22, w, 24, C.k); for (const s of [0, 16]) linea([[x0 + 20 + s, cy + h - 34], [x0 + 60 + s, cy - 8]], C.w); tutto(); return; }
     R4(x0, cy - 22, w, h, fl ? C.w : C.g, C.k); R4(x0, cy + h - 22, w, 24, C.k); for (let i = 0; i < 24; i++) R4(x0 + 6 + i * 8, cy + h - 16, 2.7, 13, C.g);
     if (apre) { R4(x0 + 14, cy - 12, w - 28, h - 22, C.w, C.r); for (let i = 0; i < 6; i++) R4(x0 + 26, cy + i * 13, (w - 52) * [1, .8, .95, .6, .9, .4][i], 5, i === 3 ? C.r : C.k); }
-    else { R4(x0 + 14, cy - 10, w - 28, h - 24, fl ? C.i : C.k); for (let i = 0; i < 7; i++) for (let j = 0; j < 2; j++) R4(x0 + 26 + i * 21.5, cy + 42 + j * 18, 14, 11, (i * 3 + j + b.fase) % 5 === 0 ? C.w : C.g); }
-    if (!apre) { cerchio(b.x, cy + 10, 19, C.i, C.k); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + (caldo ? 0 : G.t * 2); R4(b.x + Math.cos(a) * 11 - 1, cy + 10 + Math.sin(a) * 11 - 1, 3, 3, b.fase === 2 ? C.r : C.k); } }
+    else { R4(x0 + 14, cy - 10, w - 28, h - 24, fl ? C.i : C.k); for (let i = 0; i < 7; i++) for (let j = 0; j < 2; j++) R4(x0 + 26 + i * 21.5, cy + 42 + j * 18, 14, 11, (i * 3 + j + b.fase) % 5 === 0 ? b.luce ? C.r : b.luce === false ? C.k : C.w : C.g); }
+    if (!apre) { cerchio(b.x, cy + 10, 19, C.i, C.k); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + (caldo || b.spento ? 0 : G.t * 2); R4(b.x + Math.cos(a) * 11 - 1, cy + 10 + Math.sin(a) * 11 - 1, 3, 3, luce ? C.r : C.k); } }
     // lastra: cornice piena, poi incrinata, poi assente
     if (b.scudo > 0 && !apre) { const f = b.scudo / this.cfg.scudo.max, c = f > .5 ? C.w : tratto(C.w, 6, 4); for (const [x, yy, a, c2] of [[x0 - 8, cy - 30, w + 16, 6], [x0 - 8, cy + h - 2, w + 16, 6], [x0 - 8, cy - 30, 6, h + 30], [x0 + w + 2, cy - 30, 6, h + 30]]) { R4(x - 2, yy - 2, a + 4, c2 + 4, C.k); R4(x, yy, a, c2, c); } }
     if (caldo && !ridotto()) for (let i = 0; i < 7; i++) { const q = (G.t * .9 + i / 7) % 1; cerchio(x0 + 14 + i * (w - 28) / 6, cy - 24 - q * 50, 5 + q * 11, q < .5 ? C.w : null, C.g); }
     if (b.stordito && caldo) for (let i = 0; i < 5; i++) { const a = G.t * 4 + i * 1.26; R4(b.x + Math.cos(a) * 60 - 5, cy - 34 + Math.sin(a) * 10 - 5, 10, 10, C.w, C.k); }
     if (this.aTerra.includes(b.st) && (b.st === 'giu' || b.m === 'fermo') && b.t > .3) { const v = apre ? LOC.t('torchio.moltiplica', { n: String(b.vuln) }) : LOC.t('torchio.tiro'); const yv = b.y + h / 2 + 46 > B.y1 ? cy - 44 : b.y + h / 2 + 30; tw(v, b.x, yv, apre ? C.r : C.k, { bo: C.w, gr: 1 }); if (b.st !== 'giu') { const p = tr([b.x, yv + 4]), n = 40, tot = apre ? this.fase(b).aperta.durata : this.fase(b).raffredda + (b.stordito ? this.cfg.assi.piombo.stordisceRiuscita : 0); box(Math.round(p[0]) - n / 2, Math.round(p[1]), n, 4, C.w, C.k); box(Math.round(p[0]) - n / 2 + 1, Math.round(p[1]) + 1, Math.round((n - 2) * clamp(b.t / tot, 0, 1)), 2, C.k); } } tutto();
   },
+  /* il relitto: lamiera spaccata e nucleo aperto, in coordinate del corpo */
+  crepe(w, h) { for (const P of [[[-88, -80], [-60, -52], [-70, -30], [-40, -6]], [[92, -40], [60, -26], [66, 0], [34, 14]], [[-20, 36], [-6, 14], [12, 24], [30, 2]]]) { linea(P, C.k, 3); linea(P.map(([x, y]) => [x + 3, y - 3]), C.i); } poli([[62, -84], [102, -84], [102, -52], [84, -62], [76, -76]], C.k); poli([[-30, -84], [30, -84], [22, -70], [-24, -72]], C.k); },
+  /* Foglio di Colophon: il premio dell'atto I. x, y = centro, in coordinate logiche */
+  colophon(x, y) { const p = tr([x, y]), X = Math.round(p[0]) - 9, Y = Math.round(p[1]) - 12; box(X + 2, Y + 2, 19, 25, scacchi(C.k)); box(X, Y, 19, 25, C.w, C.k); box(X + 14, Y, 5, 5, C.g, C.k); box(X + 4, Y + 4, 7, 2, C.k); for (const [i, w] of [[0, 12], [1, 11], [2, 12], [3, 7]]) box(X + 4, Y + 9 + i * 2, w, 1, i === 3 ? C.g : C.k); box(X + 7, Y + 18, 5, 4, C.k); box(X + 9, Y + 19, 1, 2, C.w); },
   /* barra: soglie di fase incise a 65% e 30%, lastra sotto */
   barra(b) {
+    const svela = CutscenePlayer.attivo ? CutscenePlayer.v('barra') : 1; if (svela <= 0) return; if (svela < 1) ritaglia(150, 28, Math.round(252 * svela), 18);
     const x0 = 150, w0 = 252, n = BOSS.torchio.n, L = largo(n, 1, 1), x = x0 + 10 + L, w = w0 - 16 - L; box(x0, 28, w0, 18, C.w, C.k); testo(n, x0 + 4, 33, C.k, { gr: 1 }); righelloPx(x, 31, w, 7, b.hp / b.max, 1, C.k); for (const F of this.cfg.fasi) if (F.a > 0) { const q = x + Math.round(w * F.a); box(q - 1, 29, 3, 10, C.w); box(q, 29, 1, 10, C.r); }
-    box(x, 40, w, 4, C.w, C.g); const s = Math.round((w - 2) * b.scudo / this.cfg.scudo.max), lenta = G.room.margini.some(m => m && m.t > 0) && b.scudo < this.cfg.scudo.max; if (s > 0) box(x + 1, 41, s, 2, lenta ? tratto(C.k, 3, 1) : C.g);
+    box(x, 40, w, 4, C.w, C.g); const s = Math.round((w - 2) * b.scudo / this.cfg.scudo.max), lenta = G.room.margini.some(m => m && m.t > 0) && b.scudo < this.cfg.scudo.max; if (s > 0) box(x + 1, 41, s, 2, lenta ? tratto(C.k, 3, 1) : C.g); if (svela < 1) { box(150 + Math.round(252 * svela) - 1, 28, 1, 18, C.k); tutto(); }
   },
   stampaNota(R) { const q = R.nota; if (!q) return; const L = pezzi('torchio.nota.' + q.k, q.azione ? { tasto: glifoFrase(q.azione) } : {}), w = largoPezzi(L) + 12, x = 276 - (w >> 1), y = G.p.y > (AY0 + AY1) / 2 ? 60 : 229; box(x, y, w, 14, C.w, C.k); stampaPezzi(L, x + 6, y + 3); }
 };

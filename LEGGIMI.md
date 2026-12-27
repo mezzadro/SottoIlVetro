@@ -1,4 +1,4 @@
-# Sotto il Vetro, v1.6
+# Sotto il Vetro, v1.7
 
 Apri `gioco/index.html` con un doppio clic. Nessuna installazione, nessuna connessione, nessuna libreria esterna.
 
@@ -37,6 +37,8 @@ Il gioco è una cartella statica: si può incorporare così com'è in Electron o
 | `gioco/js/hud.js` | HUD ai quattro angoli, tooltip, banchi della Bottega, anteprima delle sinergie, barra della Cadenza |
 | `gioco/js/torchio-config.js` | tutti i numeri del Torchio-Autore, in JSON puro |
 | `gioco/js/torchio.js` | `Torchio`: macchina a stati, attacchi, coperture, assi e stampa del boss dell'atto I |
+| `gioco/js/cutscene.js` | `CutscenePlayer`: scene a timeline, bande, salto, timbro a secco |
+| `gioco/js/torchio-scene.js` | `SCENE_TORCHIO.intro` e `.sconfitta`: le due timeline |
 | `gioco/js/mappa.js` | `Mappa`: nebbia, connessioni, celle, riquadro dell'HUD; `ICONE_MAPPA`: atlante 7x7 |
 | `gioco/js/interfaccia.js` | menu, comandi, ciclo principale |
 | `gioco/js/locale.js` | tutti i testi, `LOCALE.it` e `LOCALE.en`, funzione `t(chiave, parametri)` |
@@ -45,6 +47,7 @@ Il gioco è una cartella statica: si può incorporare così com'è in Electron o
 | `gioco/js/audio.js` | `AudioEngine`: tutti i suoni e il battito della Cadenza |
 | `strumenti/bot.js` | bot di prova per il bilanciamento |
 | `strumenti/torchio-prova.js` | 52 prove del Torchio-Autore |
+| `strumenti/cutscene-prova.js` | 32 prove delle due scene |
 | `strumenti/torchio-bot.js` | `DuelloTorchio(60)`: vittorie, durata e danni del solo duello |
 | `strumenti/audio-prova.js` | misura e provino dell'audio |
 | `strumenti/mappa-prova.js` | 26 prove della mappa |
@@ -105,7 +108,7 @@ Ogni suono è una riga di `AudioEngine.SFX`: priorità, intervallo minimo, voci 
 | `asse.<ink, carta, piombo>` | `.n` nome del tag, `.liv` le due Bozze Riuscite |
 | `boss.<id>`, `atto.<0-2>`, `premio.<id>`, `causa.<id>` | macchine, atti, premi delle porte, chi ti ha fermato |
 | `memoria.<0-11>`, `epilogo.<ferma, volta>` | `[titolo, testo]` |
-| `hud`, `mappa`, `torchio`, `cadenza`, `delta`, `raccogli`, `porta`, `bottega`, `tutorial`, `timbro` | testi in partita |
+| `hud`, `mappa`, `torchio`, `cadenza`, `delta`, `raccogli`, `porta`, `bottega`, `tutorial`, `timbro`, `scena` | testi in partita |
 | `pad` | pannello del controller |
 | `titolo`, `ui`, `chiose`, `leggi`, `corte`, `resoconto`, `morte`, `righe`, `pausa`, `finale` | menu e schede |
 | `opz`, `tasti`, `tasto` | Impostazioni, azioni, nomi dei tasti |
@@ -229,7 +232,7 @@ Boss dell'atto I, Linotype Mk.IV, nella Sala delle Matrici. Tre colonne di stamp
 
 ### Ciclo
 ```
-intro > giro 1 > cambio > giro 2 > cambio > giro 3 > vittoria
+scena intro > intro > giro 1 > cambio > giro 2 > cambio > giro 3 > scena sconfitta > bottino
 giro 1  Impaginazione (100-65%)       colonna > giu > rullo > colonna > giu > raffredda
 giro 2  Correzione di Bozza (64-30%)  croce > pesante > colonna > giu > raffredda   + Correttori
 giro 3  Ultima Tiratura (29-0%)       (rapida > giu > vapore) x3 > aperta           + perimetro
@@ -273,7 +276,7 @@ Torchio.configura(testo)   // valida e applica dal prossimo duello
 ### Contratti
 - `ferisci` chiama `Torchio.subisce(b, danni, o)`; `o.terzo` segna il terzo colpo di stecca.
 - `tele({ bozza: true, ... })` stampa un segno di bozza; `dentro(x, y)` ne definisce la forma; `cancellato` lo riduce ai crocini d'angolo.
-- `AudioEngine.fx`: `battuta`, `vapore`, `lastra`, `spazzola`, `fase`, `aperta`, `vittoria`.
+- `AudioEngine.fx`: `battuta`, `vapore`, `lastra`, `spazzola`, `fase`, `aperta`.
 - Suggerimenti: `Torchio.nota(chiave, azione)`, testi in `torchio.nota.*`, tasto da `InputGlyph`. Ognuno compare una volta per risalita.
 
 ### Checklist delle transizioni
@@ -286,3 +289,44 @@ Torchio.configura(testo)   // valida e applica dal prossimo duello
 7. **Pausa e mappa** durante un segno: tutto si ferma e riprende.
 8. **IT/EN e tasti.** Cambia lingua e dispositivo: suggerimenti e icone seguono.
 9. In console, dopo `bot.js` e `torchio-prova.js`: `ProvaTorchio()`. Dopo `torchio-bot.js`: `DuelloTorchio(60)`.
+
+## Le scene del Torchio-Autore v1.7
+
+`CutscenePlayer` ha quattro stati: `IDLE > PLAYING > DONE`, oppure `PLAYING > SKIPPING (0,3 s) > DONE`. Mentre è attivo `passo()` dà il tempo solo alla scena: Cadenza, tempo della risalita, nemici e proiettili sono fermi e il Legatore non prende danni.
+
+**Salto:** una pressione di `pauseMenu` (P, Start) o Esc; oppure `interact` (E, Y) tenuto 0,45 s. Se la finestra perde il fuoco il gioco va in pausa e la scena riprende da dov'era.
+
+| Intro, 4,5 s | | Sconfitta, 5 s | |
+|---|---|---|---|
+| 0.0 | ingresso, la porta si chiude a 0.33 | 0.0 | arresto di 180 ms, lampo |
+| 0.5, 0.7, 0.9 | luci delle colonne 1, 2, 3 | 0.45, 0.80, 1.12 | tre scoppi |
+| 1.0 | il carrello scende a scatti | 1.40 | sgancio dalla rotaia |
+| 2.1 | battuta a vuoto | 1.62 | schianto sulla colonna centrale |
+| 2.6 | guide rosse | 3.0 | i Refusi svaniscono, esce il Colophon |
+| 3.0 | timbro a secco | 3.25 | timbro |
+| 3.6 - 4.5 | camera, bande, barra | 4.2 - 5.0 | sfiato, bande, comandi |
+
+### Agganci
+| Dove | Cosa |
+|---|---|
+| `creaBoss` | `CutscenePlayer.avvia(SCENE_TORCHIO.intro, { R, b, p })`; alla fine lo stato `intro` del boss passa al giro 1 |
+| `uccidi` | `Torchio.sconfitta(b, R)`: stato `sconfitta`, poi la scena |
+| `SCENE_TORCHIO.sconfitta.fine` | `vintoBoss(b)`: grani, frammenti, cura, Colophon. È l'unico punto che dà il bottino |
+| `passo`, `feritoGiocatore`, `esegui` | tempo, danni e comandi durante la scena |
+| `disegna` | `strato('sotto')`, `strato('sopra')`, `cornice(R)` al posto dell'HUD |
+| `creaStanza` | `annulla()`: nessuna scena passa da una stanza all'altra |
+
+### Modificare una scena
+- `tracce`: `nome: [[secondi, valore, curva], ...]`, curve `lin`, `io`, `su`, `giu`.
+- `eventi`: `stato(c)` cambia il gioco e vale anche saltando; `effetto(c)` è solo suono e polvere e saltando si perde. Ciò che deve restare va in `stato` o in `fine`.
+- Riduci flash e scosse: niente lampi, niente scosse, luci fisse, timbro già stampato. I movimenti di camera restano.
+- Suoni: `portone`, `rele`, `carrello`, `battuta`, `stallo`, `lamiera`, `colophon`, `sfiato`, `timbro`.
+
+### Checklist
+1. Arriva al Torchio e guarda l'intro senza toccare nulla: la barra della vita compare solo alla fine.
+2. Riprova e salta con P, con Esc, tenendo E. Un tocco di E non salta.
+3. Cambia finestra a metà scena e torna.
+4. Batti il Torchio vicino al centro della sala: il Legatore arretra e non resta sotto il relitto.
+5. Salta la sconfitta: Colophon, sei grani e uscita sono gli stessi.
+6. Ripeti con "Riduci flash e scosse" e in inglese.
+7. In console, dopo `pad-prova.js` e `cutscene-prova.js`: `ProvaScene()`.

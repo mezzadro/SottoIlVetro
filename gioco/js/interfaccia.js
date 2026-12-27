@@ -44,7 +44,7 @@ const UI = {
     G.stato = 'menu'; G.room = null; G.run = null; AudioEngine.atto = 0; const V = [['via', t('titolo.via'), profilo.record ? t('titolo.record', { n: profilo.record }) : ''], ['giorno', t('titolo.giorno'), t('titolo.oggi')]];
     if (profilo.tiraturaMax) V.push(['tir', t('titolo.tiratura'), t('titolo.di', { a: profilo.tiratura + 1, b: profilo.tiraturaMax + 1 })]); V.push(['righe', t('titolo.righe'), t('titolo.frammenti', { n: profilo.frammenti })], ['mem', t('titolo.madre'), t('titolo.di', { a: profilo.memorie.length, b: MEMORIE.length })], ['opz', t('ui.impostazioni'), LOC.lingua.toUpperCase()]);
     const d = this.mostra('titolo', P => {
-      const k = largo(t('gioco.riga2'), 4, 1) > 190 ? 3 : 4; P.t(t('gioco.riga1'), 14, 20 + (4 - k) * 8, { k, gr: 1 }); P.t(t('gioco.riga2'), 14, 58, { k, gr: 1 }); P.par(t('titolo.intro'), 15, 108, 186); P.d(k => box(15, 152, 186, 2, k)); P.t('v1.6', 201, 256, { al: 'r' });
+      const k = largo(t('gioco.riga2'), 4, 1) > 190 ? 3 : 4; P.t(t('gioco.riga1'), 14, 20 + (4 - k) * 8, { k, gr: 1 }); P.t(t('gioco.riga2'), 14, 58, { k, gr: 1 }); P.par(t('titolo.intro'), 15, 108, 186); P.d(k => box(15, 152, 186, 2, k)); P.t('v1.7', 201, 256, { al: 'r' });
       V.forEach(([a, n, q], i) => { const y = 154 + i * 15; P.b(15, y, 186, 15, { dati: { a }, lab: n, fuoco: !i }, (f, k, c) => { box(15, y + 14, 186, 1, C.k); if (f) P.fuoco(15, y, 186, 15); testo(n, f ? 20 : 15, y + 4, k, { gr: 1 }); testo(q, 197, y + 4, k, { al: 'r' }); }); });
     });
     this.lega(d, 'button', b => ({ via: () => this.parti(), giorno: () => this.parti(true), righe: () => this.righe(), mem: () => this.foglioMadre(), opz: () => this.opzioni(() => this.titolo()), tir: () => { profilo.tiratura = (profilo.tiratura + 1) % (profilo.tiraturaMax + 1); salva(); this.titolo(); $('[data-a=tir]').focus(); } })[b.dataset.a]());
@@ -258,7 +258,8 @@ const FRECCE = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowR
 function esegui(az, codice) {
   const mouse = codice.startsWith('Mouse'), pad = InputManager.diPad(codice);
   if (az === 'muteAudio') { mutoSiNo(); return; } if (az === 'fullscreen') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => { }); return; }
-  if (UI.aperto) return; if (az === 'pauseMenu') { UI.pausa(); return; } if (az === 'floorMap') { UI.mappa(); return; }
+  if (UI.aperto) return; if (CutscenePlayer.attivo) { if (az === 'pauseMenu' && !G.trans) CutscenePlayer.salta(); return; } /* in una scena si può solo saltare */
+  if (az === 'pauseMenu') { UI.pausa(); return; } if (az === 'floorMap') { UI.mappa(); return; }
   if (!pad && (az === 'primaryAttack' || az === 'secondaryAction')) InputManager.usa(mouse ? 'mouse' : 'tasti'); if (az === 'primaryAttack') { if (!pad) In.att = true; In.attB = .16; } if (az === 'secondaryAction') In.agoB = .16; if (az === 'dash') In.scattoB = .16; if (az === 'interact') In.usaB = .16;
   if (az === 'skipTutorial' && G.room && G.room.tut && !G.trans && G.stato === 'gioco') entraPorta({ ...G.run.grafo.col[0][0], i: 0 });
 }
@@ -278,7 +279,7 @@ addEventListener('keydown', e => {
     if (/^(Digit|Numpad)[1-4]$/.test(k)) { const b = ui.querySelectorAll('.scheda')[+k.slice(-1) - 1]; if (b) { b.click(); return; } }
     if (k === 'Escape' || az === 'pauseMenu') { UI.torna(); return; } esegui(az, k); return;
   }
-  if (k === 'Enter') e.preventDefault(); const az = InputManager.premi(k); if (e.repeat) return; if (k === 'Escape') { UI.pausa(); return; } if (az) esegui(az, k);
+  if (k === 'Enter') e.preventDefault(); const az = InputManager.premi(k); if (e.repeat) return; if (k === 'Escape') { esegui('pauseMenu', k); return; } if (az) esegui(az, k);
 });
 addEventListener('keyup', e => { lascia(e.code); if (e.code === 'Space' && UI.aperto) e.preventDefault(); });
 function cambiaLingua(l) { LOC.imposta(l); profilo.opz.lingua = LOC.lingua; timbri = []; if (G.room) G.room.num = []; salva(); }

@@ -189,6 +189,7 @@ const LOCALE = {
       saliD: 'attraversa la porta in alto',
       salta: '{tasto} salta'
     },
+    scena: { salta: 'Salta: tieni {tasto} o premi {pausa}', saltaP: 'Salta: premi {pausa}' },
     torchio: {
       fase: {
         impaginazione: { n: 'IMPAGINAZIONE', d: 'fuori dalle colonne segnate' },
@@ -196,6 +197,7 @@ const LOCALE = {
         tiratura: { n: 'ULTIMA TIRATURA', d: 'tre giri, poi si apre' }
       },
       sala: 'Sala delle Matrici',
+      scena: { intro: 'MACCHINA-AUTORE // TORCHIO MK.IV', sconfitta: 'TIRATURA INTERROTTA' },
       tiro: 'A TIRO',
       moltiplica: 'DANNI ×{n}',
       aperta: 'BOZZA APERTA',
@@ -654,6 +656,7 @@ const LOCALE = {
       saliD: 'go through the door at the top',
       salta: '{tasto} skip'
     },
+    scena: { salta: 'Skip: hold {tasto} or press {pausa}', saltaP: 'Skip: press {pausa}' },
     torchio: {
       fase: {
         impaginazione: { n: 'PAGE LAYOUT', d: 'keep off the marked columns' },
@@ -661,6 +664,7 @@ const LOCALE = {
         tiratura: { n: 'FINAL PRINT RUN', d: 'three rounds, then it opens' }
       },
       sala: 'Hall of Matrices',
+      scena: { intro: 'AUTHOR-MACHINE // PRESS MK.IV', sconfitta: 'PRINT RUN HALTED' },
       tiro: 'IN REACH',
       moltiplica: 'DAMAGE ×{n}',
       aperta: 'OPEN PROOF',

@@ -116,6 +116,7 @@ function disegnaFx(R, sotto) {
       case 'scatto': for (let i = 0; i < 4; i++) { const l = 130 * q, o = (i - 1.5) * 10, c = Math.cos(f.a), s = Math.sin(f.a); linea([[f.x - s * o + c * 130 * u, f.y - 16 + c * o + s * 130 * u], [f.x - s * o + c * (130 * u + l), f.y - 16 + c * o + s * (130 * u + l)]], i % 2 ? C.w : C.k); } break;
       case 'cenere': { const p = tr([f.x, f.y]), s = Math.max(1, Math.round(f.s * .42 * q)); box(Math.round(p[0]), Math.round(p[1]), s, s, C[f.col]); break; }
       case 'goccia': { const p = tr([f.x, f.y]), s = Math.max(1, Math.round(f.s * .4 * Math.min(1, q * 1.6))); box(Math.round(p[0]), Math.round(p[1]), s, s, C.k); break; }
+      case 'sbuffo': cerchio(f.x, f.y, f.r * (.6 + u * 1.3), q > .5 ? C.i : retino(C.i, q * 1.8), q > .35 ? C.g : null); break;
       case 'anello': cerchio(f.x, f.y, f.r * (.4 + .6 * u), null, C.k, q > .5 ? 2 : 1); break;
       case 'onda': ritaglia(...AR); cerchio(f.x, f.y, f.r * u, null, q > .4 ? C.k : scacchi(C.k), 1 + Math.round(5 * q)); cerchio(f.x, f.y, f.r * u * .94, null, C.w, 1 + Math.round(2 * q)); tutto(); break;
       case 'schianto': { const n = 7 + f.n * 2; for (let i = 0; i < n; i++) { const a = i / n * TAU + f.n, r0 = f.r * (.3 + u * .8), r1 = r0 + f.r * q * .9; linea([[f.x + Math.cos(a) * r0, f.y - 14 + Math.sin(a) * r0], [f.x + Math.cos(a) * r1, f.y - 14 + Math.sin(a) * r1]], i % 2 ? C.w : C.k, q > .5 ? 2 : 1); } if (q > .6 && !ridotto()) R4(f.x - f.r * .5, f.y - 14 - f.r * .5, f.r, f.r, C.w, C.k); break; }
@@ -173,16 +174,16 @@ function pannelloTut(R) {
 }
 function disegna() {
   const R = G.room; tutto(); identita(); if (!R || !G.run) { box(0, 0, PW, PH, C.w); return; }
-  const p = G.p, sc = ridotto() ? 0 : G.shake * .4; camX = Math.round((Math.random() - .5) * sc); camY = Math.round((Math.random() - .5) * sc); preparaFondo(R);
+  const p = G.p, sc = ridotto() ? 0 : G.shake * .4; camX = Math.round((Math.random() - .5) * sc); camY = Math.round((Math.random() - .5) * sc); AR[0] = 81; AR[1] = 49; preparaFondo(R); const scena = CutscenePlayer.attivo; if (scena) { const [x, y] = CutscenePlayer.cam(); camX += x; camY += y; AR[0] += x; AR[1] += y; }
   if (!camX && !camY) foglio.set(fondoBuf); else { foglio.fill(C.k); for (let y = 0; y < PH; y++) { const v = y - camY; if (v < 0 || v >= PH) continue; const a = Math.max(0, -camX), b = Math.min(PW, PW - camX); foglio.set(fondoBuf.subarray(v * PW + a, v * PW + b), y * PW + a + camX); } }
   mondo();
   if (R.nastro) { ritaglia(...AR); const s = Math.sign(R.nastro), o = (G.t * R.nastro) % 80; for (let y = AY0 + 60; y < AY1; y += 90) for (let x = -80; x < 1160; x += 80) linea([[AX0 + x + o, y - 8], [AX0 + x + o + 8 * s, y], [AX0 + x + o, y + 8]], C.g); tutto(); }
   for (const o of R.ost) if (o.tipo === 'vuoto') vuoto(o);
   if (R.mB && R.boss) for (const [x0, y0, x1, y1] of [[AX0, AY0, B.x0, AY1], [B.x1, AY0, AX1, AY1], [B.x0, AY0, B.x1, B.y0], [B.x0, B.y1, B.x1, AY1]]) if (x1 - x0 > 1 && y1 - y0 > 1) R4(x0, y0, x1 - x0, y1 - y0, tratto(C.g, 4, 1), C.k), R4(x0, y0, x1 - x0, y1 - y0, (x, y) => foglio[y * PW + x] === C.g ? 0 : C.k, C.w);
-  if (Torchio.qui(R)) Torchio.sotto(R);
+  if (Torchio.qui(R) || R.relitto) Torchio.sotto(R); CutscenePlayer.strato('sotto');
   disegnaZone(R); for (const o of R.ost) if (o.tipo === 'blocco' || o.tipo === 'barriera') ombraBlocco(o);
   for (const e of R.nem) if (e.tipo === 'correttore' && e.st !== 'nasce') cerchio(e.x, e.y, 105, null, (x, y) => (x + y >> 1) % 3 ? C.w : 0, 2);
-  if (R.boss && R.boss.tipo === 'torchio' && R.boss.z > 1) { const b = R.boss; R4(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, scacchi(C.g), C.k); }
+  if (R.boss && R.boss.tipo === 'torchio' && R.boss.z > 1 && R.boss.z < 400) { const b = R.boss; R4(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, scacchi(C.g), C.k); }
   if (R.porte.length) disegnaPorte(R); disegnaTele(R); disegnaFx(R, true);
   if (art('lucida')) {
     if (R.prossima && !R.vinta) for (const s of R.prossima) { const q = tr([s.x, s.y]); disco(q[0], q[1] - 4, 9, 9, null, (x, y) => x + y & 1 ? C.k : 0); const S1 = { sgualcito: 'sgua', punzone: 'punz', correttore: 'corr', timbro: 'timb', compositore: 'comp' }[s.tipo]; if (S1) stampaSprite(SPR[S1], q[0], q[1] + 2, { t: TINTE.ombra, d: .52 }); else testo(s.tipo === 'rullo' ? 'O' : 'X', q[0], q[1] - 8, C.k, { al: 'c', gr: 1 }); }
@@ -191,9 +192,9 @@ function disegna() {
   for (const s of R.spawn) { const f = s.t / s.d, r = 14 + f * 22; for (const [c, l] of [[C.k, 3], [C.r, 1]]) { cerchio(s.x, s.y, r + l, null, c, l); linea([[s.x - r - 8, s.y], [s.x + r + 8, s.y]], c, l); linea([[s.x, s.y - r - 8], [s.x, s.y + r + 8]], c, l); } }
   for (const e of R.nem) if (e.tipo === 'correttore' && e.cura && e.st !== 'nasce') { const c = e.cura, o = Math.floor(G.t * 24); linea([[e.x, e.y - 16], [c.x, c.y - 16]], C.k, 3); linea([[e.x, e.y - 16], [c.x, c.y - 16]], (x, y) => (x + y + o) % 5 < 3 ? C.w : 0); }
   for (const q of R.grani) { ellisse(q.x, q.y + 3, 7, 4, scacchi(C.g)); sprW(Math.floor(G.t * 6 + q.x) % 4 ? SPR.grano : SPR.grano2, q.x, q.y - Math.abs(Math.sin(q.t * 5)) * 8 / (1 + q.t * 2)); }
-  if (R.premio) { const q = R.premio, z = pulsa(3) * 3, c = tr([q.x, q.y - 34 - z]); ombra(q.x, q.y, 20); box(Math.round(c[0]) - 11, Math.round(c[1]) - 11, 22, 22, C.w, C.k); icona(q.k, Math.round(c[0]) - 7, Math.round(c[1]) - 7, { k: 2 }); if (q.n > 1) tw(LOC.t('hud.doppio'), q.x, q.y + 28, C.k, { bo: C.w }); }
+  if (R.premio) { const q = R.premio, z = pulsa(3) * 3, c = tr([q.x, q.y - 34 - z]); ombra(q.x, q.y, 20); if (R.relitto) Torchio.colophon(q.x, q.y - 34 - z); else { box(Math.round(c[0]) - 11, Math.round(c[1]) - 11, 22, 22, C.w, C.k); icona(q.k, Math.round(c[0]) - 7, Math.round(c[1]) - 7, { k: 2 }); } if (q.n > 1) tw(LOC.t('hud.doppio'), q.x, q.y + 28, C.k, { bo: C.w }); }
   for (const z of R.zone) if (z.k === 'bordo') cornicePiombo(z, true);
-  const vivo = G.stato !== 'morte', L = [...R.ost.filter(o => o.tipo === 'blocco' || o.tipo === 'barriera').map(o => [o.y + o.h, () => blocco(o, R)]), ...R.nem.map(e => [e.boss ? e.y + e.h / 2 : e.y, () => disegnaNemico(e, R)]), ...R.zone.filter(z => z.k === 'bordo').map(z => [z.y + z.r, () => cornicePiombo(z)])]; if (vivo) L.push([p.y, () => legatore(p)]);
+  const vivo = G.stato !== 'morte', L = [...R.ost.filter(o => o.tipo === 'blocco' || o.tipo === 'barriera').map(o => [o.y + o.h, () => blocco(o, R)]), ...R.nem.map(e => [e.boss ? e.y + e.h / 2 : e.y, () => disegnaNemico(e, R)]), ...R.zone.filter(z => z.k === 'bordo').map(z => [z.y + z.r, () => cornicePiombo(z)])]; if (vivo) L.push([p.y, () => legatore(p)]); if (R.relitto) L.push([R.relitto.y + 60, () => Torchio.corpo(R.relitto, R)]);
   if (R.npc) L.push([R.npc.y, () => { const n = R.npc; ombra(n.x, n.y, 26); if (n.bottega) { const q = tr([n.x, n.y]); box(Math.round(q[0]) - 24, Math.round(q[1]) - 6, 48, 9, C.g, C.k); box(Math.round(q[0]) - 24, Math.round(q[1]) - 1, 48, 4, C.k); sprW(SPR.comp, n.x, n.y - 14, { t: TINTE.spento }); sprW(SPR.asta, n.x + 34, n.y - 14, {}); } else { sprW(SPR.mercante, n.x, n.y); } }]);
   for (const z of R.zone) if (z.k === 'foglio') L.push([z.y + 12, () => { const c = Math.cos(z.a) * z.r, s = Math.sin(z.a) * z.r, h = 30 * Math.min(1, z.t * 4); poli([[z.x - c, z.y - s + 12], [z.x + c, z.y + s + 12], [z.x + c, z.y + s + 12 - h], [z.x - c, z.y - s + 12 - h]], C.w, C.k); linea([[z.x - c, z.y - s + 12 - h / 2], [z.x + c, z.y + s + 12 - h / 2]], scacchi(C.g)); }]);
   if (R.slot) for (const q of R.slot) L.push([q.y + 10, () => banco(q, R)]);
@@ -203,9 +204,10 @@ function disegna() {
   if (R.fili) { const l = R.fili.p.map(q => [q.x, q.y]); linea(l, C.k, 4); linea(l, C.w, R.fili.t > .09 ? 2 : 1); }
   if (vivo) disegnaFilo(p); disegnaProj(R); disegnaFx(R, false);
   for (const n of R.num) { const u = 1 - n.t / n.d, y = n.y - 26 * (1 - (1 - u) ** 3), crit = n.col === 'crit'; tw(n.s, n.x, y, crit ? C.r : C[n.col], { k: n.big && /^[-+×\d]+$/.test(n.s) ? 2 : 1, gr: 1, bo: !crit && n.col !== 'k' ? C.k : C.w }); }
-  if (vivo && In.modo === 'mouse' && G.stato === 'gioco') { const q = tr([In.ax, In.ay]), x = Math.round(q[0]) - camX, y = Math.round(q[1]) - camY; for (const [a, b, w, h] of [[-5, 0, 3, 1], [3, 0, 3, 1], [0, -5, 1, 3], [0, 3, 1, 3]]) { box(x + a - 1, y + b - 1, w + 2, h + 2, C.w); } for (const [a, b, w, h] of [[-5, 0, 3, 1], [3, 0, 3, 1], [0, -5, 1, 3], [0, 3, 1, 3]]) box(x + a, y + b, w, h, C.k); }
+  CutscenePlayer.strato('sopra'); if (vivo && !scena && In.modo === 'mouse' && G.stato === 'gioco') { const q = tr([In.ax, In.ay]), x = Math.round(q[0]) - camX, y = Math.round(q[1]) - camY; for (const [a, b, w, h] of [[-5, 0, 3, 1], [3, 0, 3, 1], [0, -5, 1, 3], [0, 3, 1, 3]]) { box(x + a - 1, y + b - 1, w + 2, h + 2, C.w); } for (const [a, b, w, h] of [[-5, 0, 3, 1], [3, 0, 3, 1], [0, -5, 1, 3], [0, 3, 1, 3]]) box(x + a, y + b, w, h, C.k); }
+  if (scena) { CutscenePlayer.cornice(R); camX = camY = 0; AR[0] = 81; AR[1] = 49; identita(); return; }
   tooltipStanza(R); identita(); if (Torchio.qui(R)) Torchio.stampaNota(R); if (R.tut) pannelloTut(R); identita(); avvisoDelta(); pagina(R); identita();
-  if (R.boss && R.boss.st === 'intro') { const b = BOSS[R.boss.tipo]; box(141, 158, 270, 44, C.k, C.w); testo(b.n, 150, 165, C.w, { k: 2, gr: 1 }); testo(b.q, 150, 187, C.w); }
+  if (R.boss && R.boss.st === 'intro' && R.boss.tipo !== 'torchio') { const b = BOSS[R.boss.tipo]; box(141, 158, 270, 44, C.k, C.w); testo(b.n, 150, 165, C.w, { k: 2, gr: 1 }); testo(b.q, 150, 187, C.w); }
   for (const t of timbri) if (t.t > 0 && !(t.rit > 0)) { const u = t.d - t.t, col = C[t.col], k = u < .05 ? 3 : 2, w = Math.max(largo(t.a, k, 1), largo(t.b || '', 1)) + 20, h = (t.b ? 32 : 22) + (k - 2) * 7, cx = 276, cy = t.col === 'r' ? 40 : 108; if (t.t < .25) { const q = t.t / .25; ritaglia(0, cy - 18, PW, Math.round(36 * q)); } const x = cx - (w >> 1), y = cy - (h >> 1); box(x, y, w, h, C.w, col); box(x + 2, y + 2, w - 4, h - 4, null, col); testo(t.a, cx, y + 5, col, { k, al: 'c', gr: 1 }); if (t.b) testo(t.b, cx, y + h - 12, col, { al: 'c' }); tutto(); }
 }
 /* voltata di pagina: lastra inclinata con bordo tratteggiato */

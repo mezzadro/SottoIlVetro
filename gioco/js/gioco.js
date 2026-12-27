@@ -75,7 +75,7 @@ const mul = () => { const a = ATTI[G.run.atto], t = G.run.tir; return { hp: a.hp
 function pianoDi(atto, passo) { const [a, b] = ATTI[atto].piani; return passo >= PASSI ? b : Math.round(a + (b - a) * (passo + 0.12) / (PASSI + 0.4)); }
 
 function creaStanza(def) {
-  const run = G.run, k = run.atto * 10 + run.passo + (def.premioDi === 'bottega' ? 100 : 0), r = rngPer(run.seed, 'stanza', k, def.tut ? 1 : 0);
+  CutscenePlayer.annulla(); const run = G.run, k = run.atto * 10 + run.passo + (def.premioDi === 'bottega' ? 100 : 0), r = rngPer(run.seed, 'stanza', k, def.tut ? 1 : 0);
   const R = { ...def, t: 0, ost: [], nem: [], proj: [], aghi: [], tele: [], zone: [], fx: [], num: [], gru: [], spawn: [], onde: [], porte: [], sat: 0, refT: 0, vinta: false, premio: null, vapT: 4, rng: rngPer(run.seed, 'lotta', k), tipo: r.pick(['archivio', 'serra', 'macchine']), k, flow: null, flowT: 0, boss: null, npc: null, rumX: 0, rumY: 0 };
   if (r() < 0.6) R.tipo = ['archivio', 'serra', 'macchine'][run.atto];
   B = { x0: AX0, y0: AY0, x1: AX1, y1: AY1 };
@@ -246,7 +246,7 @@ function uccidi(e) {
   const R = G.room, run = G.run;
   if (e.tipo === 'manichino') { e.hp = e.max; return; }
   R.tele = R.tele.filter(t => t.di !== e); G.p.punti = G.p.punti.filter(q => q.e !== e);
-  if (e.boss) { vintoBoss(e); return; }
+  if (e.boss) { if (e.tipo === 'torchio') Torchio.sconfitta(e, R); else vintoBoss(e); return; }
   R.nem = R.nem.filter(x => x !== e); run.uccisi++; FX({ k: 'dissolvi', e: { tipo: e.tipo, x: e.x, y: e.y, id: e.id, ang: e.ang || 0, pa: e.pa || 0 }, x: e.x, y: e.y, t: 0.5 });
   if (e.bottino) { const n = e.elite ? 3 : Math.random() < BOZZE[R.bozza].gr ? 1 : 0; for (let i = 0; i < n; i++) lasciaGrano(e.x, e.y); }
   cenere(e.x, e.y, e.elite ? 26 : 13, e.tipo === 'refuso' ? 'r' : undefined); AudioEngine.fx('morte', e.elite ? 1.3 : 1, e.x);
@@ -260,7 +260,7 @@ function uccidi(e) {
 }
 function lasciaGrano(x, y) { const a = Math.random() * TAU; G.room.grani.push({ x, y, r: 6, vx: Math.cos(a) * 90, vy: Math.sin(a) * 90, t: 0 }); AudioEngine.fx('granocade', 1, x); }
 function feritoGiocatore(dmg, causa) {
-  const p = G.p, R = G.room; if (p.inv > 0 || p.dash > 0 || p.hp <= 0 || G.trans || R.tut || G.godi) return false;
+  const p = G.p, R = G.room; if (p.inv > 0 || p.dash > 0 || p.hp <= 0 || G.trans || R.tut || G.godi || CutscenePlayer.attivo) return false;
   if (p.scudo) { p.scudo = false; p.scudoT = 12 / ha('risguardo'); p.inv = 0.6; FX({ k: 'strappo', x: p.x, y: p.y - 20, t: 0.4 }); AudioEngine.fx('carta'); return true; }
   dmg = Math.round(dmg); p.hp -= dmg; p.inv = 0.75; p.flash = 0.18; G.stop = 0.07; scuoti(9); numero(p.x, p.y - 56, '-' + dmg, 'r', true); AudioEngine.fx('ferita');
   FX({ k: 'ferita', x: p.x, y: p.y, t: 0.25 }); G.run.causa = causa;
@@ -547,7 +547,7 @@ function creaBoss(R) {
   if (id === 'torchio') Torchio.crea(b, R);
   if (id === 'linotype') { Object.assign(b, { w: 260, h: 80, y: AY0 + 46 }); }
   if (id === 'rotativa') { Object.assign(b, { w: 300, h: 74, y: AY0 + 60 }); }
-  R.boss = b; R.nem.push(b); if (id !== 'torchio') R.tipo = ['archivio', 'serra', 'macchine'][G.run.atto];
+  R.boss = b; R.nem.push(b); if (id !== 'torchio') R.tipo = ['archivio', 'serra', 'macchine'][G.run.atto]; else CutscenePlayer.avvia(SCENE_TORCHIO.intro, { R, b, p: G.p });
 }
 const f2 = b => b.hp < b.max * 0.5;
 function spingiFuori(p, b) { const hw = b.w / 2 + p.r, hh = b.h / 2 + p.r, dx = p.x - b.x, dy = p.y - b.y; if (Math.abs(dx) < hw && Math.abs(dy) < hh) { if (hw - Math.abs(dx) < hh - Math.abs(dy)) p.x = b.x + Math.sign(dx || 1) * hw; else p.y = b.y + Math.sign(dy || 1) * hh; } p.x = clamp(p.x, B.x0 + p.r, B.x1 - p.r); p.y = clamp(p.y, B.y0 + p.r, B.y1 - p.r); }
@@ -587,8 +587,9 @@ IA.rotativa = (b, dt, p, R) => {
 };
 function vintoBoss(b) {
   const R = G.room, run = G.run; R.nem = []; R.proj = []; R.tele = []; R.spawn = []; R.ost = R.ost.filter(o => o.tipo === 'blocco'); R.nastro = 0; R.boss = null; G.p.punti = []; run.framm += 15; for (let i = 0; i < 6; i++) lasciaGrano(b.x + (Math.random() - .5) * 120, b.y + 90); run.storia.push(b.tipo);
+  R.mB = { x0: AX0, x1: AX1 }; if (b.tipo === 'torchio') Torchio.vinto(R); else { // il Torchio-Autore ha già avuto la sua scena
   for (let i = 0; i < 5; i++) cenere(b.x + (Math.random() - .5) * 200, b.y + (Math.random() - .5) * 80, 16); FX({ k: 'onda', x: b.x, y: b.y, t: 0.8, r: 800 }); scuoti(20); G.stop = 0.25; AudioEngine.fx('crollo'); G.lento = 0.8;
-  timbra(LOC.t('timbro.ferma'), BOSS[b.tipo].n); R.mB = { x0: AX0, x1: AX1 }; if (b.tipo === 'torchio') Torchio.vinto(R);
+  timbra(LOC.t('timbro.ferma'), BOSS[b.tipo].n); }
   if (run.atto >= 2) { R.finale = 2.4; return; }
   cura(Math.round(G.p.max * 0.4)); vinciStanza();
 }
@@ -611,16 +612,18 @@ function offriChiose(asse, giro) {
 }
 
 /* ---------- un passo ---------- */
+function muoviMargini(R, dt) { if (R.mB) for (const k of ['x0', 'x1', 'y0', 'y1']) if (R.mB[k] !== undefined) { const v = (R.mB.v || 260) * dt; B[k] += clamp(R.mB[k] - B[k], -v, v); } }
 function passo(dt) {
   G.t += dt; const run = G.run, R = G.room; timbri.forEach(t => { if (t.rit > 0) t.rit -= dt; else t.t -= dt; }); if (run && run.lampoSin) { run.lampoSin.t -= dt; if (run.lampoSin.t <= 0) run.lampoSin = null; } G.shake = Math.max(0, G.shake - dt * 38); if (run && run.avviso && G.stato === 'gioco' && (run.avviso.t -= dt) <= 0) run.avviso = null;
-  const sat = R ? R.sat : 0, lotta = R && G.stato === 'gioco' && (!R.vinta) && !R.tut, bpm = 62 + 36 * Math.min(1.2, sat) + (R && R.boss ? 26 + 8 * (R.boss.fase || 0) : 0) + (run ? run.atto * 5 : 0), pr = G.beat; G.beat += dt * bpm / 60;
+  const sat = R ? R.sat : 0, lotta = R && G.stato === 'gioco' && (!R.vinta) && !R.tut && !CutscenePlayer.attivo, bpm = 62 + 36 * Math.min(1.2, sat) + (R && R.boss ? 26 + 8 * (R.boss.fase || 0) : 0) + (run ? run.atto * 5 : 0), pr = G.beat; G.beat += dt * bpm / 60;
   if (Math.floor(pr * 4) !== Math.floor(G.beat * 4)) AudioEngine.cadenza(Math.floor(G.beat * 4), Math.min(1, sat), !!lotta);
   if (G.trans) { const t = G.trans; t.t += dt; if (!t.ok && t.t > t.d * 0.5) { t.ok = true; t.fatto(); G.stato = 'gioco'; } if (t.t >= t.d) { G.trans = null; } if (!t.ok || t.t < t.d * 0.72) return; }
   if (G.stato === 'morte') { G.morteT += dt; fxPasso(dt); if (G.morteT > 1.7 && !G.morteUI) { G.morteUI = true; UI.morte(); } return; }
   if (G.stato !== 'gioco' || !R) return;
+  if (CutscenePlayer.attivo) { if (!G.trans) CutscenePlayer.passo(dt); return; }
   if (G.stop > 0) { G.stop -= dt; return; } if (G.lento > 0) { G.lento -= dt; dt *= 0.35; }
   R.t += dt; run.tempo += dt; const p = G.p;
-  if (R.mB) for (const k of ['x0', 'x1', 'y0', 'y1']) if (R.mB[k] !== undefined) { const v = (R.mB.v || 260) * dt; B[k] += clamp(R.mB[k] - B[k], -v, v); }
+  muoviMargini(R, dt);
   muoviGiocatore(dt); aggiornaNemici(dt); if (G.stato !== 'gioco') return; aggiornaTele(dt); aggiornaProj(dt); if (G.stato !== 'gioco') return;
   for (const s of R.spawn.slice()) { s.t -= dt; if (s.t <= 0) { R.spawn.splice(R.spawn.indexOf(s), 1); const e = nemico(s.tipo, s.x, s.y); e.bottino = s.bottino; R.nem.push(e); risolvi(e, R); FX({ k: 'anello', x: s.x, y: s.y, t: 0.2, r: 26 }); if (s.tipo === 'refuso') AudioEngine.fx('refuso', 1, s.x); } }
   // zone

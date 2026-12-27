@@ -5,8 +5,8 @@ window.DuelloTorchio = (n = 60, o = {}) => {
   try {
     for (let i = 0; i < n; i++) {
       const r = makeRng(900 + i * 31), ch = o.chiose || Array.from({ length: 5 }, () => r.pick(o.asse ? CHIOSE.filter(c => c.a === o.asse) : CHIOSE).id);
-      Bot.gioca(5000 + i, { chiose: ch, passo: PASSI, stanza: { premioDi: 'boss', bozza: 'pulita' }, max: 1, reaz: o.reaz || .3 }); const R = G.room; let k = 0, danno = 0; const fasi = {}, cause = {};
-      while (R.boss && G.stato !== 'morte' && k++ < 60 * 240) { Bot.pensa({ reaz: o.reaz || .3, aghi: true, fermo: o.fermo }); if (o.fermo) { In.x = In.y = 0; In.scattoB = 0; } if (o.dio) G.p.hp = G.p.max; const h = G.p.hp; passo(1 / 60); if (o.disegna && k % 15 === 0) disegna(); if (R.boss) fasi[R.boss.fase] = (fasi[R.boss.fase] || 0) + 1 / 60; if (G.p.hp < h) { danno += h - G.p.hp; cause[G.run.causa] = (cause[G.run.causa] || 0) + h - G.p.hp; } }
+      Bot.gioca(5000 + i, { chiose: ch, passo: PASSI, stanza: { premioDi: 'boss', bozza: 'pulita' }, max: 1, reaz: o.reaz || .3 }); CutscenePlayer.concludi(); const R = G.room; let k = 0, danno = 0; const fasi = {}, cause = {};
+      while (R.boss && G.stato !== 'morte' && k++ < 60 * 240) { Bot.pensa({ reaz: o.reaz || .3, aghi: true, fermo: o.fermo }); if (o.fermo) { In.x = In.y = 0; In.scattoB = 0; } if (o.dio) G.p.hp = G.p.max; const h = G.p.hp; passo(1 / 60); if (CutscenePlayer.attivo) CutscenePlayer.concludi(); if (o.disegna && k % 15 === 0) disegna(); if (R.boss) fasi[R.boss.fase] = (fasi[R.boss.fase] || 0) + 1 / 60; if (G.p.hp < h) { danno += h - G.p.hp; cause[G.run.causa] = (cause[G.run.causa] || 0) + h - G.p.hp; } }
       E.push({ v: !R.boss, t: k / 60, danno, fasi, cause });
     }
   } finally { profilo = JSON.parse(p0); window.salva = s0; G.room = null; G.run = null; G.stato = 'menu'; UI.titolo(); }
