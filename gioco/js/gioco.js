@@ -3,7 +3,7 @@
 
 /* ---------- profilo (resta) ---------- */
 const CHIAVE = 'sotto-il-vetro:profilo';
-const PROFILO0 = { v: 1, frammenti: 0, righe: {}, memorie: [], vinte: 0, risalite: 0, record: 0, tiratura: 0, tiraturaMax: 0, tutorial: false, finali: [], opz: { musica: 0.6, effetti: 0.8, scosse: true } };
+const PROFILO0 = { v: 1, frammenti: 0, righe: {}, memorie: [], vinte: 0, risalite: 0, grani: 0, record: 0, tiratura: 0, tiraturaMax: 0, tutorial: false, finali: [], opz: { musica: 0.6, effetti: 0.8, scosse: true } };
 let profilo = JSON.parse(JSON.stringify(PROFILO0));
 try { const s = JSON.parse(localStorage.getItem(CHIAVE)); if (s && s.v === 1) profilo = Object.assign(profilo, s, { opz: Object.assign({}, PROFILO0.opz, s.opz) }); } catch (e) { /* archivio non disponibile: si gioca lo stesso */ }
 function salva() { try { localStorage.setItem(CHIAVE, JSON.stringify(profilo)); } catch (e) { } }
@@ -18,20 +18,26 @@ let B = { x0: AX0, y0: AY0, x1: AX1, y1: AY1 };
 function nuovaRun(seed, giornaliera = false) {
   const p = { x: 0, y: 0, vx: 0, vy: 0, r: 13, hp: 100, max: 100, ang: -Math.PI / 2, aghi: 3, agoT: 0, scatti: 1, scattoT: 0, dash: 0, dvx: 0, dvy: 0, inv: 0, combo: 0, comboT: 0, sw: null, cd: 0, scudo: false, scudoT: 0, punti: [], filoT: 0, passo: 0, flash: 0, fendenti: 0, sx: 0, sy: 0 };
   G.p = p;
-  G.run = { seed, giornaliera, atto: 0, passo: 0, chiose: {}, reliquie: [], framm: 0, uccisi: 0, serrate: 0, maxSerrata: 0, tempo: 0, ristampe: riga('ristampa'), punto: riga('punto') > 0, livelli: { ink: 0, carta: 0, piombo: 0 }, causa: '', tir: profilo.tiratura, piano: 0, storia: [], offerta: 0 };
+  G.run = { grani: Math.min(profilo.grani || 0, 99), articoli: {}, sin: {}, ultimo: { crit: false, blo: 0, stun: 0 }, grafo: grafoAtto(seed, 0), via: [], seed, giornaliera, atto: 0, passo: 0, chiose: {}, reliquie: [], framm: 0, uccisi: 0, serrate: 0, maxSerrata: 0, tempo: 0, ristampe: riga('ristampa'), punto: riga('punto') > 0, livelli: { ink: 0, carta: 0, piombo: 0 }, causa: '', tir: profilo.tiratura, piano: 0, storia: [], offerta: 0 };
   calcola(); p.hp = p.max;
   if (riga('dedica')) { const r = rngPer(seed, 'dedica'); prendiChiosa(r.pick(CHIOSE).id, true); }
   p.aghi = S.aghi; p.scatti = S.scatti;
-  profilo.risalite++; salva();
+  profilo.grani = 0; profilo.risalite++; salva();
 }
 const ha = id => (G.run ? G.run.chiose[id] || 0 : 0);
 const rel = id => G.run && G.run.reliquie.includes(id);
 const S = {};
-function conta(a) { let n = rel('nome') ? 2 : 0; for (const id in G.run.chiose) if (chiosa(id).a === a) n += G.run.chiose[id]; return n; }
+const art = id => !!(G.run && G.run.articoli[id]);
+const sin = id => !!(G.run && G.run.sin[id]);
+/* contatore di tag: principale e secondario valgono uno ciascuno. extra = chiosa ipotetica, per l'anteprima nelle schede */
+function conta(a, extra) { let n = rel('nome') ? 1 : 0; for (const id in G.run.chiose) { const c = chiosa(id); if (c.a === a || c.b === a) n += G.run.chiose[id]; } if (extra && (extra.a === a || extra.b === a)) n++; return n; }
+const sinergiaOk = (s, extra) => Object.keys(s.c).every(a => conta(a, extra) >= s.c[a]);
 function calcola() {
-  const p = G.p, L = G.run.livelli; let nuovo = null;
-  for (const a in L) { const n = conta(a), lv = n >= SOGLIE[1] ? 2 : n >= SOGLIE[0] ? 1 : 0; if (lv > L[a]) nuovo = [a, lv]; L[a] = lv; }
-  S.vel = 232 * (1 + 0.12 * ha('penna')) * (1 - 0.04 * ha('pesomorto')) * (L.ink > 1 ? 1.15 : 1);
+  const p = G.p, L = G.run.livelli, nuovo = [];
+  for (const s of SINERGIE) { const ok = sinergiaOk(s); if (ok && !G.run.sin[s.id]) nuovo.push({ a: 'COMPOSIZIONE', b: s.n, sin: s.id }); G.run.sin[s.id] = ok; }
+  for (const a in L) { const n = conta(a), lv = n >= SOGLIE[1] ? 2 : n >= SOGLIE[0] ? 1 : 0; if (lv > L[a]) nuovo.push({ a: 'BOZZA RIUSCITA', b: ASSI[a].liv[lv - 1][0] }); L[a] = lv; }
+  S.vel = 232 * (1 + 0.12 * ha('penna')) * (1 - 0.04 * ha('pesomorto')) * (L.ink > 1 ? 1.15 : 1) * (art('lucida') ? 1.1 : 1);
+  S.impatto = art('fredda') ? 0.8 : 1;
   S.scatti = 1 + ha('doppio'); S.scattoRic = 0.85 * Math.pow(0.85, ha('penna'));
   S.aghi = 3 + riga('agoinciso') + ha('segnalibro');
   S.stecca = (rel('rovente') ? 1.6 : 1); S.portata = 78 * (1 + 0.25 * ha('margine'));
@@ -45,7 +51,20 @@ function calcola() {
 function prendiChiosa(id, zitto) {
   G.run.chiose[id] = (G.run.chiose[id] || 0) + 1;
   const n = calcola(); if (id === 'pesomorto') cura(25); if (id === 'risguardo') G.p.scudo = true;
-  if (n && !zitto) { const l = ASSI[n[0]].liv[n[1] - 1]; timbra('BOZZA RIUSCITA', l[0], 'k'); Suono.fx('riuscita'); G.shake = 8; }
+  if (!zitto) annuncia(n);
+}
+/* flash nell'HUD e timbro per ogni soglia o composizione appena raggiunta */
+function annuncia(L) { if (!L.length) return; L.forEach((n, i) => { timbra(n.a, n.b, 'k', i * 1.5); if (n.sin) G.run.lampoSin = { id: n.sin, t: 2.4 }; }); Suono.fx('riuscita'); G.shake = 8; }
+/* ---------- grafo dell'atto: colonne di stanze più un ramo laterale, la Bottega ---------- */
+function grafoAtto(seed, atto) {
+  const r = rngPer(seed, 'grafo', atto), corte = r.int(2, 3), bottega = atto === 0 ? r.int(1, 2) : r.int(0, 1), col = [];
+  for (let k = 0; k < PASSI; k++) {
+    if (atto === 0 && k === 0) { col.push([{ premioDi: r.pick(['ink', 'carta', 'piombo']), bozza: 'pulita' }]); continue; }
+    const assi = r.shuffle(['ink', 'carta', 'piombo']), mods = r.shuffle(['cromatico', 'pressione', 'fresco', 'vapore', 'oscura']), alt = [];
+    if (k === corte) alt.push('corte'); if (k === PASSI - 1 || r() < 0.3) alt.push('colla'); if (r() < 0.5) alt.push('memoria');
+    col.push(r.shuffle([assi[0], assi[1], alt.length ? alt[0] : assi[2]].map((pr, i) => ({ premioDi: pr, bozza: pr === 'corte' ? 'pulita' : i === 0 && k < 4 ? 'pulita' : r() < 0.72 ? mods[i] : 'pulita' }))));
+  }
+  return { col, bottega };
 }
 function cura(n) { if (rel('rovente')) return; const p = G.p, v = Math.min(n, p.max - p.hp); if (v > 0) { p.hp += v; numero(p.x, p.y - 50, '+' + Math.round(v), 'w'); Suono.fx('cura'); } }
 
@@ -55,15 +74,21 @@ const mul = () => { const a = ATTI[G.run.atto], t = G.run.tir; return { hp: a.hp
 function pianoDi(atto, passo) { const [a, b] = ATTI[atto].piani; return passo >= PASSI ? b : Math.round(a + (b - a) * (passo + 0.12) / (PASSI + 0.4)); }
 
 function creaStanza(def) {
-  const run = G.run, k = run.atto * 10 + run.passo, r = rngPer(run.seed, 'stanza', k, def.tut ? 1 : 0);
+  const run = G.run, k = run.atto * 10 + run.passo + (def.premioDi === 'bottega' ? 100 : 0), r = rngPer(run.seed, 'stanza', k, def.tut ? 1 : 0);
   const R = { ...def, t: 0, ost: [], nem: [], proj: [], aghi: [], tele: [], zone: [], fx: [], num: [], gru: [], spawn: [], onde: [], porte: [], sat: 0, refT: 0, vinta: false, premio: null, vapT: 4, rng: rngPer(run.seed, 'lotta', k), tipo: r.pick(['archivio', 'serra', 'macchine']), k, flow: null, flowT: 0, boss: null, npc: null, rumX: 0, rumY: 0 };
   if (r() < 0.6) R.tipo = ['archivio', 'serra', 'macchine'][run.atto];
   B = { x0: AX0, y0: AY0, x1: AX1, y1: AY1 };
-  G.room = R; run.piano = pianoDi(run.atto, run.passo); profilo.record = Math.max(profilo.record, run.piano);
+  G.room = R; run.piano = pianoDi(run.atto, run.passo) + (def.premioDi === 'bottega' ? 3 : 0); profilo.record = Math.max(profilo.record, run.piano);
   const p = G.p; Object.assign(p, { x: (AX0 + AX1) / 2, y: AY1 - 34, vx: 0, vy: 0, dash: 0, sw: null, punti: [], inv: 1, ang: -Math.PI / 2, aghi: S.aghi, scatti: S.scatti });
   p.sx = p.x; p.sy = p.y;
+  R.grani = []; R.vetro = art('antiriflesso');
   if (def.tut) { p.y = AY1 - 150; R.passoTut = 0; [[-150, 0], [0, -60], [150, 0]].forEach(([x, y]) => { const e = nemico('manichino', p.x + x, AY0 + 230 + y); R.nem.push(e); }); return R; }
-  if (def.premioDi === 'corte') { run.corte = run.atto; R.vinta = true; R.npc = { x: (AX0 + AX1) / 2, y: AY0 + 270, fatto: false }; pianta(R, r, PIANTE[2]); apriPorte(); return R; }
+  if (def.premioDi === 'corte') { R.vinta = true; R.npc = { x: (AX0 + AX1) / 2, y: AY0 + 270, fatto: false }; pianta(R, r, PIANTE[2]); apriPorte(); return R; }
+  if (def.premioDi === 'bottega') {
+    R.vinta = true; run.bottegaVista = run.atto; R.tipo = 'macchine'; R.npc = { x: (AX0 + AX1) / 2, y: AY0 + 246, bottega: true };
+    r.shuffle(ARTICOLI).slice(0, 3).forEach((a, i) => (R.slot = R.slot || []).push({ ...a, p: Math.round(a.p * RINCARO[run.atto]), x: R.npc.x + (i - 1) * 270, y: AY0 + 350 })); apriPorte(); return R;
+  }
+  if (sin('corretta')) gru(p.x, p.y - 20);
   if (def.premioDi === 'boss') { creaBoss(R); return R; }
   for (let i = 0; i < 12; i++) { R.ost = []; pianta(R, r, r.pick(PIANTE)); if (connessa(R)) break; R.ost = []; }
   // ondate a budget
@@ -81,10 +106,13 @@ function creaStanza(def) {
     }
     R.onde.push(on);
   }
-  R.primaOnda = 0.7; R.nOnde = nOnde;
+  R.primaOnda = 0.7; R.nOnde = nOnde; preparaOnda(R);
   if (run.livelli.carta > 1) { gru(p.x - 30, p.y); gru(p.x + 30, p.y); }
   return R;
 }
+/* le posizioni si decidono in anticipo: la Carta lucida le mostra */
+function preparaOnda(R) { R.prossima = R.onde.length ? R.onde[0].map(tipo => { const [x, y] = puntoLibero(R); return { tipo, x, y }; }) : null; }
+function lanciaOnda(R) { R.onde.shift(); for (const s of R.prossima) { if (dist(s, G.p) < 150) [s.x, s.y] = puntoLibero(R); chiama(s.tipo, s.x, s.y); R.spawn[R.spawn.length - 1].bottino = true; } preparaOnda(R); }
 function pianta(R, r, P) {
   const mx = r() < 0.5, my = r() < 0.4;
   for (const [c, q, w, h, t] of P) {
@@ -103,21 +131,30 @@ function flusso(R, tx, ty) {
 function connessa(R) { const D = flusso(R, (AX0 + AX1) / 2, AY1 - 34); for (let i = 0; i < D.length; i++) if (D[i] < 0 && !bloccata(R, i % COLS, (i / COLS) | 0)) return false; return true; }
 
 function opzioniPorte() {
-  const run = G.run, dopoBoss = G.room.premioDi === 'boss', r = rngPer(run.seed, 'porte', run.atto, run.passo), next = dopoBoss ? 0 : run.passo + 1;
-  if (next >= PASSI) return [{ premioDi: 'boss', bozza: 'pulita' }];
-  const assi = r.shuffle(['ink', 'carta', 'piombo']), mods = r.shuffle(['cromatico', 'pressione', 'fresco', 'vapore', 'oscura']);
-  const alt = []; if ((next === 2 || next === 3) && run.corte !== run.atto) alt.push('corte'); if (next === PASSI - 1) alt.push('colla'); else if (r() < 0.3) alt.push('colla'); if (r() < 0.5) alt.push('memoria');
-  const premi = [assi[0], assi[1], alt.length ? alt[0] : assi[2]];
-  return r.shuffle(premi.map((pr, i) => ({ premioDi: pr, bozza: pr === 'corte' ? 'pulita' : i === 0 && next < 4 ? 'pulita' : r() < 0.72 ? mods[i] : 'pulita' })));
+  const run = G.run; if (G.room.premioDi === 'boss') return grafoAtto(run.seed, run.atto + 1).col[0];
+  return run.passo + 1 >= PASSI ? [{ premioDi: 'boss', bozza: 'pulita' }] : run.grafo.col[run.passo + 1];
 }
 function apriPorte() {
-  const op = opzioniPorte(), n = op.length; G.room.porte = op.map((o, i) => ({ ...o, x: (AX0 + AX1) / 2 + (i - (n - 1) / 2) * 310, y: AY0 }));
+  const run = G.run, op = opzioniPorte().slice(), R = G.room; if (R.premioDi !== 'boss' && R.premioDi !== 'bottega' && run.passo === run.grafo.bottega && run.bottegaVista !== run.atto) op.push({ premioDi: 'bottega', bozza: 'pulita' });
+  const n = op.length; R.porte = op.map((o, i) => ({ ...o, i, x: (AX0 + AX1) / 2 + (i - (n - 1) / 2) * (n > 3 ? 252 : 310), y: AY0 }));
   Suono.fx('porta');
 }
 function entraPorta(d) {
   const run = G.run; if (G.trans) return;
-  if (G.room.tut) { profilo.tutorial = true; salva(); } else if (G.room.premioDi === 'boss') { run.atto++; run.passo = 0; } else run.passo++;
-  voltaPagina(() => creaStanza(d));
+  let avviso = null;
+  if (art('fresco') && !G.room.tut && G.room.premioDi !== 'boss') { if (run.grani >= COSTO_PORTA) run.grani -= COSTO_PORTA; else { delete run.articoli.fresco; avviso = ['INCHIOSTRO SECCO', 'mancavano i grani per la porta']; } }
+  if (G.room.tut) { profilo.tutorial = true; salva(); }
+  else if (G.room.premioDi === 'boss') { cambiaAtto(); avviso = null; }
+  else if (d.premioDi !== 'bottega') { run.passo++; }
+  if (d.premioDi !== 'bottega') run.via[run.passo] = d.i;
+  voltaPagina(() => { creaStanza(d); if (avviso) timbra(...avviso); });
+}
+/* fine del piano-atto: gli articoli di Bottega si dissolvono, i grani restano */
+function cambiaAtto() { const run = G.run; run.atto++; run.passo = 0; run.via = []; run.grafo = grafoAtto(run.seed, run.atto); run.articoli = {}; calcola(); }
+function compra(s) {
+  const run = G.run; if (s.venduto || art(s.id)) return false;
+  if (run.grani < s.p) { Suono.fx('vuotoago'); numero(s.x, s.y - 70, 'mancano ' + (s.p - run.grani), 'w'); return false; }
+  run.grani -= s.p; s.venduto = true; run.articoli[s.id] = true; calcola(); Suono.fx('acquisto'); timbra('VENDUTO', s.n + ', fino a fine atto'); return true;
 }
 function voltaPagina(fatto, veloce) { G.trans = { t: 0, d: veloce ? 0.8 : 1.25, fatto, ok: false }; Suono.fx('carta'); }
 
@@ -170,21 +207,37 @@ function cenere(x, y, n = 12, col) { for (let i = 0; i < n; i++) FX({ k: 'cenere
 function schizzo(x, y, a, n = 5) { for (let i = 0; i < n; i++) { const b = a + (Math.random() - .5) * 1.1, v = 60 + Math.random() * 190; FX({ k: 'goccia', x, y, vx: Math.cos(b) * v, vy: Math.sin(b) * v, s: 2 + Math.random() * 5, t: 0.25 + Math.random() * 0.25 }); } }
 function scuoti(n) { G.shake = Math.max(G.shake, n); }
 let timbri = [];
-function timbra(a, b, col = 'k') { timbri = timbri.filter(t => t.t > 0).slice(-1); timbri.push({ a, b, col, t: 2.1, d: 2.1 }); Suono.fx('timbro'); }
+function timbra(a, b, col = 'k', rit = 0) { timbri = timbri.filter(t => t.t > 0 && (rit || t.col !== col || t.rit > 0)).slice(-4); timbri.push({ a, b, col, t: 2.1, d: 2.1, rit }); if (!rit) Suono.fx('timbro'); }
 
 /* ---------- danni ---------- */
 function ferisci(e, dmg, o = {}) {
   if (e.hp <= 0 || e.st === 'nasce' && e.tipo !== 'manichino' || e.inv) return 0;
   const R = G.room; let crit = false;
+  if (o.dir) dmg *= S.impatto; if (sin('errata') && inRefuso(e)) dmg *= 1.35;
   if (e.stun > 0 && ha('lega')) dmg *= 1 + 0.3 * ha('lega');
   if (o.crit || (!o.dot && Math.random() < S.crit)) { dmg *= 2; crit = true; }
+  if (o.dir) { G.run.ultimo = { crit, blo: o.blo || 0, stun: o.stun || 0 }; if (art('fresco')) { e.morso = 5; e.morsoT = 0.22; } }
   e.hp -= dmg; e.flash = 0.09;
   if (o.kb && !e.boss) { const k = o.kb * S.spinta * (e.elite ? 0.35 : 1) * (R.bozza === 'fresco' ? 2 : 1); e.kx += Math.cos(o.ang) * k; e.ky += Math.sin(o.ang) * k; e.spinto = 0.3; }
-  if (o.stun && !e.boss) { e.stun = Math.max(e.stun, o.stun * (e.elite ? 0.5 : 1)); if (!e.elite || o.stun >= .7) annulla(e); }
+  if (o.stun && !e.boss) { if (sin('pesante') && !o.evo) cornice(e.x, e.y); e.stun = Math.max(e.stun, o.stun * (e.elite ? 0.5 : 1)); if (!e.elite || o.stun >= .7) annulla(e); }
   if (crit) { FX({ k: 'sbavatura', x: e.x, y: e.y - 18, t: 0.3, ang: o.ang || 0, seme: Math.random() * 99 }); Suono.fx('critico'); }
   if (!o.dot || dmg >= 4) numero(e.x, e.y - 40, Math.max(1, Math.round(dmg)), crit ? 'crit' : 'k', crit || dmg >= 30);
   if (e.hp <= 0) uccidi(e);
   return dmg;
+}
+/* in Refuso: i Refusi sempre, tutti gli altri quando la Cadenza ha superato la metà */
+const inRefuso = e => e.tipo === 'refuso' || !!G.room && G.room.sat >= 0.5 && !G.room.npc && !G.room.tut;
+/* danno di evocazioni e trappole: con Bozza Corretta eredita l'ultimo colpo del Legatore */
+function evoca(e, dmg, o = {}) {
+  o.evo = true; if (sin('corretta')) { const u = G.run.ultimo; if (u.crit) o.crit = true; if (u.blo) macchia(e, u.blo); if (u.stun && (e.evoT || 0) < G.t) { e.evoT = G.t + 1.5; o.stun = Math.max(0.35, u.stun * 0.5); } }
+  return ferisci(e, dmg, o);
+}
+function cornice(x, y) { const R = G.room, v = R.zone.filter(z => z.k === 'bordo'), z = v.find(z => Math.hypot(z.x - x, z.y - y) < 48); if (z) { z.t = z.d; return; } if (v.length >= 4) v[0].t = 0; R.zone.push({ k: 'bordo', x, y, r: 46, t: 2.8, d: 2.8 }); }
+function traccia(x, y) { const R = G.room, v = R.zone.filter(z => z.k === 'autore'); if (v.length >= 16) v[0].t = 0; R.zone.push({ k: 'autore', x, y, r: 20, t: 6, d: 6, seme: Math.random() * 99 }); }
+function scoppia(z) {
+  const R = G.room; z.t = 0; FX({ k: 'scoppio', x: z.x, y: z.y, t: 0.28, r: 78 }); schizzo(z.x, z.y, Math.random() * 6, 7); scuoti(4); Suono.fx('scoppio');
+  for (const e of R.nem.slice()) if (e.st !== 'nasce' && !e.inv && dentroNemico(e, z.x, z.y, 74)) { macchia(e, 2); evoca(e, 15, { ang: Math.atan2(e.y - z.y, e.x - z.x), kb: 160 }); }
+  for (const v of R.zone) if (v.k === 'autore' && v !== z && v.t > 0 && v.miccia === undefined && Math.hypot(v.x - z.x, v.y - z.y) < 95) v.miccia = 0.07;
 }
 function annulla(e) { G.room.tele = G.room.tele.filter(t => t.di !== e || t.fisso); if (e.st !== 'nasce') { e.st = 'cammina'; e.cd = Math.max(e.cd, 0.5); e.z = 0; } }
 function macchia(e, n) { if (e.boss && e.inv) return; const cap = G.run.livelli.ink > 0 ? 12 : 5; e.blo = Math.min(cap, e.blo + n); e.bloD = 1.4; }
@@ -193,7 +246,8 @@ function uccidi(e) {
   if (e.tipo === 'manichino') { e.hp = e.max; return; }
   R.tele = R.tele.filter(t => t.di !== e); G.p.punti = G.p.punti.filter(q => q.e !== e);
   if (e.boss) { vintoBoss(e); return; }
-  R.nem = R.nem.filter(x => x !== e); run.uccisi++;
+  R.nem = R.nem.filter(x => x !== e); run.uccisi++; FX({ k: 'dissolvi', e: { tipo: e.tipo, x: e.x, y: e.y, id: e.id, ang: e.ang || 0, pa: e.pa || 0 }, x: e.x, y: e.y, t: 0.5 });
+  if (e.bottino) { const n = e.elite ? 3 : Math.random() < BOZZE[R.bozza].gr ? 1 : 0; for (let i = 0; i < n; i++) lasciaGrano(e.x, e.y); }
   cenere(e.x, e.y, e.elite ? 26 : 13, e.tipo === 'refuso' ? 'r' : undefined); Suono.fx('morte');
   if (e.blo > 0) {
     if (ha('capillare')) { schizzo(e.x, e.y - 10, Math.random() * 6, 12); for (const n of R.nem) if (dist(n, e) < 130) macchia(n, Math.ceil(e.blo * (0.5 + 0.5 * ha('capillare')))); }
@@ -203,6 +257,7 @@ function uccidi(e) {
   if (rel('cuore')) R.sat = Math.max(0, R.sat - 0.025);
   if (e.elite) { run.framm += 3; numero(e.x, e.y - 60, '+3 frammenti', 'w'); }
 }
+function lasciaGrano(x, y) { const a = Math.random() * TAU; G.room.grani.push({ x, y, r: 6, vx: Math.cos(a) * 90, vy: Math.sin(a) * 90, t: 0 }); }
 function feritoGiocatore(dmg, causa) {
   const p = G.p, R = G.room; if (p.inv > 0 || p.dash > 0 || p.hp <= 0 || G.trans || R.tut || G.godi) return false;
   if (p.scudo) { p.scudo = false; p.scudoT = 12 / ha('risguardo'); p.inv = 0.6; FX({ k: 'strappo', x: p.x, y: p.y - 20, t: 0.4 }); Suono.fx('carta'); return true; }
@@ -215,6 +270,8 @@ function feritoGiocatore(dmg, causa) {
   return true;
 }
 function muori() { G.stato = 'morte'; G.morteT = 0; cenere(G.p.x, G.p.y, 40, 'k'); Suono.fx('fine'); scuoti(14); G.p.punti = []; }
+/* grani: persi alla rilegatura, salvo la Riga incisa */
+function chiudiConti() { profilo.frammenti += G.run.framm; profilo.grani = Math.floor(G.run.grani * 0.4 * riga('tasca')); salva(); }
 
 /* ---------- il filo ---------- */
 function lanciaAgo() {
@@ -224,7 +281,7 @@ function lanciaAgo() {
 }
 const rumore = () => { G.room.rumX = G.p.x; G.room.rumY = G.p.y; };
 function cuci(e) {
-  const p = G.p; ferisci(e, 6, { ang: 0 }); if (ha('intinto')) { macchia(e, 3 * ha('intinto')); schizzo(e.x, e.y - 14, 0, 4); }
+  const p = G.p; ferisci(e, 6, { ang: 0, dir: true, blo: 3 * ha('intinto') }); if (sin('autore')) traccia(e.x, e.y); if (ha('intinto')) { macchia(e, 3 * ha('intinto')); schizzo(e.x, e.y - 14, 0, 4); }
   if (e.hp <= 0) return; if (e.boss || !p.punti.some(q => q.e === e)) p.punti.push({ e });
   p.filoT = 5; Suono.fx('punto', p.punti.length);
 }
@@ -241,7 +298,7 @@ function serra() {
   R.fili = { p: pt.map(q => ({ x: px(q), y: py(q) })), t: 0.18 };
   const gruppo = { tx, ty, n: en.length, resto: en.length, dmg, boss };
   en.forEach((e, i) => { const a = i / en.length * TAU, s = en.length > 1 ? 13 : 0, w = e.elite && !anc ? 0.45 : 1; annulla(e); e.yank = { x0: e.x, y0: e.y, tx: lerp(e.x, tx + Math.cos(a) * s, w), ty: lerp(e.y, ty + Math.sin(a) * s, w), t: 0, g: gruppo }; e.stun = 0.5; });
-  if (boss) { ferisci(boss, (10 * bq.length + 14 * en.length) * S.serra, { ang: 0 }); scuoti(5 + en.length * 2); FX({ k: 'anello', x: boss.x, y: boss.y, t: 0.3, r: 70 }); }
+  if (boss) { ferisci(boss, (10 * bq.length + 14 * en.length) * S.serra, { ang: 0, dir: true }); scuoti(5 + en.length * 2); FX({ k: 'anello', x: boss.x, y: boss.y, t: 0.3, r: 70 }); }
   Suono.fx('serra'); G.stop = 0.03;
 }
 function schianto(g, x, y) {
@@ -251,7 +308,7 @@ function schianto(g, x, y) {
   if (n >= 2 && G.run.livelli.carta > 0) R.zone.push({ k: 'griglia', x, y, r: 140, t: 3, d: 3 });
   if (n >= 2) for (let i = 0; i < ha('origami'); i++) gru(x, y);
   if (ha('caduta')) { FX({ k: 'forma', x, y, t: 0.45 }); for (const e of R.nem.slice()) if (Math.hypot(e.x - x, e.y - y) < 95) ferisci(e, 14 * ha('caduta'), { ang: Math.atan2(e.y - y, e.x - x), kb: 260 }); }
-  if (n >= 3 && G.run.livelli.piombo > 0) { FX({ k: 'onda', x, y, t: 0.5, r: 700 }); for (const e of R.nem) if (!e.boss) { e.stun = Math.max(e.stun, 1); annulla(e); } }
+  if (n >= 3 && G.run.livelli.piombo > 0) { FX({ k: 'onda', x, y, t: 0.5, r: 700 }); for (const e of R.nem) if (!e.boss) { e.stun = Math.max(e.stun, 1); annulla(e); if (sin('pesante')) cornice(e.x, e.y); } }
 }
 function gru(x, y) { const R = G.room, max = G.run.livelli.carta > 1 ? 6 : 3; if (R.gru.length >= max) R.gru.shift(); R.gru.push({ x, y, vx: 0, vy: 0, t: 14, cd: 0.3, a: Math.random() * 6 }); }
 
@@ -279,6 +336,7 @@ function muoviGiocatore(dt) {
   }
   if (p.dash > 0) {
     p.dash -= dt; const passi = 2; for (let i = 0; i < passi; i++) { p.x += p.dvx * dt / passi; p.y += p.dvy * dt / passi; risolvi(p, R, false); }
+    for (const z of R.zone) if (z.k === 'autore' && z.t > 0 && z.miccia === undefined && Math.hypot(z.x - p.x, z.y - p.y) < z.r + 18) z.miccia = 0.02;
     if (ha('scia')) { p.scie -= dt; if (p.scie <= 0) { p.scie = 0.03; R.zone.push({ k: 'scia', x: p.x, y: p.y, r: 24 + 6 * ha('scia'), t: 2.6, d: 2.6, seme: Math.random() * 99 }); } }
     if (p.dash <= 0 && p.ext > 0 && nelVuoto(R, p.x, p.y)) { p.dash = dt; p.ext -= dt; }
     if (p.dash <= 0) { if (nelVuoto(R, p.x, p.y)) { p.dash = 0; p.x = p.sx; p.y = p.sy; cenere(p.x, p.y, 14, 'i'); p.inv = 0; feritoGiocatore(10, 'vuoto'); } p.vx = p.dvx * 0.22; p.vy = p.dvy * 0.22; }
@@ -306,7 +364,8 @@ function muoviGiocatore(dt) {
         if (!vicino || !e.boss && !vede(R, p, e)) continue; s.hit.add(e);
         const dm = (s.c === 2 ? 20 : 12) * S.stecca * (0.93 + Math.random() * 0.14);
         if (ha('macchia')) { macchia(e, ha('macchia')); schizzo(e.x, e.y - 14, a, 5); }
-        ferisci(e, dm, { ang: a, kb: s.c === 2 ? 430 : 170, stun: s.c === 2 && ha('interlinea') ? 0.8 * ha('interlinea') : 0 });
+        if (sin('autore') && s.c < 2) { traccia(e.x, e.y); traccia((e.x + p.x) / 2, (e.y + p.y) / 2); }
+        ferisci(e, dm, { dir: true, blo: ha('macchia'), ang: a, kb: s.c === 2 ? 430 : 170, stun: s.c === 2 && ha('interlinea') ? 0.8 * ha('interlinea') : 0 });
         G.stop = Math.max(G.stop, s.c === 2 ? 0.06 : 0.032); scuoti(s.c === 2 ? 4 : 1.6); Suono.fx('colpo');
         FX({ k: 'taglio', x: e.x, y: e.y - 14, a: a + (s.c % 2 ? 0.7 : -0.7), t: 0.13 }); p.agoT += 0.3;
       }
@@ -319,7 +378,7 @@ function muoviGiocatore(dt) {
   if (ha('quaderno')) for (let i = 0; i < 2 * ha('quaderno'); i++) {
     const a = G.t * 2.6 + i / (2 * ha('quaderno')) * TAU, x = p.x + Math.cos(a) * 62, y = p.y - 8 + Math.sin(a) * 62;
     for (const b of R.proj) if (!b.am && !b.blocco && Math.hypot(b.x - x, b.y - y) < 20) { b.t = 0; FX({ k: 'strappo', x, y, t: 0.2 }); }
-    for (const e of R.nem) if ((e.orb || 0) < G.t && Math.hypot(e.x - x, e.y - y - 6) < e.r + 14) { e.orb = G.t + 0.55; ferisci(e, 7, { ang: angTo(p, e), kb: 120 }); }
+    for (const e of R.nem) if ((e.orb || 0) < G.t && Math.hypot(e.x - x, e.y - y - 6) < e.r + 14) { e.orb = G.t + 0.55; evoca(e, 7, { ang: angTo(p, e), kb: 120 }); }
   }
 }
 function colpisceBoss(e, p, s) { if (e.inv) return false; if (e.w) { const q = { x: clamp(p.x, e.x - e.w / 2, e.x + e.w / 2), y: clamp(p.y, e.y - e.h / 2, e.y + e.h / 2) }; return dist(q, p) < s.r && (dist(q, p) < 18 || Math.abs(angDiff(angTo(p, q), s.a)) < s.arco / 2 + 0.25); } return dist(e, p) < s.r + e.r; }
@@ -349,13 +408,13 @@ function aggiornaProj(dt) {
   const R = G.room, p = G.p, on = pieno();
   for (const b of R.proj) {
     b.t -= dt; b.x += b.vx * dt; b.y += b.vy * dt;
-    if (b.blocco) { if (b.x < AX0 - 60 || b.x > AX1 + 60 || b.y > AY1 + 50 || b.y < AY0 - 60) b.t = 0; if (Math.abs(b.x - p.x) < b.w / 2 + p.r * .7 && Math.abs(b.y - p.y) < b.h / 2 + p.r * .7) feritoGiocatore(b.dmg, b.causa); continue; }
+    if (b.blocco) { for (const z of R.zone) if (z.k === 'bordo' && Math.abs(b.x - z.x) < z.r + b.w / 2 && Math.abs(b.y - z.y) < z.r + b.h / 2) { b.t = 0; cenere(b.x, b.y, 5); } if (b.x < AX0 - 60 || b.x > AX1 + 60 || b.y > AY1 + 50 || b.y < AY0 - 60) b.t = 0; if (Math.abs(b.x - p.x) < b.w / 2 + p.r * .7 && Math.abs(b.y - p.y) < b.h / 2 + p.r * .7) feritoGiocatore(b.dmg, b.causa); continue; }
     if (b.x < B.x0 || b.x > B.x1 || b.y < B.y0 - 10 || b.y > B.y1) { b.t = 0; continue; }
     for (const o of R.ost) if (solido(o) && o.tipo !== 'piatto' && b.x > o.x && b.x < o.x + o.w && b.y > o.y - 6 && b.y < o.y + o.h) { b.t = 0; if (b.am && o.tipo === 'barriera') o.ttl = 0; }
     if (b.t <= 0) continue;
     if (b.am) { for (const e of R.nem) if (e.st !== 'nasce' && dentroNemico(e, b.x, b.y, 8)) { ferisci(e, b.dmg, { ang: Math.atan2(b.vy, b.vx), kb: 120 }); b.t = 0; break; } continue; }
-    if (Math.hypot(b.x - p.x, b.y - (p.y - 10)) < b.r + 11 && on) { if (feritoGiocatore(b.dmg, b.causa)) b.t = 0; continue; }
-    for (const z of R.zone) if (z.k === 'griglia' && Math.hypot(b.x - z.x, b.y - z.y) < z.r) b.t = 0; else if (z.k === 'foglio' && distSeg(b.x, b.y, z.x - Math.cos(z.a) * z.r, z.y - Math.sin(z.a) * z.r, z.x + Math.cos(z.a) * z.r, z.y + Math.sin(z.a) * z.r) < 12) { b.t = 0; FX({ k: 'strappo', x: b.x, y: b.y, t: 0.2 }); }
+    if (Math.hypot(b.x - p.x, b.y - (p.y - 10)) < b.r + 11 && on) { if (R.vetro && p.inv <= 0 && p.dash <= 0) { R.vetro = false; b.t = 0; p.inv = 0.35; FX({ k: 'strappo', x: p.x, y: p.y - 14, t: 0.35 }); numero(p.x, p.y - 56, 'ANNULLATO', 'w'); Suono.fx('taglio'); continue; } if (feritoGiocatore(b.dmg, b.causa)) b.t = 0; continue; }
+    for (const z of R.zone) if (z.k === 'bordo' && Math.abs(b.x - z.x) < z.r && Math.abs(b.y - z.y) < z.r) { b.t = 0; FX({ k: 'strappo', x: b.x, y: b.y, t: 0.2 }); } else if (z.k === 'griglia' && Math.hypot(b.x - z.x, b.y - z.y) < z.r) b.t = 0; else if (z.k === 'foglio' && distSeg(b.x, b.y, z.x - Math.cos(z.a) * z.r, z.y - Math.sin(z.a) * z.r, z.x + Math.cos(z.a) * z.r, z.y + Math.sin(z.a) * z.r) < 12) { b.t = 0; FX({ k: 'strappo', x: b.x, y: b.y, t: 0.2 }); }
     if (ha('filigrana') && p.punti.length) { const L = lineaFilo(); for (let i = 1; i < L.length; i++) if (distSeg(b.x, b.y, L[i - 1].x, L[i - 1].y, L[i].x, L[i].y) < 11) { b.t = 0; FX({ k: 'strappo', x: b.x, y: b.y, t: 0.2 }); break; } }
   }
   R.proj = R.proj.filter(b => b.t > 0);
@@ -386,11 +445,12 @@ function aggiornaNemici(dt) {
     if (e.hp <= 0) continue; e.flash -= dt; e.spinto -= dt; e.slow -= dt;
     // inchiostro
     if (e.blo > 0) { e.bloT -= dt; e.bloD -= dt; if (e.bloT <= 0) { e.bloT = G.run.livelli.ink ? 0.25 : 0.5; ferisci(e, 0.9 * e.blo * (e.boss ? 0.8 : 1), { dot: true }); if (Math.random() < .5) FX({ k: 'goccia', x: e.x + (Math.random() - .5) * 20, y: e.y - 10, vx: 0, vy: 40, s: 3 + Math.random() * 3, t: 0.4 }); if (e.hp <= 0) continue; } if (e.bloD <= 0) { e.bloD = 0.8; e.blo--; } }
+    if (e.morso) { e.morsoT -= dt; if (e.morsoT <= 0) { const m = e.morso; e.morso = 0; FX({ k: 'goccia', x: e.x, y: e.y - 16, vx: 0, vy: 50, s: 5, t: 0.3 }); ferisci(e, m, { dot: true }); if (e.hp <= 0) continue; } }
     // strappo
     if (e.yank) {
       const y = e.yank; y.t += dt / 0.2; const f = Math.min(1, y.t) ** 2.2, ox = e.x, oy = e.y; e.x = lerp(y.x0, y.tx, f); e.y = lerp(y.y0, y.ty, f); const mx = e.x, my = e.y; risolvi(e, R, false); const urto = Math.hypot(e.x - mx, e.y - my) > 3;
       if (nelVuoto(R, e.x, e.y) && y.t > .3) { cadeVuoto(e, y.g); continue; }
-      if (y.t >= 1 || urto && y.t > 0.25) { e.yank = null; const g = y.g; g.resto--; if (!g.fatto) { g.fatto = true; schianto(g, e.x, e.y); } ferisci(e, g.dmg + (urto ? 8 : 0), { ang: Math.atan2(e.y - oy, e.x - ox), stun: 0.75 }); }
+      if (y.t >= 1 || urto && y.t > 0.25) { e.yank = null; const g = y.g; g.resto--; if (!g.fatto) { g.fatto = true; schianto(g, e.x, e.y); } ferisci(e, g.dmg + (urto ? 8 : 0), { dir: true, ang: Math.atan2(e.y - oy, e.x - ox), stun: 0.75 }); }
       continue;
     }
     if (e.kx || e.ky) { e.x += e.kx * dt; e.y += e.ky * dt; const f = Math.exp(-(R.bozza === 'fresco' ? 3 : 8) * dt), v = Math.hypot(e.kx, e.ky); e.kx *= f; e.ky *= f; if (v < 8) e.kx = e.ky = 0; if (v > 120 && nelVuoto(R, e.x, e.y) && e.spinto > 0) { cadeVuoto(e); continue; } const u = risolvi(e, R, !(v > 120)); if (u && v > 190 && ha('contraccolpo') && e.spinto > 0) { e.spinto = 0; e.kx = e.ky = 0; ferisci(e, 12 * ha('contraccolpo'), { ang: 0 }); Suono.fx('timbro'); FX({ k: 'blocchi', x: e.x, y: e.y, r: 34, t: 0.2 }); if (e.hp <= 0) continue; } }
@@ -403,7 +463,7 @@ function aggiornaNemici(dt) {
   // nessuno sta dentro al Legatore: la sua sagoma resta sempre leggibile
   if (p.dash <= 0) for (const e of R.nem) { if (e.boss || e.yank || e.z > 0 || e.st === 'corsa' || e.st === 'balzo') continue; const d = dist(e, p), m = e.r + p.r + 9; if (d < m && d > 0.01) { const f = (m - d) * 0.3; e.x += (e.x - p.x) / d * f; e.y += (e.y - p.y) / d * f; risolvi(e, R); } }
   const N = R.nem; for (let i = 0; i < N.length; i++) for (let j = i + 1; j < N.length; j++) { const a = N[i], b = N[j]; if (a.yank || b.yank || a.boss || b.boss) continue; const d = dist(a, b), m = a.r + b.r; if (d < m && d > 0.01) { const f = (m - d) / 2 * 0.35, x = (a.x - b.x) / d * f, y = (a.y - b.y) / d * f; a.x += x; a.y += y; b.x -= x; b.y -= y; } }
-  if (ha('filigrana') && p.punti.length) { const L = lineaFilo(); for (const e of N) if ((e.filoT || 0) < G.t && !p.punti.some(q => q.e === e)) for (let i = 1; i < L.length; i++) if (distSeg(e.x, e.y - 12, L[i - 1].x, L[i - 1].y, L[i].x, L[i].y) < e.r) { e.filoT = G.t + 0.5; ferisci(e, 6 * ha('filigrana'), { ang: 0 }); break; } }
+  if (ha('filigrana') && p.punti.length) { const L = lineaFilo(); for (const e of N) if ((e.filoT || 0) < G.t && !p.punti.some(q => q.e === e)) for (let i = 1; i < L.length; i++) if (distSeg(e.x, e.y - 12, L[i - 1].x, L[i - 1].y, L[i].x, L[i].y) < e.r) { e.filoT = G.t + 0.5; evoca(e, 6 * ha('filigrana'), { ang: 0 }); break; } }
 }
 function cadeVuoto(e, g) {
   const R = G.room; if (g) { g.resto--; if (!g.fatto) { g.fatto = true; schianto(g, e.x, e.y); } } e.yank = null; e.kx = e.ky = 0;
@@ -527,7 +587,7 @@ IA.rotativa = (b, dt, p, R) => {
   if (b.st === 'turno') { if (b.t > 0) return; if (b.q++ >= 2) { b.st = 'riposa'; b.t = 1.6; return; } b.t = 2.3; if (b.q === 1) timbra('TURNO ZERO', 'resta sotto il fermacarte', 'r'); const s = []; for (let i = 0; i < 2; i++) s.push({ x: AX0 + 130 + R.rng() * 330 + i * 450, y: AY0 + 230 + R.rng() * 210, r: 82 }); tele({ k: 'tuttotranne', salvi: s, t: 2, dmg: 26 * b.dm, causa: 'vapore', tutti: 40, poi: () => { Suono.fx('pressa'); scuoti(12); } }); }
 };
 function vintoBoss(b) {
-  const R = G.room, run = G.run; R.nem = []; R.proj = []; R.tele = []; R.spawn = []; R.ost = R.ost.filter(o => o.tipo === 'blocco'); R.nastro = 0; R.boss = null; G.p.punti = []; run.framm += 15; run.storia.push(BOSS[b.tipo].n);
+  const R = G.room, run = G.run; R.nem = []; R.proj = []; R.tele = []; R.spawn = []; R.ost = R.ost.filter(o => o.tipo === 'blocco'); R.nastro = 0; R.boss = null; G.p.punti = []; run.framm += 15; for (let i = 0; i < 6; i++) lasciaGrano(b.x + (Math.random() - .5) * 120, b.y + 90); run.storia.push(BOSS[b.tipo].n);
   for (let i = 0; i < 5; i++) cenere(b.x + (Math.random() - .5) * 200, b.y + (Math.random() - .5) * 80, 16); FX({ k: 'onda', x: b.x, y: b.y, t: 0.8, r: 800 }); scuoti(20); G.stop = 0.25; Suono.fx('fine'); Suono.fx('riuscita'); G.lento = 0.8;
   timbra('MACCHINA FERMA', BOSS[b.tipo].n); R.mB = { x0: AX0, x1: AX1 };
   if (run.atto >= 2) { R.finale = 2.4; return; }
@@ -553,7 +613,7 @@ function offriChiose(asse, giro) {
 
 /* ---------- un passo ---------- */
 function passo(dt) {
-  G.t += dt; const run = G.run, R = G.room; timbri.forEach(t => t.t -= dt); G.shake = Math.max(0, G.shake - dt * 38);
+  G.t += dt; const run = G.run, R = G.room; timbri.forEach(t => { if (t.rit > 0) t.rit -= dt; else t.t -= dt; }); if (run && run.lampoSin) { run.lampoSin.t -= dt; if (run.lampoSin.t <= 0) run.lampoSin = null; } G.shake = Math.max(0, G.shake - dt * 38);
   const sat = R ? R.sat : 0, lotta = R && G.stato === 'gioco' && (!R.vinta) && !R.tut, bpm = 62 + 46 * Math.min(1.2, sat) + (R && R.boss ? 26 : 0) + (run ? run.atto * 5 : 0), pr = G.beat; G.beat += dt * bpm / 60;
   if (Math.floor(pr * 4) !== Math.floor(G.beat * 4)) Suono.passo(Math.floor(G.beat * 4), Math.min(1, sat), !!lotta);
   if (G.trans) { const t = G.trans; t.t += dt; if (!t.ok && t.t > t.d * 0.5) { t.ok = true; t.fatto(); G.stato = 'gioco'; } if (t.t >= t.d) { G.trans = null; } if (!t.ok || t.t < t.d * 0.72) return; }
@@ -563,32 +623,34 @@ function passo(dt) {
   R.t += dt; run.tempo += dt; const p = G.p;
   if (R.mB) { B.x0 += clamp(R.mB.x0 - B.x0, -260 * dt, 260 * dt); B.x1 += clamp(R.mB.x1 - B.x1, -260 * dt, 260 * dt); }
   muoviGiocatore(dt); aggiornaNemici(dt); if (G.stato !== 'gioco') return; aggiornaTele(dt); aggiornaProj(dt); if (G.stato !== 'gioco') return;
-  for (const s of R.spawn.slice()) { s.t -= dt; if (s.t <= 0) { R.spawn.splice(R.spawn.indexOf(s), 1); const e = nemico(s.tipo, s.x, s.y); R.nem.push(e); risolvi(e, R); FX({ k: 'anello', x: s.x, y: s.y, t: 0.2, r: 26 }); if (s.tipo === 'refuso') Suono.fx('refuso'); } }
+  for (const s of R.spawn.slice()) { s.t -= dt; if (s.t <= 0) { R.spawn.splice(R.spawn.indexOf(s), 1); const e = nemico(s.tipo, s.x, s.y); e.bottino = s.bottino; R.nem.push(e); risolvi(e, R); FX({ k: 'anello', x: s.x, y: s.y, t: 0.2, r: 26 }); if (s.tipo === 'refuso') Suono.fx('refuso'); } }
   // zone
-  for (const z of R.zone) { z.t -= dt; if (z.k === 'griglia') { for (const e of R.nem) if (dist(e, z) < z.r) e.slow = 0.1; } else if (z.k === 'scia') { for (const e of R.nem) if (!e.boss && dist(e, z) < z.r + e.r && (e.sciaT || 0) < G.t) { e.sciaT = G.t + 0.35; macchia(e, ha('scia')); } } else if (z.k === 'pozza' && Math.hypot(p.x - z.x, p.y - z.y) < z.r - 4) feritoGiocatore(z.dmg, 'linotype'); }
+  for (const z of R.zone.slice()) { z.t -= dt; if (z.miccia !== undefined) { z.miccia -= dt; if (z.miccia <= 0 && z.t > 0) scoppia(z); continue; } if (z.k === 'griglia') { for (const e of R.nem.slice()) if (dist(e, z) < z.r) { e.slow = 0.1; if (sin('corretta') && (e.griT || 0) < G.t) { e.griT = G.t + 0.6; evoca(e, 5, { ang: 0 }); } } } else if (z.k === 'scia') { for (const e of R.nem) if (!e.boss && dist(e, z) < z.r + e.r && (e.sciaT || 0) < G.t) { e.sciaT = G.t + 0.35; macchia(e, ha('scia')); } } else if (z.k === 'pozza' && Math.hypot(p.x - z.x, p.y - z.y) < z.r - 4) feritoGiocatore(z.dmg, 'linotype'); }
   R.zone = R.zone.filter(z => z.t > 0);
   for (const o of R.ost) if (o.ttl !== undefined) { o.ttl -= dt; o.flash = (o.flash || 0) - dt; if (o.ttl <= 0) cenere(o.x + 20, o.y + 20, 9, 'g'); } R.ost = R.ost.filter(o => o.ttl === undefined || o.ttl > 0);
-  for (const g of R.gru) { g.t -= dt; g.cd -= dt; g.a += dt * 9; const e = R.nem.filter(e => e.st !== 'nasce' && !e.inv).sort((a, b) => dist(a, g) - dist(b, g))[0], t = e || { x: p.x + Math.cos(g.a * .2) * 50, y: p.y - 40 }, a = angTo(g, t); g.vx += Math.cos(a) * 900 * dt; g.vy += Math.sin(a) * 900 * dt; const v = Math.hypot(g.vx, g.vy), m = Math.min(1, 300 / (v || 1)); g.vx *= m; g.vy *= m; g.x += g.vx * dt; g.y += g.vy * dt; if (e && g.cd <= 0 && dentroNemico(e, g.x, g.y, 6)) { g.cd = 0.75; ferisci(e, 9, { ang: a, kb: 60 }); g.vx *= -0.7; g.vy *= -0.7; } } R.gru = R.gru.filter(g => g.t > 0);
+  for (const g of R.gru) { g.t -= dt; g.cd -= dt; g.a += dt * 9; const e = R.nem.filter(e => e.st !== 'nasce' && !e.inv).sort((a, b) => dist(a, g) - dist(b, g))[0], t = e || { x: p.x + Math.cos(g.a * .2) * 50, y: p.y - 40 }, a = angTo(g, t); g.vx += Math.cos(a) * 900 * dt; g.vy += Math.sin(a) * 900 * dt; const v = Math.hypot(g.vx, g.vy), m = Math.min(1, 300 / (v || 1)); g.vx *= m; g.vy *= m; g.x += g.vx * dt; g.y += g.vy * dt; if (e && g.cd <= 0 && dentroNemico(e, g.x, g.y, 6)) { g.cd = 0.75; evoca(e, 9, { ang: a, kb: 60 }); g.vx *= -0.7; g.vy *= -0.7; } } R.gru = R.gru.filter(g => g.t > 0);
   fxPasso(dt); if (R.fili) { R.fili.t -= dt; if (R.fili.t <= 0) R.fili = null; }
   if (R.finale) { R.finale -= dt; if (R.finale <= 0) { R.finale = 0; G.stato = 'scelta'; UI.finale(); } return; }
   // ondate
   if (R.tut) { tutorial(R, p); }
-  else if (R.primaOnda !== undefined) { R.primaOnda -= dt; const vivi = R.nem.filter(e => e.tipo !== 'refuso').length + R.spawn.filter(s => s.tipo !== 'refuso').length; if (R.primaOnda <= 0 && R.onde.length && (vivi === 0 || R.bozza === 'pressione' && vivi <= 2)) { for (const t of R.onde.shift()) chiama(t); R.primaOnda = 0.8; } else if (!R.onde.length && vivi === 0 && !R.vinta && R.primaOnda <= 0) vinciStanza(); }
+  else if (R.primaOnda !== undefined) { R.primaOnda -= dt; const vivi = R.nem.filter(e => e.tipo !== 'refuso').length + R.spawn.filter(s => s.tipo !== 'refuso').length; if (R.primaOnda <= 0 && R.onde.length && (vivi === 0 || R.bozza === 'pressione' && vivi <= 2)) { lanciaOnda(R); R.primaOnda = 0.8; } else if (!R.onde.length && vivi === 0 && !R.vinta && R.primaOnda <= 0) vinciStanza(); }
   // Cadenza
   if (!R.tut && !R.npc) {
-    const T = (R.boss ? 150 : 52) * (riga('battito') ? 1.25 : 1) / (rel('cuore') ? 1.5 : 1) / (1 + .08 * run.tir), pr = R.sat; R.sat += dt / T * (R.vinta ? 0.6 : 1); if (pr < 1 && R.sat >= 1) timbra('ARIA SATURA', 'arrivano i Refusi: sali', 'r');
+    const T = (R.boss ? 150 : 52) * (riga('battito') ? 1.25 : 1) / (rel('cuore') ? 1.5 : 1) / (1 + .08 * run.tir) / (sin('errata') ? 1.15 : 1) / (art('fredda') ? 0.65 : 1), pr = R.sat; R.sat += dt / T * (R.vinta ? 0.6 : 1); if (pr < 1 && R.sat >= 1) timbra('ARIA SATURA', 'arrivano i Refusi: sali', 'r');
     if (R.sat >= 1) { R.refT -= dt; if (R.refT <= 0) { R.refT = Math.max(2.6, 6.5 - (R.sat - 1) * 5); if (R.nem.filter(e => e.tipo === 'refuso').length < 7) chiama('refuso'); } }
   }
   if (R.bozza === 'vapore' && !R.vinta) { R.vapT -= dt; if (R.vapT <= 0) { R.vapT = 3.4; const oriz = R.rng() < .5, n = 2; for (let i = 0; i < n; i++) { const v = i === 0 ? (oriz ? p.y : p.x) : (oriz ? AY0 + 50 + R.rng() * 420 : AX0 + 50 + R.rng() * 940); tele({ k: 'rett', c: true, x: oriz ? (AX0 + AX1) / 2 : clamp(v, AX0 + 30, AX1 - 30), y: oriz ? clamp(v, AY0 + 30, AY1 - 30) : (AY0 + AY1) / 2, w: oriz ? AX1 - AX0 : 56, h: oriz ? 56 : AY1 - AY0, t: 1.15, dmg: 11 * mul().dmg, causa: 'vapore', tutti: 16 }); } } }
   // premio, porte, Corte
   if (R.premio) { R.premio.t += dt; if (R.premio.t > 0.6 && Math.hypot(p.x - R.premio.x, p.y - R.premio.y) < 40 && p.dash <= 0) ritiraPremio(); }
-  if (R.npc && !R.npc.fatto && dist(p, R.npc) < 74 && (In.usaB > 0 || !R.npc.visto)) { R.npc.visto = true; In.usaB = 0; UI.corte(r => { if (r) { R.npc.fatto = true; } }); }
+  for (const q of R.grani) { q.t += dt; const d = Math.hypot(q.x - p.x, q.y - p.y), raggio = R.vinta ? 230 : 92; if (q.t > 0.25 && d < raggio) { q.va = Math.min(620, (q.va || 120) + 1100 * dt); q.x += (p.x - q.x) / d * q.va * dt; q.y += (p.y - q.y) / d * q.va * dt; if (d < 18) { q.preso = true; run.grani++; Suono.fx('grano'); numero(p.x, p.y - 48, '+1', 'w'); } } else { q.va = 0; q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 0.9; q.vy *= 0.9; risolvi(q, R); } } R.grani = R.grani.filter(q => !q.preso);
+  if (R.slot) { R.vicino = R.slot.filter(s => !s.venduto && Math.hypot(s.x - p.x, s.y - p.y) < 74).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0] || null; if (R.vicino && In.usaB > 0) { In.usaB = 0; compra(R.vicino); } }
+  if (R.npc && !R.npc.bottega && !R.npc.fatto && dist(p, R.npc) < 74 && (In.usaB > 0 || !R.npc.visto)) { R.npc.visto = true; In.usaB = 0; UI.corte(r => { if (r) { R.npc.fatto = true; } }); }
   if (R.porte.length && !G.trans) for (const d of R.porte) if (Math.abs(p.x - d.x) < 38 && p.y < AY0 + 24) { entraPorta(d); break; }
 }
 function fxPasso(dt) { const R = G.room; for (const f of R.fx) { f.t -= dt; if (f.vx !== undefined) { f.x += f.vx * dt; f.y += f.vy * dt; if (f.k === 'goccia') { f.vx *= 0.9; f.vy *= 0.9; } } } R.fx = R.fx.filter(f => f.t > 0); for (const n of R.num) n.t -= dt; R.num = R.num.filter(n => n.t > 0); }
 function tutorial(R, p) {
   const s = R.passoTut; if (s === 0 && R.t > 0.5 && (Math.hypot(p.x - AX0 / 2 - AX1 / 2, p.y - AY1 + 150) > 60)) R.passoTut = 1;
   if (s === 1 && R.nem.some(e => e.hp < e.max)) R.passoTut = 2; if (s === 2 && p.punti.filter(q => q.e).length >= 2) R.passoTut = 3; if (s === 3 && !p.punti.length && !R.serrate) R.passoTut = 2;
-  if (R.serrate && s < 4 && !R.nem.some(e => e.yank)) { R.passoTut = 4; R.porte = [{ premioDi: 'ink', bozza: 'pulita', x: (AX0 + AX1) / 2, y: AY0, prima: true }]; R.vinta = true; Suono.fx('porta'); timbra('CUCITURA VALIDA', 'la porta è aperta'); }
+  if (R.serrate && s < 4 && !R.nem.some(e => e.yank)) { R.passoTut = 4; R.porte = [{ ...G.run.grafo.col[0][0], i: 0, x: (AX0 + AX1) / 2, y: AY0, prima: true }]; R.vinta = true; Suono.fx('porta'); timbra('CUCITURA VALIDA', 'la porta è aperta'); }
   for (const e of R.nem) if (!e.yank && e.stun <= 0) { e.hp = Math.min(e.max, e.hp + .4); }
 }

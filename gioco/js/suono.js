@@ -58,6 +58,9 @@ const Suono = {
       case 'cura': [330, 440, 660].forEach((f, i) => this.nota(f, 0.3, 'sine', 0.13, f, this.sfx, i * 0.07)); break;
       case 'refuso': this.nota(98, 0.5, 'sawtooth', 0.13, 92); this.nota(104, 0.5, 'sawtooth', 0.13, 99); break;
       case 'fine': this.nota(150, 1.4, 'sawtooth', 0.16, 30); this.rumore(1.1, 1600, 0.6, 0.25, 'lowpass', 120); break;
+      case 'grano': this.nota(1250 * r, 0.09, 'triangle', 0.13, 1700); this.nota(2500 * r, 0.05, 'square', 0.03); break;
+      case 'acquisto': this.rumore(0.05, 2600, 2, 0.3); this.nota(520, 0.12, 'square', 0.07); this.nota(780, 0.22, 'square', 0.07, 780, this.sfx, 0.09); break;
+      case 'scoppio': this.nota(150 * r, 0.22, 'sine', 0.4, 40); this.rumore(0.16, 700 * r, 0.8, 0.3, 'lowpass', 160); break;
       case 'ui': this.rumore(0.03, 3400, 2, 0.12); break;
     }
   },

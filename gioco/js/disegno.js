@@ -1,267 +1,247 @@
 'use strict';
-/* Stampa della scena. Cinque inchiostri pieni, nessuna trasparenza: i mezzi toni sono righe e punti. */
-let cv, g, K = 1, fondo = null, fondoChiave = '';
-function impostaCanvas(c) { cv = c; g = c.getContext('2d'); }
-function ridimensiona(scala) { K = Math.min(3, scala * (window.devicePixelRatio || 1)); cv.width = Math.round(W * K); cv.height = Math.round(H * K); fondoChiave = ''; }
+/* Stampa della scena a 480x270. Coordinate logiche (1280x720) dentro mondo(), pixel nell'HUD. */
+const AR = [81, 49, 390, 196];                                   // arena in pixel: x, y, w, h
+const tw = (s, x, y, col, o = {}) => { const p = tr([x, y]); testo(s, p[0], p[1] - 7 * (o.k || 1), col, { al: 'c', ...o }); };
+const sprW = (S, x, y, o) => { const p = tr([x, y]); stampaSprite(S, p[0], p[1], o); };
+const icW = (n, x, y, o = {}) => { const p = tr([x, y]), k = o.k || 1; icona(n, Math.round(p[0]) - 3 * k, Math.round(p[1]) - 3 * k, o); };
 
-/* ---------- mattoncini ---------- */
-const R4 = (x, y, w, h, f, s, l = 2, c = g) => { if (f) { c.fillStyle = f; c.fillRect(x, y, w, h); } if (s) { c.strokeStyle = s; c.lineWidth = l; c.strokeRect(x, y, w, h); } };
-const cerchio = (x, y, r, f, s, l = 2, c = g) => { c.beginPath(); c.arc(x, y, Math.max(0, r), 0, TAU); if (f) { c.fillStyle = f; c.fill(); } if (s) { c.strokeStyle = s; c.lineWidth = l; c.stroke(); } };
-const linea = (p, s, l = 2, c = g) => { c.beginPath(); p.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.strokeStyle = s; c.lineWidth = l; c.stroke(); };
-const poli = (p, f, s, l = 2, c = g) => { c.beginPath(); p.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); if (f) { c.fillStyle = f; c.fill(); } if (s) { c.strokeStyle = s; c.lineWidth = l; c.lineJoin = 'round'; c.stroke(); } };
-function testo(s, x, y, px, col = C.k, al = 'left', peso = 700, c = g, bordo, sp) { c.font = `${peso} ${px}px ${FONT}`; c.textAlign = al; c.textBaseline = 'alphabetic'; if ('letterSpacing' in c) c.letterSpacing = (sp || 0) + 'px'; if (bordo) { c.strokeStyle = bordo; c.lineWidth = px * 0.24; c.lineJoin = 'round'; c.strokeText(s, x, y); } c.fillStyle = col; c.fillText(s, x, y); if ('letterSpacing' in c) c.letterSpacing = '0px'; }
-function tratteggio(x, y, w, h, passo, col, l, c = g, dir = 1) { c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.beginPath(); for (let i = -h; i < w + h; i += passo) { c.moveTo(x + i, dir > 0 ? y + h : y); c.lineTo(x + i + h, dir > 0 ? y : y + h); } c.strokeStyle = col; c.lineWidth = l; c.stroke(); c.restore(); }
-function conT(x, y, a, sx, sy, fn) { g.save(); g.translate(x, y); if (a) g.rotate(a); if (sx !== 1 || sy !== 1) g.scale(sx, sy); fn(); g.restore(); }
-/* macchia fluida: contorno curvo e continuo, mai spigoli */
-function goccia(x, y, r, seme, col = C.k, c = g) { const n = 9, P = []; for (let i = 0; i < n; i++) { const a = i / n * TAU + seme, q = r * (0.86 + 0.24 * Math.sin(seme * 3 + i * 2.4)); P.push([x + Math.cos(a) * q, y + Math.sin(a) * q * 0.8]); } c.beginPath(); for (let i = 0; i < n; i++) { const p = P[i], q = P[(i + 1) % n], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; if (!i) { const u = P[n - 1]; c.moveTo((u[0] + p[0]) / 2, (u[1] + p[1]) / 2); } c.quadraticCurveTo(p[0], p[1], m[0], m[1]); } c.closePath(); c.fillStyle = col; c.fill(); }
-
-/* icone degli assi: macchia fluida, foglio rigato, blocco pieno */
-function iconaAsse(a, x, y, s, c = g, col = C.k, neg = C.w) {
-  if (a === 'ink') { c.fillStyle = col; c.beginPath(); c.moveTo(x, y - s); c.bezierCurveTo(x + s * .3, y - s * .4, x + s * .95, y - s * .1, x + s * .7, y + s * .5); c.bezierCurveTo(x + s * .4, y + s * 1.1, x - s * .5, y + s, x - s * .7, y + s * .45); c.bezierCurveTo(x - s * .95, y - s * .1, x - s * .25, y - s * .4, x, y - s); c.fill(); }
-  else if (a === 'carta') { R4(x - s * .7, y - s * .9, s * 1.4, s * 1.8, neg, col, s * .16, c); for (let i = 0; i < 4; i++) R4(x - s * .42, y - s * .5 + i * s * .33, s * (i === 3 ? .5 : .84), s * .12, col, null, 0, c); }
-  else if (a === 'piombo') { R4(x - s * .85, y - s * .85, s * 1.7, s * 1.7, col, null, 0, c); R4(x - s * .85, y - s * .3, s * 1.7, s * .1, neg, null, 0, c); }
-  else if (a === 'colla') { R4(x - s * .2, y - s * .85, s * .4, s * 1.7, col, null, 0, c); R4(x - s * .85, y - s * .2, s * 1.7, s * .4, col, null, 0, c); }
-  else if (a === 'memoria') { cerchio(x, y, s * .85, neg, col, s * .18, c); cerchio(x, y, s * .3, col, null, 0, c); }
-  else if (a === 'corte') { poli([[x - s * .9, y - s * .8], [x - s * .15, y - s * .8], [x - s * .15, y + s * .8], [x - s * .9, y + s * .8]], col, null, 0, c); poli([[x + s * .15, y - s * .8], [x + s * .9, y - s * .8], [x + s * .9, y + s * .8], [x + s * .15, y + s * .8]], neg, col, s * .14, c); }
-  else if (a === 'boss') { R4(x - s * .9, y - s * .9, s * 1.8, s * .5, col, null, 0, c); R4(x - s * .15, y - s * .4, s * .3, s * .6, col, null, 0, c); R4(x - s * .7, y + s * .2, s * 1.4, s * .6, col, null, 0, c); }
-}
-
-/* ---------- pavimento e muri (una volta per stanza) ---------- */
+/* ---------- fondo (una volta per stanza) ---------- */
+let fondoBuf = null, fondoChiave = '';
 function preparaFondo(R) {
-  const ch = R.k + ':' + G.run.seed + ':' + K + ':' + R.tipo + (R.tut ? 't' : ''); if (ch === fondoChiave) return; fondoChiave = ch;
-  fondo = fondo || document.createElement('canvas'); fondo.width = cv.width; fondo.height = cv.height; const c = fondo.getContext('2d'); c.setTransform(K, 0, 0, K, 0, 0); const r = rngPer(G.run.seed, 'fondo', R.k);
-  R4(0, 0, W, H, C.w, null, 0, c); R4(AX0, AY0, AX1 - AX0, AY1 - AY0, C.i, null, 0, c);
-  c.save(); c.beginPath(); c.rect(AX0, AY0, AX1 - AX0, AY1 - AY0); c.clip();
-  // lastre
-  if (R.tipo === 'archivio') { for (let x = AX0; x <= AX1; x += 80) linea([[x, AY0], [x, AY1]], C.g, 0.6, c); for (let y = AY0 + 40; y <= AY1; y += 80) linea([[AX0, y], [AX1, y]], C.g, 0.6, c); }
-  else if (R.tipo === 'serra') { for (let y = AY0 + 60; y < AY1; y += 130) { linea([[AX0, y], [AX1, y]], C.g, 1, c); linea([[AX0, y + 9], [AX1, y + 9]], C.g, 1, c); for (let x = AX0 + 40 + r.int(0, 60); x < AX1; x += 160) { cerchio(x, y + 4.5, 9, C.i, C.g, 1, c); linea([[x - 5, y + 4.5], [x + 5, y + 4.5]], C.g, 1, c); } } }
-  else { for (let x = AX0; x <= AX1; x += 160) for (let y = AY0; y <= AY1; y += 130) { R4(x, y, 160, 130, null, C.g, 0.8, c); for (const [a, b] of [[9, 9], [151, 9], [9, 121], [151, 121]]) cerchio(x + a, y + b, 1.8, C.g, null, 0, c); } }
-  // folio gigante a retino
-  const t = document.createElement('canvas'); t.width = 130; t.height = 64; const q = t.getContext('2d'); q.fillStyle = '#000'; q.font = `900 72px ${FONT}`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(R.tut ? '000' : String(G.run.piano).padStart(3, '0'), 65, 35);
-  const d = q.getImageData(0, 0, 130, 64).data; c.fillStyle = C.g; for (let y = 0; y < 64; y++) for (let x = 0; x < 130; x++) if (d[(y * 130 + x) * 4 + 3] > 120 && (x + y) % 2 === 0) { c.beginPath(); c.arc(AX0 + 4 + x * 8, AY0 + 4 + y * 8.1, 1.35, 0, TAU); c.fill(); }
-  // crepe nel vetro
-  for (let i = 0; i < 3; i++) { let x = AX0 + r() * 1040, y = AY0 + r() * 520, a = r() * TAU; const p = [[x, y]]; for (let j = 0; j < 5; j++) { a += (r() - .5) * 1.3; x += Math.cos(a) * 26; y += Math.sin(a) * 26; p.push([x, y]); } linea(p, C.w, 1.4, c); }
-  R4(AX0, AY0, AX1 - AX0, 16, C.g, null, 0, c); c.restore();
+  const ch = [R.k, G.run.seed, R.tipo, R.tut, R.premioDi].join(); if (ch === fondoChiave) return; fondoChiave = ch; const vero = foglio, sx = camX, sy = camY; foglio = new Uint8Array(PW * PH); fondoBuf = foglio; camX = camY = 0; const r = rngPer(G.run.seed, 'fondo', R.k);
+  tutto(); identita(); box(0, 0, PW, PH, C.w); mondo(); R4(AX0, AY0, AX1 - AX0, AY1 - AY0, C.i); ritaglia(...AR);
+  // folio gigante, a punti
+  identita(); const num = R.tut ? '000' : String(G.run.piano).padStart(3, '0'), k = 21; [...num].forEach((c, n) => { const q = glifo(c), x0 = AR[0] + 10 + n * 130; for (let i = 0; i < q.w; i++) for (let j = 0; j < 7; j++) if (q.b[i] >> j & 1) box(x0 + i * k, AR[1] + 32 + j * k, k, k, punti(C.g, 5)); });
+  mondo(); const puntini = (x, y) => (x + y) % 3 === 0 ? C.g : 0;
+  if (R.tipo === 'archivio') { for (let x = AX0; x <= AX1; x += 80) linea([[x, AY0], [x, AY1]], puntini); for (let y = AY0 + 40; y <= AY1; y += 80) linea([[AX0, y], [AX1, y]], puntini); }
+  else if (R.tipo === 'serra') { for (let y = AY0 + 60; y < AY1; y += 130) { linea([[AX0, y], [AX1, y]], C.g); linea([[AX0, y + 9], [AX1, y + 9]], puntini); for (let x = AX0 + 40 + r.int(0, 60); x < AX1; x += 160) { cerchio(x, y + 4, 10, C.i, C.g); linea([[x - 4, y + 4], [x + 4, y + 4]], C.g); } } }
+  else for (let x = AX0; x <= AX1; x += 160) for (let y = AY0; y <= AY1; y += 130) { linea([[x, y], [x + 160, y]], puntini); linea([[x, y], [x, y + 130]], puntini); for (const [a, b] of [[10, 10], [150, 10], [10, 120], [150, 120]]) R4(x + a - 2, y + b - 2, 5, 5, C.g); }
+  for (let i = 0; i < 3; i++) { let x = AX0 + r() * 1040, y = AY0 + r() * 520, a = r() * TAU; const p = [[x, y]]; for (let j = 0; j < 5; j++) { a += (r() - .5) * 1.4; x += Math.cos(a) * 26; y += Math.sin(a) * 26; p.push([x, y]); } linea(p, C.w); }
+  identita(); box(AR[0], AR[1], AR[2], 5, scacchi(C.g)); box(AR[0], AR[1], AR[2], 2, C.g); tutto();
   // muro nord: arcate incise
-  R4(AX0 - 12, 66, AX1 - AX0 + 24, 66, C.g, null, 0, c); c.save(); c.beginPath(); c.rect(AX0 - 12, 66, AX1 - AX0 + 24, 66); c.clip();
-  for (let y = 70; y < 132; y += 4) linea([[AX0 - 12, y], [AX1 + 12, y]], C.k, y > 112 ? 1.3 : 0.5, c);
-  for (let x = AX0 + 4; x < AX1; x += 74) { const h = 40 + r.int(0, 10); c.beginPath(); c.moveTo(x + 8, 132); c.lineTo(x + 8, 132 - h + 22); c.arc(x + 33, 132 - h + 22, 25, Math.PI, 0); c.lineTo(x + 58, 132); c.closePath(); c.fillStyle = C.k; c.fill(); for (let k = 1; k < 4; k++) { c.beginPath(); c.moveTo(x + 8 + k * 6, 132); c.lineTo(x + 8 + k * 6, 132 - h + 24 + k * 2); c.arc(x + 33 + k * 1.5, 132 - h + 24 + k * 2, 25 - k * 5, Math.PI, 0); c.strokeStyle = C.g; c.lineWidth = 0.9; c.stroke(); } if (r() < .45) for (let k = 0; k < 6; k++) R4(x + 12 + k * 7, 128 - k * 6, 9, 2, C.g, null, 0, c); }
-  c.restore();
-  for (const x of [AX0 - 12, AX1]) { R4(x, 66, 12, AY1 - 66 + 12, C.g, null, 0, c); for (let y = 70; y < AY1 + 10; y += 5) linea([[x, y], [x + 12, y + 5]], C.k, 0.8, c); }
-  R4(AX0 - 12, AY1, AX1 - AX0 + 24, 12, C.g, null, 0, c); for (let x = AX0 - 10; x < AX1 + 12; x += 5) linea([[x, AY1], [x + 5, AY1 + 12]], C.k, 0.8, c);
-  R4(AX0 - 12, 66, AX1 - AX0 + 24, AY1 - 66 + 12, null, C.k, 3, c); R4(AX0, AY0, AX1 - AX0, AY1 - AY0, null, C.k, 2, c);
+  box(76, 24, 400, 26, C.g); for (let y = 26; y < 49; y += y > 40 ? 2 : 3) box(77, y, 398, 1, y > 40 ? C.k : tratto(C.k, 9, 6, 3));
+  for (let n = 0, x = 84; x < 466; x += 28, n++) { const h = 17 + r.int(0, 3), t = 49 - h, arco = (d, f) => { for (let j = t + d; j < 49; j++) { const u = j - t, w = u < 9 ? Math.sqrt(Math.max(0, 81 - (9 - u) ** 2)) : 9, q = Math.max(0, Math.round(w) - d); if (q) box(x + 10 - q, j, q * 2, 1, f); } }; arco(0, C.k); arco(3, scacchi(C.g, C.k)); arco(5, C.k); if (r() < .45) for (let q = 0; q < 5; q++) box(x + 4 + q * 3, 46 - q * 3, 4, 1, C.g); }
+  for (const x of [77, 471]) box(x, 24, 4, 225, tratto(C.k, 3, 1)); for (const x of [77, 471]) box(x, 24, 4, 225, (a, b) => foglio[b * PW + a] === C.k ? 0 : C.g); box(77, 245, 398, 4, C.g); box(77, 245, 398, 4, tratto(C.k, 3, 1)); box(76, 23, 400, 227, null, C.k); box(80, 48, 392, 198, null, C.k);
+  foglio = vero; camX = sx; camY = sy;
 }
+const ombraBlocco = (o, h = 24) => poli([[o.x + o.w, o.y - h * .4], [o.x + o.w + 14, o.y + 6], [o.x + o.w + 14, o.y + o.h + 8], [o.x + 14, o.y + o.h + 8], [o.x, o.y + o.h]], scacchi(C.g));
 function vuoto(o) {
-  R4(o.x, o.y, o.w, o.h, C.k); g.save(); g.beginPath(); g.rect(o.x, o.y, o.w, o.h); g.clip();
-  for (let x = o.x + 3; x < o.x + o.w; x += 5) linea([[x, o.y], [x, o.y + 14 + (x * 7 % 9)]], C.g, 1.2);
-  for (let i = 0; i < 4; i++) { const y = o.y + o.h - 8 - i * 13; g.beginPath(); for (let x = 0; x <= o.w; x += 8) { const v = y + Math.sin(x * 0.045 + G.t * (0.5 + i * .12) + i * 2) * 4; x ? g.lineTo(o.x + x, v) : g.moveTo(o.x + x, v); } g.strokeStyle = C.i; g.lineWidth = 3.4 - i * .85; g.stroke(); }
-  g.restore(); R4(o.x, o.y, o.w, o.h, null, C.w, 3); R4(o.x - 2, o.y - 2, o.w + 4, o.h + 4, null, C.k, 1.5);
+  R4(o.x, o.y, o.w, o.h, C.k); const a = tr([o.x, o.y]), b = tr([o.x + o.w, o.y + o.h]), x0 = Math.round(a[0]), y0 = Math.round(a[1]), x1 = Math.round(b[0]), y1 = Math.round(b[1]); for (let x = x0 + 2; x < x1 - 1; x += 2) box(x, y0 + 1, 1, 5 + x * 7 % 4, C.g);
+  for (let i = 0; i < 4; i++) for (let x = x0 + 1; x < x1 - 1; x++) { const y = Math.round(y1 - 4 - i * 5 + Math.sin(x * .12 + G.t * (.5 + i * .12) + i * 2) * 1.6); if (y > y0 + 6) { pt(x, y, i < 2 || x & 1 ? C.i : 0); if (!i) pt(x, y + 1, C.i); } } box(x0, y0, x1 - x0, y1 - y0, null, C.w); box(x0 - 1, y0 - 1, x1 - x0 + 2, y1 - y0 + 2, null, C.k);
 }
-const ombraBlocco = o => poli([[o.x + o.w, o.y - 8], [o.x + o.w + 15, o.y + 8], [o.x + o.w + 15, o.y + o.h + 10], [o.x + 14, o.y + o.h + 10], [o.x, o.y + o.h]], C.g);
 function blocco(o, R) {
-  const h = 24, y = o.y - h; let s = o.seme || 1; const rr = () => (s = (s * 16807 + 7) % 2147483647) / 2147483647;
-  if (o.tipo === 'barriera') { const z = 18; R4(o.x + 1, o.y - z + 1, 38, 38, o.flash > 0 ? C.w : C.g, C.k, 2); R4(o.x + 1, o.y + 39 - z, 38, z, C.k); testo('ABCDEFGHKMNPRS'[(o.seme || 0) % 14], o.x + 20, o.y - z + 31, 28, o.ttl < 1.5 && Math.floor(G.t * 8) % 2 ? C.w : C.k, 'center', 900); return; }
-  R4(o.x, y + o.h, o.w, h, C.k); for (let x = o.x + 4; x < o.x + o.w - 2; x += 5) linea([[x, y + o.h + 3], [x, y + o.h + h - 2 - rr() * 7]], C.g, 1);
-  R4(o.x, y, o.w, o.h, C.g);
-  if (R.tipo === 'archivio') { const vert = o.h > o.w; const n = (vert ? o.h : o.w) - 10; let p = 0; while (p < n - 5) { const w = 5 + rr() * 8, c = rr() < .28 ? C.w : rr() < .4 ? C.i : C.k; if (vert) R4(o.x + 6, y + 5 + p, o.w - 12, Math.min(w, n - p), c, C.k, 1); else R4(o.x + 5 + p, y + 6, Math.min(w, n - p), o.h - 12, c, C.k, 1); p += w + 1.5; } }
-  else if (R.tipo === 'serra') { R4(o.x + 6, y + 6, o.w - 12, o.h - 12, C.k); for (let i = 0; i < o.w * o.h / 260; i++) { const x = o.x + 12 + rr() * (o.w - 24), v = y + 12 + rr() * (o.h - 24), a = rr() * TAU, l = 7 + rr() * 8; g.beginPath(); g.moveTo(x, v); g.quadraticCurveTo(x + Math.cos(a + .7) * l, v + Math.sin(a + .7) * l, x + Math.cos(a) * l * 1.5, v + Math.sin(a) * l * 1.5); g.quadraticCurveTo(x + Math.cos(a - .7) * l, v + Math.sin(a - .7) * l, x, v); g.fillStyle = rr() < .5 ? C.i : C.g; g.fill(); } }
-  else { const n = Math.max(1, Math.round(Math.max(o.w, o.h) / 44)), vert = o.h > o.w; for (let i = 0; i < n; i++) { const x = vert ? o.x + o.w / 2 : o.x + (i + .5) * o.w / n, v = vert ? y + (i + .5) * o.h / n : y + o.h / 2, q = Math.min(o.w, o.h, 44) * .38; conT(x, v, G.t * (i % 2 ? .5 : -.5), 1, 1, () => { for (let k = 0; k < 8; k++) { g.rotate(TAU / 8); R4(-3, -q - 2, 6, 6, C.k); } cerchio(0, 0, q, C.k); cerchio(0, 0, q * .45, C.i); }); } }
-  R4(o.x, y, o.w, o.h + h, null, C.k, 2.5); linea([[o.x, y + o.h], [o.x + o.w, y + o.h]], C.k, 2); linea([[o.x + 2, y + 2], [o.x + o.w - 2, y + 2]], C.w, 1.5);
+  let s = (o.seme || 1) + 3; const rr = () => (s = (s * 16807 + 7) % 2147483647) / 2147483647, a = tr([o.x, o.y]), b = tr([o.x + o.w, o.y + o.h]), x = Math.round(a[0]), y = Math.round(a[1]) - 9, w = Math.round(b[0]) - x, h = Math.round(b[1]) - 9 - y;
+  if (o.tipo === 'barriera') { box(x, y + 2, w, h, o.flash > 0 ? C.w : C.g, C.k); box(x, y + h + 1, w, 8, C.k); testo('ABCDEFGHKMNPRS'[(o.seme || 0) % 14], x + w / 2, y + 6, o.ttl < 1.5 && Math.floor(G.t * 8) % 2 ? C.w : C.k, { al: 'c', gr: 1 }); return; }
+  box(x, y + h - 1, w, 10, C.k); for (let i = x + 2; i < x + w - 1; i += 2) box(i, y + h + 1, 1, 4 + Math.floor(rr() * 4), C.g); box(x, y, w, h, C.g, C.k); box(x + 1, y + 1, w - 2, 1, C.w);
+  if (R.tipo === 'archivio') { const v = h > w, n = (v ? h : w) - 4; let p = 0; while (p < n - 1) { const q = Math.min(n - p, 2 + Math.floor(rr() * 3)), t = rr(), c = t < .28 ? C.w : t < .5 ? C.i : t < .6 ? C.g : C.k; if (v) box(x + 2, y + 2 + p, w - 4, q, c); else box(x + 2 + p, y + 3, q, h - 5, c); p += q; if (p < n) { if (v) box(x + 2, y + 2 + p, w - 4, 1, C.k); else box(x + 2 + p, y + 3, 1, h - 5, C.k); } p++; } }
+  else if (R.tipo === 'serra') { box(x + 2, y + 3, w - 4, h - 5, C.k); const R1 = R0; ritaglia(x + 2, y + 3, w - 4, h - 5); for (let i = 0; i < w * h / 26; i++) { const u = x + 3 + rr() * (w - 6), v = y + 4 + rr() * (h - 6), c = rr() < .5 ? C.i : C.g, d = rr() < .5 ? 1 : -1; for (let q = 0; q < 4; q++) { pt(Math.floor(u) + q * d, Math.floor(v) - q, c); if (q && q < 3) pt(Math.floor(u) + q * d + 1, Math.floor(v) - q, c); } } R0 = R1; }
+  else { const v = h > w, n = Math.max(1, Math.round(Math.max(w, h) / 16)), q = Math.min(5, Math.min(w, h) * .36); for (let i = 0; i < n; i++) { const cx = v ? x + w / 2 : x + (i + .5) * w / n, cy = v ? y + (i + .5) * h / n : y + h / 2 + .5, t = G.t * (i % 2 ? .7 : -.7); for (let j = 0; j < 6; j++) { const a = t + j / 6 * TAU; box(Math.round(cx + Math.cos(a) * q - 1), Math.round(cy + Math.sin(a) * q - 1), 2, 2, C.k); } disco(cx, cy, q, q, C.k); disco(cx, cy, q * .45, q * .45, C.i); } }
 }
 
-/* ---------- segnali ---------- */
-function formaTele(t) { g.beginPath(); if (t.k === 'cerchio') { g.arc(t.x, t.y, t.r, 0, TAU); return; } const c = Math.cos(t.a || 0), s = Math.sin(t.a || 0), a = t.c ? -t.w / 2 : 0, b = a + t.w, h = t.h / 2; [[a, -h], [b, -h], [b, h], [a, h]].forEach(([u, v], i) => { const x = t.x + u * c - v * s, y = t.y + u * s + v * c; i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); }
-function disegnaTele(R) {
-  if (!R.tele.length) return; g.save(); g.beginPath(); g.rect(AX0, AY0, AX1 - AX0, AY1 - AY0); g.clip();
-  for (const e of R.nem) if (e.tipo === 'correttore' && e.st !== 'nasce') { g.beginPath(); g.rect(AX0, AY0, AX1 - AX0, AY1 - AY0); g.arc(e.x, e.y, 105, 0, TAU, true); g.clip('evenodd'); }
+/* ---------- segnali d'attacco ---------- */
+let bianchetti = [];
+const cop = f => bianchetti.length ? (x, y) => { for (const b of bianchetti) if ((x - b[0]) ** 2 + (y - b[1]) ** 2 < 1521) return 0; return typeof f === 'function' ? f(x, y) : f; } : f;
+function puntiTele(t, k = 1) { const c = Math.cos(t.a || 0), s = Math.sin(t.a || 0), a = t.c ? -t.w / 2 * k : 0, b = t.c ? t.w / 2 * k : t.w * k, h = t.h / 2 * (t.c ? k : 1); return [[a, -h], [b, -h], [b, h], [a, h]].map(([u, v]) => [t.x + u * c - v * s, t.y + u * s + v * c]); }
+function disegnaTele(R, oltre) {
+  if (!R.tele.length) return; ritaglia(...AR); mondo(); bianchetti = R.nem.filter(e => e.tipo === 'correttore' && e.st !== 'nasce').map(e => tr([e.x, e.y])); const v = f => oltre ? (x, y) => oltre(x, y) ? (typeof f === 'function' ? f(x, y) : f) : 0 : f, F1 = f => v(cop(f));
   for (const t of R.tele) {
-    const f = 1 - Math.max(0, t.t) / t.d;
-    if (t.k === 'tuttotranne') { g.save(); g.beginPath(); g.rect(AX0, AY0, AX1 - AX0, AY1 - AY0); for (const s of t.salvi) { g.moveTo(s.x + s.r, s.y); g.arc(s.x, s.y, s.r, 0, TAU, true); } g.clip('evenodd'); tratteggio(AX0, AY0, AX1 - AX0, AY1 - AY0, 18 - f * 8, C.r, 2 + f * 5); g.restore(); for (const s of t.salvi) { cerchio(s.x, s.y, s.r, null, C.k, 5); cerchio(s.x, s.y, s.r - 5, null, C.w, 3); testo('FERMACARTE', s.x, s.y + s.r + 18, 13, C.k, 'center', 900, g, C.w); } continue; }
-    g.save(); formaTele(t);
-    if (t.fino) { g.fillStyle = C.r; if (t.h < 10) g.fill(); else { g.strokeStyle = C.r; g.lineWidth = 2; g.stroke(); g.clip(); tratteggio(t.x - 540, t.y - 540, 1080, 1080, 14, C.r, 1.6); } g.restore(); continue; }
-    g.save(); g.clip(); const m = t.k === 'cerchio' ? t.r : Math.hypot(t.w, t.h); tratteggio(t.x - m, t.y - m, m * 2, m * 2, 9, C.r, 1.6 + f * 3.4);
-    if (!t.muto) { g.fillStyle = C.r; if (t.k === 'cerchio') cerchio(t.x, t.y, t.r * f, C.r); else { const q = { ...t }; if (t.c) { q.w *= f; q.h *= f; } else q.w *= f; formaTele(q); g.fillStyle = C.r; g.fill(); } } g.restore();
-    formaTele(t); g.strokeStyle = C.k; g.lineWidth = 4; g.stroke(); g.strokeStyle = C.r; g.lineWidth = 2.4; g.stroke(); g.restore();
+    const f = 1 - Math.max(0, t.t) / t.d, tr1 = tratto(C.r, 4, f > .66 ? 3 : f > .33 ? 2 : 1);
+    if (t.k === 'tuttotranne') { const S1 = t.salvi.map(s => [...tr([s.x, s.y]), (s.r * ZOOM) ** 2]); box(...AR, F1((x, y) => S1.some(s => (x - s[0]) ** 2 + (y - s[1]) ** 2 < s[2]) ? 0 : tr1(x, y))); for (const s of t.salvi) { cerchio(s.x, s.y, s.r, null, C.k, 2); cerchio(s.x, s.y, s.r - 5, null, C.w); tw('FERMACARTE', s.x, s.y + s.r + 24, C.k, { bo: C.w }); } continue; }
+    if (t.k === 'cerchio') { cerchio(t.x, t.y, t.r, F1(tr1)); if (!t.muto) cerchio(t.x, t.y, t.r * f, F1(C.r)); cerchio(t.x, t.y, t.r + 3, null, F1(C.k)); cerchio(t.x, t.y, t.r, null, F1(C.r)); continue; }
+    if (t.fino && t.h < 10) { linea([[t.x, t.y], [t.x + Math.cos(t.a) * t.w, t.y + Math.sin(t.a) * t.w]], F1((x, y) => (x + y + Math.floor(G.t * 30)) % 4 < 3 ? C.r : 0)); continue; }
+    poli(puntiTele(t), F1(tr1)); if (!t.muto) poli(puntiTele(t, f), F1(C.r)); poli(puntiTele(t), null, F1(C.r)); if (!t.muto) { const b = { ...t, h: t.h + 5, w: t.w + (t.c ? 5 : 2) }; poli(puntiTele(b), null, F1(C.k)); }
   }
-  g.restore();
+  tutto();
 }
 
 /* ---------- personaggi ---------- */
-const ombra = (x, y, r) => { g.beginPath(); g.ellipse(x + 3, y + 2, r * 1.15, r * .5, 0, 0, TAU); g.fillStyle = C.g; g.fill(); };
-function legatore(p) {
-  const { x, y } = p, a = p.ang, dx = Math.cos(a), su = Math.sin(a) < -0.45, corre = Math.hypot(p.vx, p.vy) > 30, sw = p.sw ? p.sw.t / p.sw.d : 1, b = corre ? Math.abs(Math.sin(p.passo)) * 3 : Math.sin(G.t * 2.4) * .8, inc = clamp(p.vx / 260, -1, 1) * 0.14;
-  if (p.inv > 0 && p.dash <= 0 && p.inv < 0.75 && Math.floor(G.t * 16) % 2 && !G.trans) return;
-  ombra(x, y, 14); g.beginPath(); g.ellipse(x, y + 1, 21, 10, 0, 0, TAU); g.strokeStyle = C.k; g.lineWidth = 5; g.stroke(); g.strokeStyle = C.w; g.lineWidth = 2.6; g.stroke();
-  conT(x, y, p.dash > 0 ? clamp(p.dvx / 900, -1, 1) * .5 : inc, p.dash > 0 ? 1.12 : 1, p.dash > 0 ? .86 : 1, () => {
-    const pasG = corre ? Math.sin(p.passo) * 5 : 0; R4(-8 + pasG * .5, -10, 6, 11 - Math.max(0, pasG * .5), C.k); R4(2 - pasG * .5, -10, 6, 11 - Math.max(0, -pasG * .5), C.k);
-    g.translate(0, -b); const col = p.flash > 0 ? C.r : C.k;
-    // cappotto a dorso di libro
-    poli([[-11, -34], [11, -34], [15 - inc * 20, -6], [-15 - inc * 20, -6]], col, C.w, 1.6); poli([[-11, -34], [11, -34], [15 - inc * 20, -6], [-15 - inc * 20, -6]], col, null);
-    if (su) { for (let i = 0; i < 4; i++) linea([[-9 - i, -29 + i * 6], [9 + i, -29 + i * 6]], C.w, 1.8); }
-    else { const o = dx * 3; R4(-6 + o, -31, 12, 15, C.w, C.g, 1.5); for (let i = 0; i < 3; i++) R4(-3.5 + o, -28 + i * 4, i === 2 ? 4 : 7, 1.4, C.k); linea([[-13, -10], [13, -10]], C.g, 1.6); }
-    cerchio(0, -41, 8.5, C.w, C.k, 2.4); if (!su) R4(-7 + dx * 3, -44, 14 - Math.abs(dx) * 2, 5, C.k); else R4(-2, -49, 4, 15, C.k); R4(-9, -51, 18, 4, C.k);
-  });
-  // stecca d'osso
-  if (!p.sw) conT(x + dx * 11, y - 20 + Math.sin(a) * 5, a + 1.9 * (dx < 0 ? -1 : 1), 1, 1, () => poli([[-3, -3.5], [30, -3.5], [38, 0], [30, 3.5], [-3, 3.5]], C.w, C.k, 2.2));
-  else { const s = p.sw, dir = s.c % 2 ? -1 : 1, q = s.c === 2 ? clamp(sw * 1.7, 0, 1) : clamp(sw * 1.9, 0, 1), aa = s.a + dir * (-s.arco / 2 + s.arco * q); arco(s, x, y - 12, dir, q, sw); conT(x + Math.cos(aa) * 12, y - 16 + Math.sin(aa) * 12, aa, 1, 1, () => poli([[-6, -4], [s.r - 28, -5], [s.r - 14, 0], [s.r - 28, 5], [-6, 4]], C.w, C.k, 2.4)); }
-  if (p.scudo) { conT(x, y - 22, G.t * .8, 1, 1, () => { for (let i = 0; i < 4; i++) { g.rotate(TAU / 4); R4(-9, -34, 18, 5, C.w, C.k, 1.6); } }); }
+const ombra = (x, y, r) => ellisse(x + 2, y + 1, r * 1.2, r * .5, scacchi(C.g));
+function legatore(p, k = 1) {
+  const { x, y } = p, a = p.ang, dx = Math.cos(a), corre = Math.hypot(p.vx, p.vy) > 30, sw = p.sw ? p.sw.t / p.sw.d : 1; if (p.inv > 0 && p.dash <= 0 && p.inv < 0.75 && Math.floor(G.t * 16) % 2 && !G.trans) return;
+  ellisse(x, y + 1, 23, 11, scacchi(C.g), C.k); ellisse(x, y + 1, 20, 8, null, C.w); const q = tr([x, y]), fr = corre ? Math.floor(p.passo * 1.1) % 4 : 0, L = [SPR.g0, SPR.g1, SPR.g0, SPR.g2][fr], S1 = Math.sin(a) < -.6 ? SPR.legB : Math.abs(dx) > .55 ? SPR.legL : SPR.legF, o = { f: dx < 0, k, t: p.flash > 0 ? TINTE.ferito : TINTE.norm }, b = corre ? fr % 2 : Math.floor(G.t * 1.6) % 2 ? 1 : 0;
+  stampaSprite(L, q[0], q[1] + 1, o); const lx = p.dash > 0 ? Math.sign(p.dvx) * 2 : 0; stampaSprite(S1, q[0] + lx, q[1] - 1 * k + (p.dash > 0 ? 2 : corre ? -b : b ? 0 : -1) * k, o);
+  const kk = k / 1; if (!p.sw) conT(x + dx * 14 * kk, y - 20 * kk, a + 1.9 * (dx < 0 ? -1 : 1), kk, kk, () => poli([[-4, -3], [28, -3], [36, 0], [28, 4], [-4, 4]], C.w, C.k));
+  else { const s = p.sw, dir = s.c % 2 ? -1 : 1, u = clamp(sw * 1.8, 0, 1), aa = s.a + dir * (-s.arco / 2 + s.arco * u); fendente(s, x, y - 12, dir, u, sw); conT(x + Math.cos(aa) * 12, y - 16 + Math.sin(aa) * 12, aa, 1, 1, () => poli([[-4, -4], [s.r - 28, -4], [s.r - 12, 0], [s.r - 28, 5], [-4, 5]], C.w, C.k)); }
+  if (p.scudo) for (let i = 0; i < 4; i++) conT(x, y - 24, G.t * .9 + i * TAU / 4, 1, 1, () => R4(-9, -40, 18, 7, C.w, C.k));
 }
-function arco(s, x, y, dir, q, sw) {
-  if (sw > .8) return; const r1 = s.r, r0 = s.r * (s.c === 2 ? .45 : .62) + sw * 22, a0 = s.a - dir * s.arco / 2, a1 = s.a + dir * (-s.arco / 2 + s.arco * q), n = 12, P = [];
-  for (let i = 0; i <= n; i++) { const a = lerp(a0, a1, i / n); P.push([x + Math.cos(a) * r1, y + Math.sin(a) * r1]); } for (let i = n; i >= 0; i--) { const f = i / n, a = lerp(a0, a1, f), r = lerp(r1 - 3, r0, f); P.push([x + Math.cos(a) * r, y + Math.sin(a) * r]); }
-  poli(P, C.w, C.k, s.c === 2 ? 4 : 2.4);
+function fendente(s, x, y, dir, q, sw) {
+  if (sw > .8) return; const r1 = s.r, r0 = s.r * (s.c === 2 ? .45 : .62) + sw * 22, a0 = s.a - dir * s.arco / 2, a1 = s.a + dir * (-s.arco / 2 + s.arco * q), n = 10, P = [], I = []; for (let i = 0; i <= n; i++) { const a = lerp(a0, a1, i / n); P.push([x + Math.cos(a) * r1, y + Math.sin(a) * r1]); I.unshift([x + Math.cos(a) * lerp(r1 - 3, r0, i / n), y + Math.sin(a) * lerp(r1 - 3, r0, i / n)]); }
+  poli(P.concat(I), sw > .5 ? scacchi(C.w) : C.w, C.k, s.c === 2 ? 2 : 1);
 }
-const bianco = e => e.flash > 0;
-const DIS = {
-  manichino(e) { R4(-3, -14, 6, 14, C.k); R4(-15, -42, 30, 30, bianco(e) ? C.w : C.i, C.k, 2.5); linea([[-15, -42], [15, -12]], C.k, 1.5); linea([[15, -42], [-15, -12]], C.k, 1.5); cerchio(0, -27, 7, C.w, C.k, 2); },
-  sgualcito(e) { const w = Math.sin(e.passo) * 2, P = [[-14, -9], [-17, -22], [-8, -34 + w], [3, -30], [11, -37 - w], [17, -22], [13, -8], [2, -4]]; linea([[-6, -6], [-8 + w * 2, 1]], C.k, 3); linea([[6, -6], [8 - w * 2, 1]], C.k, 3); poli(P, bianco(e) ? C.w : C.k, C.k, 2); if (!bianco(e)) { linea([P[1], [-3, -20], P[4]], C.g, 1.4); linea([[-3, -20], P[6]], C.g, 1.4); linea([[-3, -20], P[2]], C.g, 1.4); } const c = Math.cos(e.ang) * 5; R4(-6 + c, -23, 12, 5, e.st === 'carica' ? C.r : C.w); },
-  punzone(e) { const w = Math.sin(e.passo) * 2; R4(-8 + w, -5, 5, 6, C.k); R4(3 - w, -5, 5, 6, C.k); R4(-11, -42, 22, 38, bianco(e) ? C.w : C.k, C.k, 2); poli([[-11, -42], [-6, -48], [16, -48], [11, -42]], C.g, C.k, 1.6); poli([[11, -42], [16, -48], [16, -10], [11, -4]], C.g, C.k, 1.6); g.save(); g.scale(-1, 1); testo('RKEGS'[e.id % 5], 0, -17, 21, e.st === 'mira' ? C.r : bianco(e) ? C.k : C.w, 'center', 900); g.restore(); },
-  rullo(e) { const a = e.st === 'corsa' || e.st === 'carica' ? e.pa : e.ang; conT(0, -14, a, 1, 1, () => { R4(-6, -29, 12, 58, C.g, C.k, 2); R4(-14, -24, 28, 48, bianco(e) ? C.w : C.k, C.k, 2); for (let i = 0; i < 3; i++) { const q = ((e.passo * 3 + i * 9) % 27) - 13; linea([[q, -22], [q, 22]], e.st === 'carica' || e.st === 'corsa' ? C.r : C.g, 2.4); } }); },
-  correttore(e) { for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .3, l = 20 + Math.sin(e.passo * 2 + i * 2) * 3; linea([[Math.cos(a) * 7, -14 + Math.sin(a) * 5], [Math.cos(a) * 16, -24 + Math.sin(a) * 7], [Math.cos(a) * l, Math.sin(a) * 9]], C.k, 2.4); } cerchio(0, -16, 11, bianco(e) ? C.k : C.w, C.k, 2.8); g.beginPath(); g.moveTo(-5, -12); g.bezierCurveTo(-6, -24, 7, -24, 4, -15); g.bezierCurveTo(2, -8, -4, -16, 6, -20); g.strokeStyle = C.k; g.lineWidth = 1.8; g.stroke(); },
-  timbro(e) { g.translate(0, -e.z); R4(-22, -14, 44, 14, bianco(e) ? C.w : C.k, C.k, 2); R4(-22, -3, 44, 4, e.st === 'salto' ? C.r : C.g); R4(-6, -34, 12, 21, C.g, C.k, 2); cerchio(0, -41, 11, bianco(e) ? C.w : C.k, C.k, 2); R4(-6, -44, 12, 4, C.w); },
-  cesoia(e) { const ap = e.st === 'carica' ? .55 : e.st === 'balzo' ? .08 : .3 + Math.sin(G.t * 9) * .12; conT(0, -14, e.ang, 1, 1, () => { for (const s of [-1, 1]) { g.save(); g.rotate(s * ap); poli([[-4, -3 * s], [30, 0], [-4, 4 * s]], bianco(e) || s > 0 ? C.w : C.g, C.k, 2); g.restore(); cerchio(-12, 7 * s, 6, null, C.k, 3.4); } cerchio(0, 0, 3.4, e.st === 'cammina' ? C.k : C.r); }); },
-  compositore(e) { const s = Math.sin(e.passo) * 1.5, w = bianco(e); poli([[-13, -48], [13, -48], [21 + s, 0], [-21 + s, 0]], w ? C.w : C.k, C.k, 2); if (!w) for (let i = -2; i <= 2; i++) linea([[i * 5, -40], [i * 8 + s, -2]], C.g, 1.3); R4(-12, -72, 24, 27, C.g, C.k, 2.6); for (let i = 1; i < 4; i++) linea([[-10, -72 + i * 6.6], [10, -72 + i * 6.6]], C.k, 1.8); R4(-15, -76, 30, 6, C.k); const u = e.st === 'compone' ? -20 : 0; R4(14, -36 + u, 26, 8, C.w, C.k, 2); for (let i = 0; i < 4; i++) R4(17 + i * 6, -40 + u, 4, 6, e.st === 'compone' ? C.r : C.k); },
-  refuso(e) { const j = () => (Math.random() - .5) * 1.6, w = Math.sin(e.passo) * 5, L = [['O', 0, -30, 20], [['R', 'S', 'E'][e.id % 3], 0, -11, 25], ['/', -7 - w * .4, 2, 17], ['\\', 7 + w * .4, 2, 17], ['f', -14, -13, 17], ['l', 14, -13, 17]]; for (const [c, x, y, s] of L) testo(c, x + j(), y + j(), s, bianco(e) ? C.w : C.r, 'center', 900, g, C.k); }
-};
+/* corpo di un nemico a (x, y) logici; d = dissolvenza */
+function corpo(e, d = 0) {
+  const x = e.x + (e.stun > 0 && !e.yank && !d ? Math.sin(G.t * 50) * 3 : 0), y = e.y - (e.z || 0), al = e.st === 'carica' || e.st === 'mira' || e.st === 'salto' || e.st === 'compone' || e.st === 'balzo' || e.st === 'corsa', t = e.flash > 0 ? TINTE.lampo : al ? TINTE.tele : TINTE.norm, f = Math.cos(e.ang || 0) < 0, b = Math.floor((e.passo || 0) * .9) % 2, o = { t, f, d }, n = e.st === 'nasce' ? { ...o, d: clamp(e.t / .25, 0, .95) } : o, trema = al && e.st !== 'balzo' && Math.floor(G.t * 22) % 2 ? 3 : 0;
+  switch (e.tipo) {
+    case 'manichino': sprW(SPR.manich, x, y, n); return;
+    case 'sgualcito': sprW(SPR.sgua, x + trema, y - b * 2.7, n); return;
+    case 'punzone': { sprW(SPR.punz, x, y - b * 2.7, n); if (d < .4 && e.st !== 'nasce') { const p = tr([x, y - b * 2.7]), q = glifo('RKEGS'[e.id % 5]), c = al ? C.r : e.flash > 0 ? C.k : C.w; for (let i = 0; i < 5; i++) for (let j = 0; j < 7; j++) if ((q.b[4 - i] || 0) >> j & 1) pt(Math.round(p[0]) - 4 + i, Math.round(p[1]) - 10 + j, c); } return; }
+    case 'correttore': sprW(SPR.corr, x, y - 2, { ...n, f: b, t: e.flash > 0 ? TINTE.lampo : e.cura ? TINTE.tele : TINTE.norm }); return;
+    case 'timbro': sprW(SPR.timb, x, y, n); return;
+    case 'compositore': { sprW(SPR.comp, x, y - b * 1.4, n); if (d < .3) sprW(SPR.asta, x + (f ? -28 : 28), y - (e.st === 'compone' ? 50 : 26), { t, f }); return; }
+    case 'refuso': { const p = tr([x, y]), w = b ? 1 : 0, j = Math.floor(G.t * 14 + e.id) % 5 === 0 ? 1 : 0, c = e.flash > 0 ? C.w : C.r, k = { bo: C.k, al: 'c' }; if (d > .5) return; testo('/', p[0] - 2 - w, p[1] - 6, c, { bo: C.k }); testo('\\' in F ? '\\' : 'l', p[0] + 2 + w, p[1] - 6, c, { bo: C.k }); testo(['R', 'S', 'E'][e.id % 3], p[0] + j, p[1] - 12, c, { ...k, gr: 1 }); testo('o', p[0] - j, p[1] - 20, c, k); return; }
+    case 'rullo': { const a = e.st === 'corsa' || e.st === 'carica' ? e.pa : e.ang || 0, fl = e.flash > 0; if (d) { R4(x - 20, y - 30, 40, 30, retino(C.k, 1 - d)); return; } conT(x + trema, y - 14, a, 1, 1, () => { R4(-6, -31, 12, 62, C.g, C.k); R4(-15, -25, 30, 50, fl ? C.w : C.k, C.k); for (let i = 0; i < 3; i++) { const q = (((e.passo || 0) * 3 + i * 9) % 27) - 13; linea([[q, -22], [q, 22]], al ? C.r : fl ? C.k : C.g); } }); return; }
+    case 'cesoia': { const ap = e.st === 'carica' ? .6 : e.st === 'balzo' ? .1 : .32 + (Math.floor(G.t * 8) % 2) * .14; if (d) { R4(x - 16, y - 28, 34, 26, retino(C.k, 1 - d)); return; } conT(x, y - 14, e.ang || 0, 1, 1, () => { for (const s of [-1, 1]) { conT(0, 0, s * ap, 1, 1, () => poli([[-5, -4 * s], [34, 0], [-5, 5 * s]], al ? C.r : e.flash > 0 || s > 0 ? C.w : C.g, C.k)); cerchio(-14, 9 * s, 8, null, C.k, 2); } R4(-3, -3, 7, 7, C.k); }); return; }
+  }
+}
 function disegnaNemico(e, R) {
-  if (e.boss) return disegnaBoss(e, R); if (!e.z) ombra(e.x, e.y, e.r); else { cerchio(e.x, e.y, e.r * .7, C.g); }
-  const n = e.st === 'nasce' ? clamp(1 - e.t / .25, .1, 1) : 1; conT(e.x + (e.stun > 0 && !e.yank ? Math.sin(G.t * 50) * 1.5 : 0), e.y, 0, e.yank ? .85 : 1, n * (e.st === 'carica' ? .88 : e.yank ? 1.15 : 1), () => (DIS[e.tipo] || DIS.manichino)(e));
-  const alt = e.tipo === 'compositore' ? 84 : e.tipo === 'timbro' ? 58 + e.z : 54;
-  if (e.stun > 0.05 && !e.yank) for (let i = 0; i < 3; i++) { const a = G.t * 5 + i * 2.1; R4(e.x + Math.cos(a) * 15 - 3, e.y - alt + 8 + Math.sin(a) * 4 - 3, 6, 6, C.k, C.w, 1); }
-  if (e.hp < e.max && e.tipo !== 'manichino') { const w = e.elite ? 50 : 30; R4(e.x - w / 2 - 1, e.y - alt - 1, w + 2, 6, C.w, C.k, 1.4); R4(e.x - w / 2, e.y - alt, w * clamp(e.hp / e.max, 0, 1), 4, C.k); }
-  if (e.blo > 0) for (let i = 0; i < Math.min(e.blo, 8); i++) goccia(e.x - 14 + i * 4.2, e.y - 2 + Math.sin(i * 2 + G.t * 3) * 2, 3.4 + (i % 3), i * 7);
+  if (e.boss) return disegnaBoss(e, R); ombra(e.x, e.y, e.z ? e.r * .7 : e.r); corpo(e);
+  if (sin('errata') && inRefuso(e) && e.tipo !== 'refuso') { const p = tr([e.x, e.y]), q = Math.floor(G.t * 9 + e.id); for (let i = 0; i < 3; i++) box(Math.round(p[0]) - 8 + (q * 5 + i * 7) % 14, Math.round(p[1]) - 3 - (q * 3 + i * 5) % 14, 4, 1, C.r); }
+  const alt = e.tipo === 'compositore' ? 78 : e.tipo === 'timbro' ? 44 + e.z : 46; if (e.stun > .05 && !e.yank) for (let i = 0; i < 3; i++) { const a = G.t * 5 + i * 2.1; R4(e.x + Math.cos(a) * 17 - 3, e.y - alt + Math.sin(a) * 5 - 3, 6, 6, C.w, C.k); }
+  const p = tr([e.x, e.y - alt - 4]); if (e.hp < e.max && e.tipo !== 'manichino') { const w = e.elite ? 24 : 14, x = Math.round(p[0]) - (w >> 1), y = Math.round(p[1]) - 2; box(x - 1, y - 1, w + 2, 4, C.w, C.k); box(x, y, Math.max(1, Math.round(w * clamp(e.hp / e.max, 0, 1))), 2, C.k); }
+  if (e.blo > 0) for (let i = 0; i < Math.min(e.blo, 8); i++) { const q = tr([e.x - 14 + i * 4.4, e.y - 2]); box(Math.round(q[0]), Math.round(q[1]) - (i + Math.floor(G.t * 4)) % 3, 1 + i % 2, 2, C.k); }
 }
 function disegnaBoss(b, R) {
   const w = b.w, h = b.h, fl = b.flash > 0;
   if (b.tipo === 'torchio') {
-    const y = b.y - b.z; 
-    g.save(); g.beginPath(); g.rect(AX0 - 12, 66, AX1 - AX0 + 24, 640); g.clip(); R4(b.x - 26, 60, 52, Math.max(0, y - h / 2 - 60), C.g, C.k, 3); for (let q = 64 + (b.z % 14); q < y - h / 2; q += 14) linea([[b.x - 26, q + 8], [b.x + 26, q]], C.k, 3);
-    if (b.z > 60) { /* sollevato: lastra di vetro, si vede chi c'è sotto */ R4(b.x - w / 2, y - h / 2 - 22, w, h, null, C.k, 6); R4(b.x - w / 2, y - h / 2 - 22, w, h, null, C.w, 2); R4(b.x - w / 2, y + h / 2 - 22, w, 24, C.k, C.k, 3); linea([[b.x - w / 2 + 20, y + h / 2 - 34], [b.x - w / 2 + 70, y - h / 2 - 8]], C.w, 3); linea([[b.x - w / 2 + 36, y + h / 2 - 34], [b.x - w / 2 + 86, y - h / 2 - 8]], C.w, 3); g.restore(); return; }
-    R4(b.x - w / 2, y - h / 2 - 22, w, h, fl ? C.w : C.g, C.k, 3); R4(b.x - w / 2, y + h / 2 - 22, w, 24, C.k, C.k, 3); for (let i = 0; i < 24; i++) linea([[b.x - w / 2 + 6 + i * 10.4, y + h / 2 - 18], [b.x - w / 2 + 6 + i * 10.4, y + h / 2 - 5]], C.g, 1.4);
-    R4(b.x - w / 2 + 16, y - h / 2 - 8, w - 32, h - 28, C.k); testo('IMPRIMATUR', b.x, y + 1, 27, fl ? C.k : C.w, 'center', 900, g); cerchio(b.x, y - h / 2 + 8, 20, C.i, C.k, 4); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + b.z * .05; cerchio(b.x + Math.cos(a) * 12, y - h / 2 + 8 + Math.sin(a) * 12, 2.6, C.k); }
-    if (b.st === 'giu' && b.t > .9) testo('A TIRO', b.x, y + h / 2 + 24, 15, C.k, 'center', 900, g, C.w); g.restore(); return;
+    const y = b.y - b.z, x0 = b.x - w / 2; ritaglia(77, 24, 398, 225); R4(b.x - 26, 62, 52, Math.max(4, y - h / 2 - 78), C.g, C.k); for (let q = 66 + (b.z % 14); q < y - h / 2 - 16; q += 14) linea([[b.x - 24, q + 8], [b.x + 24, q]], C.k);
+    if (b.z > 60) { R4(x0, y - h / 2 - 22, w, h, null, C.k); R4(x0 + 3, y - h / 2 - 19, w - 6, h - 6, null, C.w); R4(x0, y + h / 2 - 22, w, 24, C.k); for (const s of [0, 16]) linea([[x0 + 20 + s, y + h / 2 - 34], [x0 + 70 + s, y - h / 2 - 8]], C.w); tutto(); return; }
+    R4(x0, y - h / 2 - 22, w, h, fl ? C.w : C.g, C.k); R4(x0, y + h / 2 - 22, w, 24, C.k); for (let i = 0; i < 30; i++) R4(x0 + 6 + i * 8, y + h / 2 - 16, 2.7, 13, C.g); R4(x0 + 14, y - h / 2 - 10, w - 28, h - 24, fl ? C.i : C.k); cerchio(b.x, y - h / 2 + 10, 19, C.i, C.k); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + b.z * .05; R4(b.x + Math.cos(a) * 11 - 1, y - h / 2 + 10 + Math.sin(a) * 11 - 1, 3, 3, C.k); } tw('IMPRIMATUR', b.x, y + 24, fl ? C.k : C.w, { gr: 1 });
+    if (b.st === 'giu' && b.t > .9) tw('A TIRO', b.x, y + h / 2 + 30, C.k, { bo: C.w, gr: 1 }); tutto(); return;
   }
+  ombraBlocco({ x: b.x - w / 2, y: b.y - h / 2, w, h }); const x = b.x, y = b.y;
   if (b.tipo === 'linotype') {
-    const x = b.x, y = b.y, j = b.st === 'riposa' ? 0 : Math.sin(G.t * 40) * 1.4; ombraBlocco({ x: x - w / 2, y: y - h / 2, w, h }); R4(x - w / 2, y - h / 2 - 16 + j, w, h, fl ? C.w : C.g, C.k, 3); R4(x - w / 2, y + h / 2 - 16 + j, w, 18, C.k);
-    for (let i = 0; i < 12; i++) for (let k = 0; k < 2; k++) cerchio(x - 82 + i * 15 + k * 5, y + 2 + k * 14 + j, 5, 'ETAOIN'[(i + b.q) % 6] === 'E' ? C.w : C.k, C.k, 1);
-    R4(x - 96, y - h / 2 - 8 + j, 192, 26, C.k); testo('ETAOIN SHRDLU', x, y - h / 2 + 12 + j, 19, b.st === 'righe' ? C.r : C.w, 'center', 900); for (const s of [-1, 1]) { R4(x + s * (w / 2 - 10) - 10, y - h / 2 - 40 + j, 20, 40, C.k); cerchio(x + s * (w / 2 - 10), y - h / 2 - 42 + j, 14, C.i, C.k, 4); } return;
+    const j = b.st === 'riposa' ? 0 : Math.floor(G.t * 20) % 2 * 2.7; for (const s of [-1, 1]) { R4(x + s * (w / 2 - 12) - 10, y - h / 2 - 30 + j, 20, 34, C.k); cerchio(x + s * (w / 2 - 12), y - h / 2 - 28 + j, 14, C.i, C.k, 2); } R4(x - w / 2, y - h / 2 - 12 + j, w, h, fl ? C.w : C.g, C.k); R4(x - w / 2, y + h / 2 - 14 + j, w, 18, C.k); for (let i = 0; i < 14; i++) for (let k = 0; k < 2; k++) R4(x - 92 + i * 13.4 + k * 5, y + 4 + k * 11 + j, 8, 8, (i * 5 + b.q) % 7 === 0 ? C.w : C.k);
+    R4(x - 104, y - h / 2 - 6 + j, 208, 30, C.k); tw('ETAOIN SHRDLU', x, y - h / 2 + 19 + j, b.st === 'righe' ? C.r : C.w); return;
   }
-  const x = b.x, y = b.y; ombraBlocco({ x: x - w / 2, y: y - h / 2, w, h: h - 4 }); for (const s of [-1, 1]) R4(x + s * (w / 2 + 6) - 9, y - 26, 18, 52, C.g, C.k, 3);
-  R4(x - w / 2, y - h / 2 - 10, w, h + 8, fl ? C.w : C.k, C.k, 3); g.save(); g.beginPath(); g.rect(x - w / 2, y - h / 2 - 10, w, h + 8); g.clip();
-  for (let i = 0; i < 6; i++) { const f = ((i / 6 + b.passo * .05) % 1 + 1) % 1, q = y - 6 - Math.cos(f * Math.PI) * h / 2; linea([[x - w / 2, q], [x + w / 2, q]], C.g, 1 + Math.sin(f * Math.PI) * 2.4); if (i % 2) testo('ULTIMA EDIZIONE', x, q + 15, 11 + Math.sin(f * Math.PI) * 13, fl ? C.k : b.st === 'spirale' || b.mossa === 'corre' && b.st === 'rulla' ? C.r : C.w, 'center', 900); } g.restore();
-  if (b.st === 'esposta' && b.t > 0) testo('A TIRO', x, y - h / 2 - 20, 15, C.k, 'center', 900, g, C.w);
+  for (const s of [-1, 1]) R4(x + s * (w / 2 + 6) - 9, y - 26, 18, 52, C.g, C.k); R4(x - w / 2, y - h / 2 - 10, w, h + 8, fl ? C.w : C.k, C.k); const q = tr([x - w / 2, y - h / 2 - 10]), pw = Math.round(w * ZOOM), ph = Math.round((h + 8) * ZOOM), qx = Math.round(q[0]), qy = Math.round(q[1]); ritaglia(qx + 1, Math.max(24, qy + 1), pw - 2, ph - 2); const al = b.st === 'spirale' || b.st === 'rulla' && b.mossa === 'corre';
+  for (let i = 0; i < 6; i++) { const f = ((i / 6 + b.passo * .05) % 1 + 1) % 1, yy = Math.round(qy + ph / 2 - Math.cos(f * Math.PI) * ph / 2); box(qx, yy, pw, 1, scacchi(C.g)); if (i % 2) testo('ULTIMA EDIZIONE', qx + pw / 2, yy + 3, fl ? C.k : al ? C.r : C.w, { al: 'c', gr: 1 }); } tutto();
+  if (b.st === 'esposta' && b.t > 0) tw('A TIRO', x, y - h / 2 - 16, C.k, { bo: C.w, gr: 1 });
 }
 
-/* ---------- effetti di stampa ---------- */
+/* ---------- effetti ---------- */
 function disegnaFx(R, sotto) {
   for (const f of R.fx) {
-    const q = f.t / f.d, u = 1 - q; if ((f.k === 'botta' || f.k === 'scatto') !== sotto) continue;
+    const q = f.t / f.d, u = 1 - q; if ((f.k === 'botta' || f.k === 'scatto' || f.k === 'dissolvi') !== sotto) continue;
     switch (f.k) {
-      case 'botta': if (f.s.k === 'tuttotranne') { g.save(); g.beginPath(); g.rect(AX0, AY0, AX1 - AX0, AY1 - AY0); for (const s of f.s.salvi) { g.moveTo(s.x + s.r, s.y); g.arc(s.x, s.y, s.r, 0, TAU, true); } g.fillStyle = C.w; g.fill('evenodd'); g.restore(); break; } formaTele(f.s); g.fillStyle = q > .5 ? C.r : C.w; g.fill(); g.strokeStyle = C.k; g.lineWidth = 3; g.stroke(); break;
-      case 'scatto': for (let i = 0; i < 4; i++) { const l = 130 * q, o = (i - 1.5) * 9; linea([[f.x - Math.sin(f.a) * o + Math.cos(f.a) * 130 * u, f.y - 16 + Math.cos(f.a) * o + Math.sin(f.a) * 130 * u], [f.x - Math.sin(f.a) * o + Math.cos(f.a) * (130 * u + l), f.y - 16 + Math.cos(f.a) * o + Math.sin(f.a) * (130 * u + l)]], i % 2 ? C.w : C.k, 3 * q + .5); } break;
-      case 'cenere': conT(f.x, f.y, f.rot + u * 3, 1, 1, () => R4(-f.s * q / 2, -f.s * q / 2, f.s * q, f.s * q * .7, C[f.col])); break;
-      case 'goccia': goccia(f.x, f.y, f.s * Math.min(1, q * 1.6), f.s * 9); break;
-      case 'anello': cerchio(f.x, f.y, f.r * (.4 + .6 * u), null, C.k, 5 * q); break;
-      case 'onda': cerchio(f.x, f.y, f.r * u, null, C.k, 16 * q + 1); cerchio(f.x, f.y, f.r * u * .94, null, C.w, 7 * q + 1); break;
-      case 'schianto': { const n = 7 + f.n * 2; for (let i = 0; i < n; i++) { const a = i / n * TAU + f.n, r0 = f.r * (.3 + u * .8), r1 = r0 + f.r * q * .9; linea([[f.x + Math.cos(a) * r0, f.y - 14 + Math.sin(a) * r0], [f.x + Math.cos(a) * r1, f.y - 14 + Math.sin(a) * r1]], i % 2 ? C.w : C.k, 7 * q); } if (q > .6) R4(f.x - f.r * .5, f.y - 14 - f.r * .5, f.r, f.r, C.w, C.k, 4); break; }
-      case 'taglio': conT(f.x, f.y, f.a, 1, 1, () => poli([[-32 * (.6 + u), 0], [0, -5 * q], [32 * (.6 + u), 0], [0, 5 * q]], C.w, C.k, 2)); break;
-      case 'sbavatura': conT(f.x, f.y, 0, 1, 1, () => { for (let i = 0; i < 6; i++) { const w = 34 + (f.seme * (i + 3) * 7 % 46), o = ((f.seme * (i + 1) * 13) % 40 - 20) + u * 26 * (i % 2 ? 1 : -1); R4(o - w / 2, -21 + i * 7, w * q, 5, i % 3 === 1 ? C.w : C.k); } }); break;
-      case 'blocchi': for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, r = f.r * (.35 + .65 * u), s = 17 * q + 2; R4(f.x + Math.cos(a) * r - s / 2, f.y + Math.sin(a) * r * .8 - s / 2, s, s, C.k, C.w, 1.5); } break;
-      case 'forma': { const z = Math.max(0, q - .6) * 700; R4(f.x - 40, f.y - 52 - z, 80, 54, C.g, C.k, 3); R4(f.x - 40, f.y + 2 - z, 80, 16, C.k); testo('Aa', f.x, f.y - 10 - z, 38, C.k, 'center', 900); break; }
-      case 'strappo': for (let i = 0; i < 4; i++) conT(f.x + (i - 1.5) * 16 * (.5 + u), f.y + (i % 2 ? 1 : -1) * 13 * u, i + u, 1, 1, () => R4(-6 * q, -4 * q, 12 * q, 8 * q, C.w, C.k, 1.5)); break;
-      case 'ferita': for (let i = 0; i < 5; i++) R4(f.x - 34 + (i % 2 ? 9 : -9) * u, f.y - 50 + i * 11, 68 * q, 3.5, C.r); break;
-      case 'caduta': conT(f.x, f.y + u * 26, u * 2, q, q, () => (DIS[f.tipo] || DIS.manichino)({ ...f, ang: 0, passo: 0, st: '', id: 1, flash: 0, z: 0 })); break;
+      case 'dissolvi': corpo({ ...f.e, st: '', flash: 0, z: 0, stun: 0, passo: 0 }, clamp(u, .06, .98)); break;
+      case 'botta': { const s = f.s, c = q > .5 ? C.r : C.w; ritaglia(...AR); if (s.k === 'tuttotranne') { const S1 = s.salvi.map(v => [...tr([v.x, v.y]), (v.r * ZOOM) ** 2]); box(...AR, (x, y) => S1.some(v => (x - v[0]) ** 2 + (y - v[1]) ** 2 < v[2]) || soglia(x, y) > q ? 0 : C.w); } else if (s.k === 'cerchio') cerchio(s.x, s.y, s.r, c, C.k); else poli(puntiTele(s), q > .5 ? c : retino(c, q * 2), C.k); tutto(); break; }
+      case 'scatto': for (let i = 0; i < 4; i++) { const l = 130 * q, o = (i - 1.5) * 10, c = Math.cos(f.a), s = Math.sin(f.a); linea([[f.x - s * o + c * 130 * u, f.y - 16 + c * o + s * 130 * u], [f.x - s * o + c * (130 * u + l), f.y - 16 + c * o + s * (130 * u + l)]], i % 2 ? C.w : C.k); } break;
+      case 'cenere': { const p = tr([f.x, f.y]), s = Math.max(1, Math.round(f.s * .42 * q)); box(Math.round(p[0]), Math.round(p[1]), s, s, C[f.col]); break; }
+      case 'goccia': { const p = tr([f.x, f.y]), s = Math.max(1, Math.round(f.s * .4 * Math.min(1, q * 1.6))); box(Math.round(p[0]), Math.round(p[1]), s, s, C.k); break; }
+      case 'anello': cerchio(f.x, f.y, f.r * (.4 + .6 * u), null, C.k, q > .5 ? 2 : 1); break;
+      case 'onda': ritaglia(...AR); cerchio(f.x, f.y, f.r * u, null, q > .4 ? C.k : scacchi(C.k), 1 + Math.round(5 * q)); cerchio(f.x, f.y, f.r * u * .94, null, C.w, 1 + Math.round(2 * q)); tutto(); break;
+      case 'schianto': { const n = 7 + f.n * 2; for (let i = 0; i < n; i++) { const a = i / n * TAU + f.n, r0 = f.r * (.3 + u * .8), r1 = r0 + f.r * q * .9; linea([[f.x + Math.cos(a) * r0, f.y - 14 + Math.sin(a) * r0], [f.x + Math.cos(a) * r1, f.y - 14 + Math.sin(a) * r1]], i % 2 ? C.w : C.k, q > .5 ? 2 : 1); } if (q > .6) R4(f.x - f.r * .5, f.y - 14 - f.r * .5, f.r, f.r, C.w, C.k); break; }
+      case 'scoppio': { const r = f.r * (.35 + .65 * u); cerchio(f.x, f.y, r, retino(C.k, q * 1.1)); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + f.x, s = 14 * q + 3; R4(f.x + Math.cos(a) * r - s / 2, f.y + Math.sin(a) * r * .85 - s / 2, s, s, C.k); } break; }
+      case 'taglio': conT(f.x, f.y, f.a, 1, 1, () => poli([[-34 * (.6 + u), 0], [0, -6 * q], [34 * (.6 + u), 0], [0, 6 * q]], C.w, C.k)); break;
+      case 'sbavatura': for (let i = 0; i < 6; i++) { const w = 34 + (f.seme * (i + 3) * 7 % 46), o = ((f.seme * (i + 1) * 13) % 40 - 20) + u * 26 * (i % 2 ? 1 : -1); R4(f.x + o - w / 2, f.y - 21 + i * 8, w * q, 5, i % 3 === 1 ? C.w : C.k); } break;
+      case 'blocchi': for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, r = f.r * (.35 + .65 * u), s = 17 * q + 3; R4(f.x + Math.cos(a) * r - s / 2, f.y + Math.sin(a) * r * .8 - s / 2, s, s, C.k, q > .3 ? C.w : C.k); } break;
+      case 'forma': { const z = Math.max(0, q - .6) * 700; R4(f.x - 40, f.y - 52 - z, 80, 54, C.g, C.k); R4(f.x - 40, f.y + 2 - z, 80, 16, C.k); tw('Aa', f.x, f.y - 12 - z, C.k, { k: 2 }); break; }
+      case 'strappo': for (let i = 0; i < 5; i++) { const p = tr([f.x + (i - 2) * 16 * (.5 + u), f.y + (i % 2 ? 1 : -1) * 18 * u]); box(Math.round(p[0]) - 1, Math.round(p[1]) - 1, 3, q > .4 ? 3 : 1, C.w, q > .4 ? C.k : null); } break;
+      case 'ferita': for (let i = 0; i < 5; i++) R4(f.x - 34 + (i % 2 ? 9 : -9) * u, f.y - 50 + i * 11, 68 * q, 3, C.r); break;
+      case 'caduta': corpo({ ...f, y: f.y + u * 30, ang: 0, passo: 0, st: '', id: 1, flash: 0, z: 0 }, u * .95); break;
     }
   }
 }
 function disegnaFilo(p) {
-  if (!p.punti.length) return; const L = lineaFilo(), scade = p.filoT < 1.2 && Math.floor(G.t * 10) % 2; const P = L.map(q => [q.x, q.y]); g.lineJoin = 'round'; linea(P, C.k, 5.5); linea(P, scade ? C.g : C.w, 2.2);
-  for (const q of p.punti) { const x = px(q), y = py(q); for (const [c, l] of [[C.k, 6.5], [C.w, 2.6]]) { linea([[x - 8, y - 8], [x + 8, y + 8]], c, l); linea([[x + 8, y - 8], [x - 8, y + 8]], c, l); } }
-  // anteprima: dove finiranno
-  const en = p.punti.filter(q => q.e && !q.e.boss), an = p.punti.find(q => !q.e), bo = p.punti.find(q => q.e && q.e.boss); if (en.length && (en.length > 1 || an || bo)) { const t = bo ? bo.e : an || { x: en.reduce((s, q) => s + q.e.x, 0) / en.length, y: en.reduce((s, q) => s + q.e.y, 0) / en.length }; const r = 15 + Math.sin(G.t * 9) * 2; for (const [c, l] of [[C.w, 5], [C.k, 2.4]]) { cerchio(t.x, t.y, r, null, c, l); linea([[t.x - r - 7, t.y], [t.x + r + 7, t.y]], c, l); linea([[t.x, t.y - r - 7], [t.x, t.y + r + 7]], c, l); } }
+  if (!p.punti.length) return; const L = lineaFilo().map(q => [q.x, q.y]), sc = p.filoT < 1.2 && Math.floor(G.t * 10) % 2; linea(L, C.k, 3); linea(L, sc ? C.g : C.w);
+  for (const q of p.punti) { const x = px(q), y = py(q); for (const [c, l] of [[C.k, 3], [C.w, 1]]) { linea([[x - 8, y - 8], [x + 8, y + 8]], c, l); linea([[x + 8, y - 8], [x - 8, y + 8]], c, l); } }
+  const en = p.punti.filter(q => q.e && !q.e.boss), an = p.punti.find(q => !q.e), bo = p.punti.find(q => q.e && q.e.boss); if (en.length && (en.length > 1 || an || bo)) { const t = bo ? bo.e : an || { x: en.reduce((s, q) => s + q.e.x, 0) / en.length, y: en.reduce((s, q) => s + q.e.y, 0) / en.length }, r = Math.floor(G.t * 5) % 2 ? 17 : 14; for (const [c, l] of [[C.w, 3], [C.k, 1]]) { cerchio(t.x, t.y, r + l, null, c, l); linea([[t.x - r - 8, t.y], [t.x + r + 8, t.y]], c, l); linea([[t.x, t.y - r - 8], [t.x, t.y + r + 8]], c, l); } }
 }
+const TIPINI = [[7, 2, 2], [5, 7, 5], [7, 1, 7], [2, 7, 2]];
 function disegnaProj(R) {
-  const on = pieno();
+  const on = pieno(), luc = art('lucida');
   for (const b of R.proj) {
-    if (b.blocco) { R4(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, C.r, C.k, 3); testo(b.ch, b.x, b.y + 9, 25, C.k, 'center', 900); continue; }
-    if (b.am) { R4(b.x - 7, b.y - 7, 14, 14, C.w, C.k, 3); continue; }
-    if (on) { cerchio(b.x, b.y, 10.5, C.r, C.k, 2.8); testo(b.ch, b.x, b.y + 4.5, 13, C.w, 'center', 900); } else cerchio(b.x, b.y, 8, null, C.g, 2);
+    if (luc && !b.am) { const v = Math.hypot(b.vx, b.vy) || 1, l = 130; linea([[b.x, b.y], [b.x + b.vx / v * l, b.y + b.vy / v * l]], (x, y) => (x + y) % 4 === 0 ? C.r : 0); }
+    const p = tr([b.x, b.y]), x = Math.round(p[0]), y = Math.round(p[1]);
+    if (b.blocco) { const w = Math.round(b.w * ZOOM), h = Math.round(b.h * ZOOM); box(x - (w >> 1), y - (h >> 1), w, h, C.r, C.k); testo(b.ch, x, y - 3, C.k, { al: 'c', gr: 1 }); continue; }
+    if (b.am) { box(x - 3, y - 3, 6, 6, C.w, C.k); continue; }
+    if (on) { disco(x + .5, y + .5, 4.5, 4.5, C.r, C.k); const t = TIPINI[b.ch.charCodeAt(0) % 4]; for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) if (t[j] >> (2 - i) & 1) pt(x - 1 + i, y - 1 + j, C.w); } else disco(x + .5, y + .5, 3.5, 3.5, null, C.g);
   }
-  for (const a of R.aghi) { linea([[G.p.x, G.p.y - 14], [a.x, a.y]], C.k, 3); conT(a.x, a.y, a.a, 1, 1, () => poli([[-22, -2.5], [8, -1.5], [16, 0], [8, 1.5], [-22, 2.5]], C.w, C.k, 2)); }
-  for (const q of R.gru) conT(q.x, q.y - 12, Math.atan2(q.vy, q.vx), 1, 1, () => { const f = Math.sin(q.a * 1.6) * 11; poli([[14, 0], [-3, -3], [-9, -9 - f], [-6, 0], [-9, 9 + f], [-3, 3]], C.w, C.k, 1.8); linea([[-6, 0], [14, 0]], C.k, 1.2); });
+  for (const a of R.aghi) { linea([[G.p.x, G.p.y - 14], [a.x, a.y]], C.k); conT(a.x, a.y, a.a, 1, 1, () => { linea([[-22, 0], [16, 0]], C.k, 3); linea([[-20, 0], [13, 0]], C.w); }); }
+  for (const q of R.gru) conT(q.x, q.y - 12, Math.atan2(q.vy, q.vx), 1, 1, () => { const f = Math.floor(q.a) % 2 ? 11 : -4; poli([[18, 0], [-3, -4], [-11, -11 - f], [-7, 0], [-11, 11 + f], [-3, 4]], C.w, C.k); });
 }
+function disegnaZone(R) {
+  for (const z of R.zone) {
+    const f = z.t / z.d;
+    if (z.k === 'scia') goccia(z.x, z.y, z.r * Math.min(1, f * 2.4), z.seme);
+    else if (z.k === 'autore') { const p = tr([z.x, z.y]), n = 9, l = f < .25 && Math.floor(G.t * 8) % 2; for (let i = 0; i < n; i++) { const a = z.seme + i * 2.4, r = 1 + (i * 7 % 6); box(Math.round(p[0] + Math.cos(a) * r), Math.round(p[1] + Math.sin(a) * r * .7), i % 3 ? 2 : 3, 2, l ? C.g : C.k); } pt(Math.round(p[0]), Math.round(p[1]), C.w); pt(Math.round(p[0]) + 1, Math.round(p[1]) - 1, C.w); }
+    else if (z.k === 'griglia') { const r = z.r * Math.min(1, f * 5); cerchio(z.x, z.y, r, (x, y) => x % 6 === 0 || y % 6 === 0 ? C.g : C.w, C.k); }
+    else if (z.k === 'pozza') { const r = z.r * Math.min(1, z.t * 3); goccia(z.x, z.y, r * 1.12, 4, C.k); goccia(z.x, z.y, r, 4, (x, y) => (x + y) % 5 === 0 ? C.k : C.r); }
+  }
+}
+/* cornice di piombo: ferma i proiettili */
+function cornicePiombo(z, dietro) { const l = z.t < .7 && Math.floor(G.t * 10) % 2, p = tr([z.x, z.y]), r = Math.round(z.r * ZOOM), x = Math.round(p[0]) - r, y = Math.round(p[1]) - r, w = r * 2; if (l) return; if (dietro) { box(x, y - 3, w, 5, C.g, C.k); box(x, y - 3, 3, w, C.g, C.k); box(x + w - 3, y - 3, 3, w, C.g, C.k); } else { box(x, y + w - 6, w, 7, C.g, C.k); for (let i = x + 2; i < x + w - 2; i += 3) box(i, y + w - 4, 1, 3, C.k); } }
 
-/* ---------- impaginazione (HUD) ---------- */
-function righello(x, y, w, h, v, max, tacche, col = C.k) { R4(x, y, w, h, C.w, C.k, 2); R4(x, y, w * clamp(v / max, 0, 1), h, col); for (let i = 1; i < tacche; i++) { const q = x + w * i / tacche, l = i % 5 === 0 ? h : h * .45; linea([[q, y + h], [q, y + h - l]], q < x + w * clamp(v / max, 0, 1) ? C.w : C.k, 1.2); } }
+/* ---------- colonna, testata, piede ---------- */
 let hpVista = 100;
+const righelloPx = (x, y, w, h, v, tac, col) => { box(x, y, w, h, C.w, C.k); const f = Math.round((w - 2) * clamp(v, 0, 1)); if (f) box(x + 1, y + 1, f, h - 2, col); for (let i = 1; i < tac; i++) { const q = x + Math.round(w * i / tac), l = i % 5 === 0 ? h - 4 : Math.max(1, (h >> 1) - 2); box(q, y + h - 1 - l, 1, l, q <= x + f ? C.w : C.k); } };
+/* casella di composizione: tre tag richiesti; piena quando la sinergia è attiva */
+function casellaSin(s, x, y, w = 15) { const on = sin(s.id), L = G.run.lampoSin, lam = L && L.id === s.id && Math.floor(L.t * 9) % 2, sf = on !== !!lam; box(x, y, w, 13, sf ? C.k : C.w, C.k); const v = []; for (const a in s.c) for (let i = 0; i < s.c[a]; i++) v.push([a, conta(a) > i]); v.forEach(([a, ok], i) => { const q = x + 2 + i * 4, c = sf ? C.w : ok ? C.k : 0, b = sf ? C.w : C.g; if (a === 'ink') { box(q + 1, y + 3, 1, 1, c || b); box(q, y + 4, 3, 3, c || scacchi(b)); } else if (a === 'carta') { box(q, y + 2, 3, 5, c ? c : null, c ? null : b); if (c) box(q + 1, y + 4, 1, 1, sf ? C.k : C.w); } else box(q, y + 4, 3, 3, c || null, c ? null : b); }); box(x + 2, y + 9, w - 4, 2, sf ? s.rischio ? C.r : C.w : scacchi(C.g)); }
+function mappa(x, y) {
+  const run = G.run, g1 = run.grafo, cieco = rel('ossa'); for (let k = 0; k <= PASSI; k++) { const cx = x + k * 11.6, col = k < PASSI ? g1.col[k] : [{ premioDi: 'boss' }], qui = k === run.passo; if (k) box(Math.round(cx) - 5, y + 12, 4, 1, C.k);
+    col.forEach((n, i) => { const yy = y + (col.length === 1 ? 9 : i * 9), via = k <= run.passo && (run.via[k] || 0) === i, xx = Math.round(cx); if (via && qui && G.room.premioDi !== 'bottega') { box(xx - 1, yy - 1, 9, 9, null, Math.floor(G.t * 3) % 2 ? C.k : C.g); } if (k < run.passo && !via || k === run.passo && !via) { box(xx + 2, yy + 2, 3, 3, scacchi(C.g)); return; } if (via && k < run.passo) { box(xx + 1, yy + 1, 5, 5, C.k); return; } icona(cieco && k > run.passo && k < PASSI ? 'ignoto' : n.premioDi, xx, yy); });
+    if (k === g1.bottega) { const xx = Math.round(cx) + 5, v = run.bottegaVista === run.atto, passata = k < run.passo && !v; for (let j = 0; j < 4; j++) pt(xx - 1, y + 25 + j, C.k); if (G.room.premioDi === 'bottega') box(xx - 1, y + 28, 9, 9, null, Math.floor(G.t * 3) % 2 ? C.k : C.g); if (passata) box(xx + 2, y + 31, 3, 3, scacchi(C.g)); else icona('bottega', xx, y + 29); } }
+}
 function pagina(R) {
-  const run = G.run, p = G.p, A = ATTI[run.atto]; 
-  R4(0, 0, W, 64, C.w); R4(0, 0, AX0 - 13.5, H, C.w); R4(AX1 + 13.5, 0, 40, H, C.w); R4(0, AY1 + 13.5, W, 60, C.w);
-  linea([[24, 22], [W - 24, 22]], C.k, 3); testo('Sotto il Vetro', 24, 46, 17, C.k, 'left', 900); testo(R.tut ? 'Prova di cucitura' : `La Cartiera, atto ${A.num}: ${A.n}`, AX0 - 12, 46, 15, C.k, 'left', 700);
-  const bz = R.npc ? { n: 'Corte dei Margini', d: 'Tra i muri si tratta.' } : R.boss ? BOSS[R.boss.tipo] : BOZZE[R.bozza]; if (bz && !R.tut) { g.font = `700 15px ${FONT}`; testo(bz.n, AX1 + 12, 46, 15, C.k, 'right', 900); if (bz.d) testo(bz.d, AX1 + 12 - g.measureText(bz.n).width - 14, 46, 13, C.k, 'right', 400); }
-  // colonna
-  testo(R.tut ? '000' : String(run.piano).padStart(3, '0'), 20, 140, 94, C.k, 'left', 900, g, null, -7); testo('piano, di 400', 24, 162, 13, C.k, 'left', 400);
-  hpVista = lerp(hpVista, p.hp, .09); if (hpVista < p.hp) hpVista = p.hp; testo('Telaio', 24, 200, 13, C.k, 'left', 700); testo(`${Math.max(0, Math.ceil(p.hp))}/${p.max}`, 190, 200, 13, C.k, 'right', 700);
-  R4(24, 207, 166, 24, C.w, C.k, 2); R4(24, 207, 166 * clamp(hpVista / p.max, 0, 1), 24, C.r); R4(24, 207, 166 * clamp(p.hp / p.max, 0, 1), 24, C.k); for (let i = 1; i < p.max / 5; i++) { const q = 24 + 166 * i * 5 / p.max; linea([[q, 231], [q, 231 - (i % 5 === 0 ? 15 : 7)]], i * 5 < p.hp ? C.w : C.k, 1.2); }
-  testo('Aghi', 24, 264, 13); for (let i = 0; i < S.aghi; i++) { const x = 30 + i * 21, pi = i < p.aghi; poli([[x - 3, 274], [x + 3, 274], [x + 2, 294], [x, 304], [x - 2, 294]], pi ? C.k : C.w, C.k, 1.6); if (!pi && i === p.aghi) R4(x - 3, 274, 6, 20 * p.agoT / 1.15, C.g); }
-  testo('Scatti', 132, 264, 13); for (let i = 0; i < S.scatti; i++) { const x = 132 + i * 21; R4(x, 276, 16, 26, i < p.scatti ? C.k : C.w, C.k, 1.8); if (i === p.scatti) R4(x, 302 - 26 * p.scattoT / S.scattoRic, 16, 26 * p.scattoT / S.scattoRic, C.g); }
-  let y = 340; testo('Chiose', 24, y, 13); y += 24;
-  for (const a of ['ink', 'carta', 'piombo']) { const n = conta(a), l = run.livelli[a]; iconaAsse(a, 34, y, 9); for (let i = 0; i < 6; i++) { const x = 54 + i * 20 + (i > 2 ? 6 : 0); R4(x, y - 8, 15, 15, i < n ? C.k : C.w, C.k, 1.5); } testo(n > 6 ? '+' + (n - 6) : '', 186, y + 5, 12); if (l) testo(ASSI[a].liv.slice(0, l).map(v => v[0]).join(', '), 54, y + 23, 12, C.k, 'left', 700); y += 46; }
-  if (run.reliquie.length) { testo('Patti', 24, y + 2, 13); y += 19; for (const id of run.reliquie) { testo(RELIQUIE.find(q => q.id === id).n, 24, y, 12, C.k, 'left', 400); y += 16; } }
-  testo('Frammenti', 24, 624, 13); testo(String(run.framm), 190, 624, 13, C.k, 'right', 900); linea([[24, 632], [190, 632]], C.k, 1.2); testo(run.giornaliera ? 'Edizione del giorno' : 'Edizione n. ' + run.seed, 24, 648, 12, C.k, 'left', 400); if (run.tir) testo('Tiratura ' + (run.tir + 1), 24, 664, 12, C.k, 'left', 400);
-  // Cadenza
-  const bt = G.beat % 1, pu = Math.max(0, 1 - bt * 4), x = AX0 - 12, w = AX1 - AX0 + 24; testo('Cadenza', 24, 697, 13); 
-  const s = Math.min(1, R.sat); R4(x, 684, w, 16, C.w, C.k, 2); R4(x, 684, w * s, 16, R.sat >= 1 ? C.r : C.k); for (let i = 1; i < 52; i++) linea([[x + w * i / 52, 700], [x + w * i / 52, 700 - (i % 10 === 0 ? 14 : i % 5 === 0 ? 9 : 5)]], i / 52 < s ? C.w : C.k, 1.2);
-  R4(x + w * s - 2 - pu * 3, 680 - pu * 5, 4 + pu * 6, 24 + pu * 10, R.sat >= 1 ? C.r : C.k, C.w, 1.5);
-  if (R.boss) { const b = R.boss; R4(AX0 + 200, 76, 640, 30, C.w, C.k, 3); testo(BOSS[b.tipo].n, AX0 + 212, 97, 16, C.k, 'left', 900); righello(AX0 + 330, 83, 500, 16, b.hp, b.max, 40, C.k); }
+  identita(); tutto(); const run = G.run, p = G.p, A = ATTI[run.atto]; box(0, 0, PW, 23, C.w); box(0, 0, 76, PH, C.w); box(476, 0, 4, PH, C.w); box(0, 250, PW, 20, C.w);
+  box(6, 5, 470, 1, C.k); testo(R.tut ? 'Atrio' : 'Atto ' + A.num, 6, 10); testo(R.tut ? 'Prova di cucitura' : A.n, 77, 10, C.k, { gr: 1 });
+  const bz = R.npc ? R.npc.bottega ? { n: 'Tipografia-Bottega', d: 'Gli articoli durano fino a fine atto.' } : { n: 'Corte dei Margini', d: 'Tra i muri si tratta.' } : R.boss ? { n: BOSS[R.boss.tipo].n } : R.premioDi === 'boss' ? { n: 'Macchina ferma' } : BOZZE[R.bozza]; if (bz && !R.tut) { testo(bz.n, 476, 10, C.k, { al: 'r', gr: 1 }); if (bz.d) testo(bz.d, 470 - largo(bz.n, 1, 1), 10, C.k, { al: 'r' }); }
+  testo(R.tut ? '000' : String(run.piano).padStart(3, '0'), 6, 25, C.k, { k: 3, gr: 1 });
+  hpVista = lerp(hpVista, p.hp, .09); if (hpVista < p.hp) hpVista = p.hp; testo('Telaio', 6, 52); testo(Math.max(0, Math.ceil(p.hp)), 72, 52, C.k, { al: 'r', gr: 1 }); righelloPx(6, 61, 66, 10, p.hp / p.max, Math.round(p.max / 5), C.k); { const a = Math.round(64 * p.hp / p.max), b = Math.round(64 * clamp(hpVista / p.max, 0, 1)); if (b > a) box(7 + a, 62, b - a, 8, C.r); }
+  testo('Aghi', 6, 76); testo('Scatti', 42, 76); for (let i = 0; i < S.aghi; i++) { const x = 6 + i * 6, pi = i < p.aghi; box(x, 85, 3, 9, pi ? C.k : C.w, C.k); box(x + 1, 94, 1, 3, C.k); if (!pi && i === p.aghi) box(x + 1, 86, 1, Math.round(7 * p.agoT / 1.15), C.g); } for (let i = 0; i < S.scatti; i++) { const x = 42 + i * 8; box(x, 85, 7, 12, i < p.scatti ? C.k : C.w, C.k); if (i === p.scatti) { const h = Math.round(10 * p.scattoT / S.scattoRic); box(x + 1, 96 - h, 5, h, C.g); } }
+  let y = 102; for (const a of ['ink', 'carta', 'piombo']) { const n = conta(a), l = run.livelli[a]; icona(a, 6, y); for (let i = 0; i < 7; i++) { const x = 16 + i * 8 + (i > 3 ? 1 : 0); box(x, y, 7, 7, i < n ? C.k : C.w, C.k); if (i < n && (i === 3 || i === 6) && l) box(x + 2, y + 2, 3, 3, C.w); } y += 10; }
+  testo('Composizione', 6, 134); SINERGIE.forEach((s, i) => casellaSin(s, 6 + i * 17, 143));
+  testo('Grani', 6, 161); icona('grano', 34, 161); testo(run.grani, 72, 161, C.k, { al: 'r', gr: 1 }); testo('Frammenti', 6, 171); testo(run.framm, 72, 171, C.k, { al: 'r' });
+  const ar = ARTICOLI.filter(a => art(a.id)); if (ar.length) ar.forEach((a, i) => { box(6 + i * 13, 181, 11, 11, C.w, C.k); icona(a.id, 8 + i * 13, 183); if (a.id === 'antiriflesso' && !R.vetro) box(6 + i * 13, 181, 11, 11, scacchi(C.w)); }); else box(6, 186, 66, 1, tratto(C.g, 3));
+  if (!R.tut) mappa(6, 200); testo(run.giornaliera ? 'del giorno' : 'ed. ' + run.seed, 6, 241, C.g);
+  if (run.tir) testo('T' + (run.tir + 1), 72, 241, C.k, { al: 'r' });
+  testo('Cadenza', 6, 256); const s = Math.min(1, R.sat), al = R.sat >= 1, pu = Math.max(0, 1 - (G.beat % 1) * 4), x = 77, w = 398; righelloPx(x, 255, w, 9, s, 52, al ? C.r : C.k); const cx = x + Math.round((w - 2) * s), ph = Math.round(pu * 3); box(cx - 1, 253 - ph, 4, 13 + ph * 2, al ? C.r : C.k, C.w); if (sin('errata') && !al) { const m = x + (w >> 1); box(m, 252, 1, 15, C.r); }
+  if (R.boss) { const b = R.boss, L = largo(BOSS[b.tipo].n, 1, 1); box(150, 28, 252, 13, C.w, C.k); testo(BOSS[b.tipo].n, 154, 31, C.k, { gr: 1 }); righelloPx(160 + L, 31, 236 - L, 7, b.hp / b.max, 30, C.k); }
 }
 function disegnaPorte(R) {
   for (const d of R.porte) {
-    const x = d.x; R4(x - 36, 72, 72, 61, C.w, C.k, 4); R4(x - 26, 82, 52, 51, C.k); for (let i = 0; i < 5; i++) R4(x - 22 + i * 2.4, 126 - i * 7, 44 - i * 4.8, 3, C.w);
-    const m = Math.sin(G.t * 5) * 3; poli([[x, 148 + m], [x - 9, 160 + m], [x + 9, 160 + m]], C.k, C.w, 2);
-    const cieco = rel('ossa') && !d.prima && d.premioDi !== 'boss', bz = BOZZE[d.bozza], w = 214; R4(x - w / 2, 172, w, 52, C.w, C.k, 2.5); iconaAsse(cieco ? 'memoria' : d.premioDi, x - w / 2 + 24, 198, 13); testo(cieco ? 'Non dichiarato' : PREMI[d.premioDi].n, x - w / 2 + 48, 194, 16, C.k, 'left', 900); testo(cieco ? '' : d.premioDi === 'boss' ? 'fine dell’atto' : d.premioDi === 'corte' ? 'nessuno scontro' : bz.n, x - w / 2 + 48, 213, 13, C.k, 'left', 400);
+    const bt = d.premioDi === 'bottega', p = tr([d.x, AY0]), x = Math.round(p[0]), y = Math.round(p[1]), m = Math.floor(G.t * 4) % 2, w = R.porte.length > 3 ? 92 : 112; box(x - 13, y - 23, 26, 24, C.w, C.k); box(x - 10, y - 20, 20, 21, bt ? C.g : C.k); if (bt) { box(x - 10, y - 20, 20, 5, (a, b) => (a >> 2) & 1 ? C.w : C.k); box(x - 6, y - 12, 12, 13, C.k); } else for (let i = 0; i < 5; i++) box(x - 8 + i, y - 2 - i * 3, 16 - i * 2, 1, C.w);
+    poli([[d.x, 146 + m * 3], [d.x - 10, 158 + m * 3], [d.x + 10, 158 + m * 3]], C.k); const cieco = rel('ossa') && !['boss', 'bottega'].includes(d.premioDi) && !R.tut; box(x - (w >> 1), y + 13, w, 22, C.w, C.k); icona(cieco ? 'ignoto' : d.premioDi, x - (w >> 1) + 4, y + 20); testo(cieco ? 'Non dichiarato' : bt ? 'Bottega' : d.premioDi === 'corte' ? 'Corte' : PREMI[d.premioDi].n, x - (w >> 1) + 15, y + 15, C.k, { gr: 1 }); testo(cieco ? '' : d.premioDi === 'boss' ? 'fine atto' : bt ? 'ramo laterale' : d.premioDi === 'corte' ? 'nessuno scontro' : R.porte.length > 3 ? BOZZE[d.bozza].b || BOZZE[d.bozza].n : BOZZE[d.bozza].n, x - (w >> 1) + 15, y + 25);
   }
 }
+function banco(s, R) { const p = tr([s.x, s.y]), x = Math.round(p[0]), y = Math.round(p[1]), v = R.vicino === s; box(x - 14, y - 2, 28, 12, C.g, C.k); box(x - 14, y + 5, 28, 5, C.k); if (s.venduto) { testo('venduto', x, y - 12, C.g, { al: 'c' }); return; } const o = Math.floor(G.t * 2.5) % 2; box(x - 10, y - 23 - o, 20, 20, C.w, C.k); icona(s.id, x - 7, y - 20 - o, { k: 2 }); icona('grano', x - 8, y + 13); testo(s.p, x + 2, y + 13, G.run.grani >= s.p ? C.k : C.g, { gr: 1 }); if (v) box(x - 13, y - 26 - o, 26, 26, null, C.k); }
+function disegnaBottega(R) {
+  identita(); const s = R.vicino; box(112, 206, 328, 36, C.w, C.k); if (!s) { testo(R.npc.visto ? 'Tre articoli. Nessuna parola.' : 'Un prototipo di Compositore. Non si muove.', 276, 213, C.k, { al: 'c', gr: 1 }); testo('Avvicinati a un banco. Gli articoli si dissolvono a fine atto.', 276, 226, C.k, { al: 'c' }); }
+  else { R.npc.visto = true; testo(s.n, 118, 210, C.k, { gr: 1 }); testo(G.run.grani >= s.p ? `E per comprare: ${s.p} grani` : `Servono ${s.p} grani, ne hai ${G.run.grani}`, 434, 210, G.run.grani >= s.p ? C.k : C.g, { al: 'r' }); const y = paragrafo(s.d, 118, 220, 316); if (s.m) testo(s.m, 118, Math.min(y, 231), C.r); } mondo();
+}
 function pannelloTut(R) {
-  const T = [['Muoviti', 'W A S D, frecce o levetta'], ['Colpisci con la stecca', 'tasto sinistro del mouse (J)'], ['Cuci due sagome', 'tasto destro del mouse (K): ogni ago aggiunge un punto al filo'], ['Scatta per serrare il filo', 'SPAZIO: schivi, e i cuciti si schiantano fra loro'], ['Sali', 'attraversa la porta in alto']][R.passoTut];
-  R4(AX0 + 230, 578, 580, 64, C.w, C.k, 3); R4(AX0 + 230, 578, 64, 64, C.k); testo(String(R.passoTut + 1), AX0 + 262, 624, 40, C.w, 'center', 900); testo(T[0], AX0 + 312, 606, 21, C.k, 'left', 900); testo(T[1], AX0 + 312, 629, 14, C.k, 'left', 400); testo('T per saltare', AX0 + 800, 606, 12, C.k, 'right', 400);
+  const T = [['Muoviti', 'W A S D, frecce o levetta'], ['Colpisci con la stecca', 'tasto sinistro del mouse, oppure J'], ['Cuci due sagome', 'tasto destro del mouse, oppure K: un ago, un punto'], ['Scatta per serrare il filo', 'SPAZIO: schivi, e i cuciti si schiantano fra loro'], ['Sali', 'attraversa la porta in alto']][R.passoTut];
+  identita(); box(158, 214, 236, 26, C.w, C.k); box(158, 214, 22, 26, C.k); testo(R.passoTut + 1, 169, 220, C.w, { k: 2, al: 'c', gr: 1 }); testo(T[0], 186, 218, C.k, { gr: 1 }); testo(T[1], 186, 229); testo('T: salta', 390, 218, C.g, { al: 'r' }); mondo();
 }
 function disegna() {
-  g.setTransform(K, 0, 0, K, 0, 0); const R = G.room; if (!R || !G.run) { R4(0, 0, W, H, C.w); return; }
-  const p = G.p; preparaFondo(R); const sc = profilo.opz.scosse ? G.shake : 0; G.shx = Math.round((Math.random() - .5) * sc); G.shy = Math.round((Math.random() - .5) * sc);
-  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(fondo, 0, 0); g.setTransform(K, 0, 0, K, 0, 0); g.save(); g.translate(G.shx, G.shy); if (sc) { g.save(); g.setTransform(1, 0, 0, 1, G.shx * K, G.shy * K); g.drawImage(fondo, 0, 0); g.restore(); }
-  if (R.nastro) { g.save(); g.beginPath(); g.rect(AX0, AY0 + 16, AX1 - AX0, AY1 - AY0 - 16); g.clip(); const s = Math.sign(R.nastro), o = (G.t * R.nastro) % 80; for (let y = AY0 + 60; y < AY1; y += 90) for (let x = -80; x < 1160; x += 80) linea([[AX0 + x + o, y - 8], [AX0 + x + o + 10 * s, y], [AX0 + x + o, y + 8]], C.g, 3); g.restore(); }
+  const R = G.room; tutto(); identita(); if (!R || !G.run) { box(0, 0, PW, PH, C.w); return; }
+  const p = G.p, sc = profilo.opz.scosse ? G.shake * .4 : 0; camX = Math.round((Math.random() - .5) * sc); camY = Math.round((Math.random() - .5) * sc); preparaFondo(R);
+  if (!camX && !camY) foglio.set(fondoBuf); else { foglio.fill(C.k); for (let y = 0; y < PH; y++) { const v = y - camY; if (v < 0 || v >= PH) continue; const a = Math.max(0, -camX), b = Math.min(PW, PW - camX); foglio.set(fondoBuf.subarray(v * PW + a, v * PW + b), y * PW + a + camX); } }
+  mondo();
+  if (R.nastro) { ritaglia(...AR); const s = Math.sign(R.nastro), o = (G.t * R.nastro) % 80; for (let y = AY0 + 60; y < AY1; y += 90) for (let x = -80; x < 1160; x += 80) linea([[AX0 + x + o, y - 8], [AX0 + x + o + 8 * s, y], [AX0 + x + o, y + 8]], C.g); tutto(); }
   for (const o of R.ost) if (o.tipo === 'vuoto') vuoto(o);
-  if (R.mB && R.boss) for (const [x0, x1] of [[AX0, B.x0], [B.x1, AX1]]) if (x1 - x0 > 1) { R4(x0, AY0, x1 - x0, AY1 - AY0, C.k, C.w, 2); tratteggio(x0, AY0, x1 - x0, AY1 - AY0, 8, C.g, 1.6); }
-  for (const z of R.zone) { const f = z.t / z.d; if (z.k === 'scia') goccia(z.x, z.y, z.r * Math.min(1, f * 2.4), z.seme); else if (z.k === 'griglia') { g.save(); g.beginPath(); g.arc(z.x, z.y, z.r * Math.min(1, f * 5), 0, TAU); g.clip(); R4(z.x - z.r, z.y - z.r, z.r * 2, z.r * 2, C.w); for (let i = -z.r; i <= z.r; i += 20) { linea([[z.x + i, z.y - z.r], [z.x + i, z.y + z.r]], C.g, 1.2); linea([[z.x - z.r, z.y + i], [z.x + z.r, z.y + i]], C.g, 1.2); } g.restore(); cerchio(z.x, z.y, z.r * Math.min(1, f * 5), null, C.k, 2); } else if (z.k === 'pozza') { goccia(z.x, z.y, z.r * 1.1 * Math.min(1, z.t * 3), 4, C.k); goccia(z.x, z.y, z.r * .98 * Math.min(1, z.t * 3), 4, C.r); g.save(); g.beginPath(); g.arc(z.x, z.y, z.r * .72, 0, TAU); g.clip(); tratteggio(z.x - z.r, z.y - z.r, z.r * 2, z.r * 2, 11, C.k, 2); g.restore(); } }
-  for (const o of R.ost) if (o.tipo === 'blocco' || o.tipo === 'barriera') ombraBlocco(o);
-  for (const e of R.nem) if (e.tipo === 'correttore' && e.st !== 'nasce') { g.setLineDash([10, 7]); cerchio(e.x, e.y, 105, null, C.w, 4); g.setLineDash([]); }
-  if (R.boss && R.boss.tipo === 'torchio' && R.boss.z > 1) { const b = R.boss; tratteggio(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, 12, C.g, 4); R4(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, null, C.k, 2); }
-  if (R.porte.length) disegnaPorte(R);
-  disegnaTele(R); disegnaFx(R, true);
-  for (const s of R.spawn) { const f = s.t / s.d, r = 14 + f * 22; for (const [c, l] of [[C.k, 5], [C.r, 2.4]]) { cerchio(s.x, s.y, r, null, c, l); linea([[s.x - r - 8, s.y], [s.x + r + 8, s.y]], c, l); linea([[s.x, s.y - r - 8], [s.x, s.y + r + 8]], c, l); } }
-  for (const e of R.nem) if (e.tipo === 'correttore' && e.cura && e.st !== 'nasce') { const c = e.cura; g.setLineDash([6, 6]); g.lineDashOffset = -G.t * 60; linea([[e.x, e.y - 16], [c.x, c.y - 16]], C.k, 5); linea([[e.x, e.y - 16], [c.x, c.y - 16]], C.w, 2.6); g.setLineDash([]); }
-  if (R.premio) { const q = R.premio, z = Math.sin(G.t * 3) * 4; ombra(q.x, q.y, 20); R4(q.x - 26, q.y - 62 + z, 52, 56, C.w, C.k, 3); iconaAsse(q.k, q.x, q.y - 34 + z, 16); if (q.t > .6) testo(q.n > 1 ? 'Doppio bottino' : 'Avvicinati', q.x, q.y + 22, 13, C.k, 'center', 700, g, C.w); }
-  const vivo = G.stato !== 'morte', L = [...R.ost.filter(o => o.tipo === 'blocco' || o.tipo === 'barriera').map(o => [o.y + o.h, () => blocco(o, R)]), ...R.nem.map(e => [e.boss ? e.y + e.h / 2 : e.y, () => disegnaNemico(e, R)])]; if (vivo) L.push([p.y, () => legatore(p)]); if (R.npc) L.push([R.npc.y, () => mercante(R.npc)]);
-  for (const z of R.zone) if (z.k === 'foglio') L.push([z.y + 12, () => { const c = Math.cos(z.a) * z.r, s = Math.sin(z.a) * z.r, h = 30 * Math.min(1, z.t * 4); poli([[z.x - c, z.y - s + 12], [z.x + c, z.y + s + 12], [z.x + c, z.y + s + 12 - h], [z.x - c, z.y - s + 12 - h]], C.w, C.k, 2.2); }]);
+  if (R.mB && R.boss) for (const [x0, x1] of [[AX0, B.x0], [B.x1, AX1]]) if (x1 - x0 > 1) R4(x0, AY0, x1 - x0, AY1 - AY0, tratto(C.g, 4, 1), C.k), R4(x0, AY0, x1 - x0, AY1 - AY0, (x, y) => foglio[y * PW + x] === C.g ? 0 : C.k, C.w);
+  disegnaZone(R); for (const o of R.ost) if (o.tipo === 'blocco' || o.tipo === 'barriera') ombraBlocco(o);
+  for (const e of R.nem) if (e.tipo === 'correttore' && e.st !== 'nasce') cerchio(e.x, e.y, 105, null, (x, y) => (x + y >> 1) % 3 ? C.w : 0, 2);
+  if (R.boss && R.boss.tipo === 'torchio' && R.boss.z > 1) { const b = R.boss; R4(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, scacchi(C.g), C.k); }
+  if (R.porte.length) disegnaPorte(R); disegnaTele(R); disegnaFx(R, true);
+  if (art('lucida')) {
+    if (R.prossima && !R.vinta) for (const s of R.prossima) { const q = tr([s.x, s.y]); disco(q[0], q[1] - 4, 9, 9, null, (x, y) => x + y & 1 ? C.k : 0); const S1 = { sgualcito: 'sgua', punzone: 'punz', correttore: 'corr', timbro: 'timb', compositore: 'comp' }[s.tipo]; if (S1) stampaSprite(SPR[S1], q[0], q[1] + 2, { t: TINTE.ombra, d: .52 }); else testo(s.tipo === 'rullo' ? 'O' : 'X', q[0], q[1] - 8, C.k, { al: 'c', gr: 1 }); }
+    for (const e of R.nem) if (e.tipo === 'refuso' && e.st !== 'nasce') linea([[e.x, e.y], [p.x, p.y]], (x, y) => (x + y + Math.floor(G.t * 20)) % 5 === 0 ? C.r : 0);
+  }
+  for (const s of R.spawn) { const f = s.t / s.d, r = 14 + f * 22; for (const [c, l] of [[C.k, 3], [C.r, 1]]) { cerchio(s.x, s.y, r + l, null, c, l); linea([[s.x - r - 8, s.y], [s.x + r + 8, s.y]], c, l); linea([[s.x, s.y - r - 8], [s.x, s.y + r + 8]], c, l); } }
+  for (const e of R.nem) if (e.tipo === 'correttore' && e.cura && e.st !== 'nasce') { const c = e.cura, o = Math.floor(G.t * 24); linea([[e.x, e.y - 16], [c.x, c.y - 16]], C.k, 3); linea([[e.x, e.y - 16], [c.x, c.y - 16]], (x, y) => (x + y + o) % 5 < 3 ? C.w : 0); }
+  for (const q of R.grani) { ellisse(q.x, q.y + 3, 7, 4, scacchi(C.g)); sprW(Math.floor(G.t * 6 + q.x) % 4 ? SPR.grano : SPR.grano2, q.x, q.y - Math.abs(Math.sin(q.t * 5)) * 8 / (1 + q.t * 2)); }
+  if (R.premio) { const q = R.premio, z = Math.floor(G.t * 3) % 2 * 3, c = tr([q.x, q.y - 34 - z]); ombra(q.x, q.y, 20); box(Math.round(c[0]) - 11, Math.round(c[1]) - 11, 22, 22, C.w, C.k); icona(q.k, Math.round(c[0]) - 7, Math.round(c[1]) - 7, { k: 2 }); if (q.t > .6) tw(q.n > 1 ? 'Doppio bottino' : 'Avvicinati', q.x, q.y + 28, C.k, { bo: C.w }); }
+  for (const z of R.zone) if (z.k === 'bordo') cornicePiombo(z, true);
+  const vivo = G.stato !== 'morte', L = [...R.ost.filter(o => o.tipo === 'blocco' || o.tipo === 'barriera').map(o => [o.y + o.h, () => blocco(o, R)]), ...R.nem.map(e => [e.boss ? e.y + e.h / 2 : e.y, () => disegnaNemico(e, R)]), ...R.zone.filter(z => z.k === 'bordo').map(z => [z.y + z.r, () => cornicePiombo(z)])]; if (vivo) L.push([p.y, () => legatore(p)]);
+  if (R.npc) L.push([R.npc.y, () => { const n = R.npc; ombra(n.x, n.y, 26); if (n.bottega) { const q = tr([n.x, n.y]); box(Math.round(q[0]) - 24, Math.round(q[1]) - 6, 48, 9, C.g, C.k); box(Math.round(q[0]) - 24, Math.round(q[1]) - 1, 48, 4, C.k); sprW(SPR.comp, n.x, n.y - 14, { t: TINTE.spento }); sprW(SPR.asta, n.x + 34, n.y - 14, {}); } else { sprW(SPR.mercante, n.x, n.y); if (!n.fatto) tw(n.visto ? 'E per trattare ancora' : 'La Corte ti aspetta', n.x, n.y + 28, C.k, { bo: C.w }); } }]);
+  for (const z of R.zone) if (z.k === 'foglio') L.push([z.y + 12, () => { const c = Math.cos(z.a) * z.r, s = Math.sin(z.a) * z.r, h = 30 * Math.min(1, z.t * 4); poli([[z.x - c, z.y - s + 12], [z.x + c, z.y + s + 12], [z.x + c, z.y + s + 12 - h], [z.x - c, z.y - s + 12 - h]], C.w, C.k); linea([[z.x - c, z.y - s + 12 - h / 2], [z.x + c, z.y + s + 12 - h / 2]], scacchi(C.g)); }]);
+  if (R.slot) for (const q of R.slot) L.push([q.y + 10, () => banco(q, R)]);
   L.sort((a, b) => a[0] - b[0]).forEach(q => q[1]());
-  if (vivo && ha('quaderno')) for (let i = 0; i < 2 * ha('quaderno'); i++) { const a = G.t * 2.6 + i / (2 * ha('quaderno')) * TAU; conT(p.x + Math.cos(a) * 62, p.y - 14 + Math.sin(a) * 62, a, 1, 1, () => { R4(-8, -11, 16, 22, C.w, C.k, 2); for (let k = 0; k < 3; k++) R4(-4, -6 + k * 5, 8, 1.4, C.k); }); }
-  const vis = R.bozza === 'oscura' && !R.vinta ? 205 : S.vista; if (vis && vivo && !R.npc) { g.beginPath(); g.rect(AX0, AY0, AX1 - AX0, AY1 - AY0); g.arc(p.x, p.y - 12, vis, 0, TAU, true); g.fillStyle = C.k; g.fill('evenodd'); g.save(); g.beginPath(); g.rect(AX0, AY0, AX1 - AX0, AY1 - AY0); g.clip(); for (let r = 0; r < 4; r++) { g.setLineDash([2 + r * 3, 11 - r * 2]); cerchio(p.x, p.y - 12, vis - 26 + r * 7, null, C.k, 5); } g.setLineDash([]); g.beginPath(); g.rect(AX0, AY0, AX1 - AX0, AY1 - AY0); g.arc(p.x, p.y - 12, vis, 0, TAU, true); g.clip('evenodd'); disegnaTele(R); for (const e of R.nem) { R4(e.x - 11, e.y - 21, 8, 5, C.w); R4(e.x + 3, e.y - 21, 8, 5, C.w); } if (R.premio) iconaAsse(R.premio.k, R.premio.x, R.premio.y - 34, 16, g, C.w, C.k); g.restore(); }
-  if (R.fili) { linea(R.fili.p.map(q => [q.x, q.y]), C.k, 9 * R.fili.t / .18); linea(R.fili.p.map(q => [q.x, q.y]), C.w, 4 * R.fili.t / .18); }
+  if (vivo && ha('quaderno')) for (let i = 0; i < 2 * ha('quaderno'); i++) { const a = G.t * 2.6 + i / (2 * ha('quaderno')) * TAU; sprW(ICO.carta, p.x + Math.cos(a) * 62, p.y - 4 + Math.sin(a) * 62); }
+  const vis = R.bozza === 'oscura' && !R.vinta ? 205 : S.vista; if (vis && vivo && !R.npc) { const q = tr([p.x, p.y - 12]), v = vis * ZOOM, fuori = (x, y) => (x - q[0]) ** 2 + (y - q[1]) ** 2 > v * v; box(...AR, (x, y) => { const d = Math.sqrt((x - q[0]) ** 2 + (y - q[1]) ** 2); return d > v || d > v - 14 && soglia(x, y) < (d - v + 14) / 14 ? C.k : 0; }); disegnaTele(R, fuori); for (const e of R.nem) if (!e.boss) { const c = tr([e.x, e.y - 20]); box(Math.round(c[0]) - 4, Math.round(c[1]), 3, 2, C.w); box(Math.round(c[0]) + 1, Math.round(c[1]), 3, 2, C.w); } for (const s of R.spawn) cerchio(s.x, s.y, 16 + s.t / s.d * 20, null, C.r); }
+  if (R.fili) { const l = R.fili.p.map(q => [q.x, q.y]); linea(l, C.k, 4); linea(l, C.w, R.fili.t > .09 ? 2 : 1); }
   if (vivo) disegnaFilo(p); disegnaProj(R); disegnaFx(R, false);
-  if (vivo && In.modo === 'mouse' && G.stato === 'gioco') { const x = In.ax, y = In.ay; for (const [c, l] of [[C.w, 5], [C.k, 2]]) { linea([[x - 11, y], [x - 4, y]], c, l); linea([[x + 4, y], [x + 11, y]], c, l); linea([[x, y - 11], [x, y - 4]], c, l); linea([[x, y + 4], [x, y + 11]], c, l); } }
-  for (const n of R.num) { const u = 1 - n.t / n.d, y = n.y - 26 * (1 - (1 - u) ** 3), s = n.big ? 27 : 17; if (n.col === 'crit') { testo(n.s, n.x + 3, y + 3, s + 7, C.k, 'center', 900, g, C.k); testo(n.s, n.x, y, s + 7, C.w, 'center', 900, g, C.k); } else testo(n.s, n.x, y, s, C[n.col], 'center', 900, g, n.col === 'k' ? C.w : C.k); }
-  if (R.tut) pannelloTut(R);
-  g.restore(); pagina(R);
-  if (R.boss && R.boss.st === 'intro') { const b = BOSS[R.boss.tipo]; R4(AX0 + 160, 420, 720, 116, C.k, C.w, 4); testo(b.n, AX0 + 190, 478, 50, C.w, 'left', 900); testo(b.q, AX0 + 192, 512, 18, C.w, 'left', 400); }
-  for (const t of timbri) if (t.t > 0) { const u = t.d - t.t, s = u < .12 ? lerp(2.1, 1, u / .12) : 1, col = C[t.col]; if (t.t < .25) g.save(), g.beginPath(), g.rect(0, 0, W, 255 + 70 * t.t / .25), g.clip(); conT(AX0 + 520, t.col === 'r' ? 103 : 292, t.col === 'r' ? -.02 : -.045, s * (t.col === 'r' ? .74 : 1), s * (t.col === 'r' ? .74 : 1), () => { g.font = `900 34px ${FONT}`; const w = Math.max(g.measureText(t.a).width, 230) + 56; R4(-w / 2, -36, w, 74, C.w, col, 5); R4(-w / 2 + 7, -29, w - 14, 60, null, col, 1.6); testo(t.a, 0, 6, 34, col, 'center', 900); testo(t.b || '', 0, 25, 14, col, 'center', 700); }); if (t.t < .25) g.restore(); }
-  if (G.trans) voltata(G.trans);
+  for (const n of R.num) { const u = 1 - n.t / n.d, y = n.y - 26 * (1 - (1 - u) ** 3), crit = n.col === 'crit'; tw(n.s, n.x, y, crit ? C.r : C[n.col], { k: n.big && /^[-+×\d]+$/.test(n.s) ? 2 : 1, gr: 1, bo: !crit && n.col !== 'k' ? C.k : C.w }); }
+  if (vivo && In.modo === 'mouse' && G.stato === 'gioco') { const q = tr([In.ax, In.ay]), x = Math.round(q[0]) - camX, y = Math.round(q[1]) - camY; for (const [a, b, w, h] of [[-5, 0, 3, 1], [3, 0, 3, 1], [0, -5, 1, 3], [0, 3, 1, 3]]) { box(x + a - 1, y + b - 1, w + 2, h + 2, C.w); } for (const [a, b, w, h] of [[-5, 0, 3, 1], [3, 0, 3, 1], [0, -5, 1, 3], [0, 3, 1, 3]]) box(x + a, y + b, w, h, C.k); }
+  if (R.slot) disegnaBottega(R); if (R.tut) pannelloTut(R); pagina(R); identita();
+  if (R.boss && R.boss.st === 'intro') { const b = BOSS[R.boss.tipo]; box(141, 158, 270, 44, C.k, C.w); testo(b.n, 150, 165, C.w, { k: 2, gr: 1 }); testo(b.q, 150, 187, C.w); }
+  for (const t of timbri) if (t.t > 0 && !(t.rit > 0)) { const u = t.d - t.t, col = C[t.col], k = u < .05 ? 3 : 2, w = Math.max(largo(t.a, k, 1), largo(t.b || '', 1)) + 20, h = (t.b ? 32 : 22) + (k - 2) * 7, cx = 276, cy = t.col === 'r' ? 40 : 108; if (t.t < .25) { const q = t.t / .25; ritaglia(0, cy - 18, PW, Math.round(36 * q)); } const x = cx - (w >> 1), y = cy - (h >> 1); box(x, y, w, h, C.w, col); box(x + 2, y + 2, w - 4, h - 4, null, col); testo(t.a, cx, y + 5, col, { k, al: 'c', gr: 1 }); if (t.b) testo(t.b, cx, y + h - 12, col, { al: 'c' }); tutto(); }
 }
-function mercante(n) { const { x, y } = n; ombra(x, y, 24); R4(x - 34, y - 86, 68, 88, C.k, C.w, 2); for (let i = 0; i < 9; i++) linea([[x - 30 + i * 7.5, y - 82], [x - 30 + i * 7.5, y - 4]], C.g, 1); poli([[x - 14, y - 58], [x + 14, y - 58], [x + 20, y], [x - 20, y]], C.w, C.k, 2.4); cerchio(x, y - 68, 12, C.i, C.k, 2.6); linea([[x - 9, y - 68], [x + 9, y - 68]], C.k, 3); for (let i = 0; i < 4; i++) R4(x - 8, y - 48 + i * 9, 16, 2, C.k); if (!n.fatto) testo(n.visto ? 'E per trattare ancora' : 'La Corte ti aspetta', x, y + 26, 13, C.k, 'center', 700, g, C.w); }
+/* voltata di pagina: lastra inclinata con bordo tratteggiato */
 function voltata(t) {
-  const f = clamp(t.t / t.d, 0, 1), e = f < .5 ? 1 - (1 - f * 2) ** 3 : ((f - .5) * 2) ** 3, W2 = W + 160; let x0, x1; if (f < .5) { x1 = W + 80; x0 = x1 - W2 * e; } else { x0 = -80; x1 = W + 80 - W2 * e; }
-  poli([[x0, 0], [x1, 0], [x1 - 60, H], [x0 - 60, H]], C.w, C.k, 4); g.save(); g.beginPath(); g.moveTo(x0, 0); g.lineTo(x1, 0); g.lineTo(x1 - 60, H); g.lineTo(x0 - 60, H); g.clip();
-  const orlo = f < .5 ? x0 : x1; for (let i = 0; i < 9; i++) linea([[orlo + (f < .5 ? i * 7 : -i * 7), 0], [orlo - 60 + (f < .5 ? i * 7 : -i * 7), H]], C.g, 4 - i * .4);
-  const R = G.room, n = t.ok && R ? (R.tut ? '000' : String(G.run.piano).padStart(3, '0')) : ''; if (n) { testo(n, 70, 470, 420, C.k, 'left', 900, g, null, -26); const bz = R.npc ? { n: 'Corte dei Margini', d: 'Tra i muri si tratta.' } : R.boss ? BOSS[R.boss.tipo] : R.tut ? { n: 'Prova di cucitura', d: '' } : BOZZE[R.bozza]; R4(80, 530, 1100, 5, C.k); testo(bz.n, 80, 584, 40, C.k, 'left', 900); testo(bz.d || bz.s || '', 80, 616, 20, C.k, 'left', 400); }
-  g.restore();
+  const f = clamp(t.t / t.d, 0, 1), e = f < .5 ? 1 - (1 - f * 2) ** 3 : ((f - .5) * 2) ** 3, W2 = PW + 60; let x0, x1; if (f < .5) { x1 = PW + 30; x0 = x1 - W2 * e; } else { x0 = -30; x1 = PW + 30 - W2 * e; } tutto(); identita();
+  const vero = foglio; foglio = new Uint8Array(PW * PH).fill(C.w); const R = G.room; if (t.ok && R) { testo(R.tut ? '000' : String(G.run.piano).padStart(3, '0'), 24, 40, C.k, { k: 16, gr: 1 }); box(26, 186, 428, 2, C.k); const bz = R.npc ? R.npc.bottega ? { n: 'Tipografia-Bottega', d: 'Il venditore non parla.' } : { n: 'Corte dei Margini', d: 'Tra i muri si tratta.' } : R.boss ? BOSS[R.boss.tipo] : R.tut ? { n: 'Prova di cucitura', d: '' } : BOZZE[R.bozza]; testo(bz.n, 26, 196, C.k, { k: 3, gr: 1 }); testo(bz.d || bz.s || '', 26, 226, C.k, { k: 2 }); } const pag = foglio; foglio = vero;
+  for (let y = 0; y < PH; y++) { const s = y * .085, a = Math.round(x0 - s), b = Math.round(x1 - s); for (let x = Math.max(0, a); x < Math.min(PW, b); x++) { const o = f < .5 ? x - a : b - 1 - x; foglio[y * PW + x] = o === 0 ? C.k : o < 24 && soglia(x, y) < (24 - o) / 30 ? C.g : pag[y * PW + x]; } }
 }
