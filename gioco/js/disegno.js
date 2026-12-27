@@ -185,7 +185,7 @@ function pagina(R) {
   const ar = ARTICOLI.filter(a => art(a.id)); if (ar.length) ar.forEach((a, i) => { box(6 + i * 13, 181, 11, 11, C.w, C.k); icona(a.id, 8 + i * 13, 183); if (a.id === 'antiriflesso' && !R.vetro) box(6 + i * 13, 181, 11, 11, scacchi(C.w)); }); else box(6, 186, 66, 1, tratto(C.g, 3));
   if (!R.tut) mappa(6, 200); testo(run.giornaliera ? 'del giorno' : 'ed. ' + run.seed, 6, 241, C.g);
   if (run.tir) testo('T' + (run.tir + 1), 72, 241, C.k, { al: 'r' });
-  testo('Cadenza', 6, 256); const s = Math.min(1, R.sat), al = R.sat >= 1, pu = Math.max(0, 1 - (G.beat % 1) * 4), x = 77, w = 398; righelloPx(x, 255, w, 9, s, 52, al ? C.r : C.k); const cx = x + Math.round((w - 2) * s), ph = Math.round(pu * 3); box(cx - 1, 253 - ph, 4, 13 + ph * 2, al ? C.r : C.k, C.w); if (sin('errata') && !al) { const m = x + (w >> 1); box(m, 252, 1, 15, C.r); }
+  testo(profilo.opz.muto ? 'Muto (M)' : 'Cadenza', 6, 256, profilo.opz.muto ? C.g : C.k); const s = Math.min(1, R.sat), al = R.sat >= 1, pu = Math.max(0, 1 - (G.beat % 1) * 4), x = 77, w = 398; righelloPx(x, 255, w, 9, s, 52, al ? C.r : C.k); const cx = x + Math.round((w - 2) * s), ph = Math.round(pu * 3); box(cx - 1, 253 - ph, 4, 13 + ph * 2, al ? C.r : C.k, C.w); if (sin('errata') && !al) { const m = x + (w >> 1); box(m, 252, 1, 15, C.r); }
   if (R.boss) { const b = R.boss, L = largo(BOSS[b.tipo].n, 1, 1); box(150, 28, 252, 13, C.w, C.k); testo(BOSS[b.tipo].n, 154, 31, C.k, { gr: 1 }); righelloPx(160 + L, 31, 236 - L, 7, b.hp / b.max, 30, C.k); }
 }
 function disegnaPorte(R) {
@@ -200,7 +200,7 @@ function disegnaBottega(R) {
   else { R.npc.visto = true; testo(s.n, 118, 210, C.k, { gr: 1 }); testo(G.run.grani >= s.p ? `E per comprare: ${s.p} grani` : `Servono ${s.p} grani, ne hai ${G.run.grani}`, 434, 210, G.run.grani >= s.p ? C.k : C.g, { al: 'r' }); const y = paragrafo(s.d, 118, 220, 316); if (s.m) testo(s.m, 118, Math.min(y, 231), C.r); } mondo();
 }
 function pannelloTut(R) {
-  const T = [['Muoviti', 'W A S D, frecce o levetta'], ['Colpisci con la stecca', 'tasto sinistro del mouse, oppure J'], ['Cuci due sagome', 'tasto destro del mouse, oppure K: un ago, un punto'], ['Scatta per serrare il filo', 'SPAZIO: schivi, e i cuciti si schiantano fra loro'], ['Sali', 'attraversa la porta in alto']][R.passoTut];
+  const T = [['Muoviti', 'W A S D, frecce o levetta'], ['Colpisci con la stecca', 'tasto sinistro del mouse, oppure J'], ['Cuci due sagome', 'tasto destro del mouse, oppure K'], ['Scatta per serrare il filo', 'SPAZIO: schivi, e i cuciti si schiantano fra loro'], ['Sali', 'attraversa la porta in alto']][R.passoTut];
   identita(); box(158, 214, 236, 26, C.w, C.k); box(158, 214, 22, 26, C.k); testo(R.passoTut + 1, 169, 220, C.w, { k: 2, al: 'c', gr: 1 }); testo(T[0], 186, 218, C.k, { gr: 1 }); testo(T[1], 186, 229); testo('T: salta', 390, 218, C.g, { al: 'r' }); mondo();
 }
 function disegna() {

@@ -22,7 +22,7 @@ const UI = {
     const f = d.querySelector('[data-f]') || d.querySelector('button:not(:disabled)'); if (f) f.focus({ preventScroll: true }); palco.classList.remove('lotta'); return d;
   },
   chiudi() { ui.innerHTML = ''; this.aperto = null; this.indietro = null; G.stato = 'gioco'; palco.classList.add('lotta'); ultimo = performance.now(); },
-  lega(d, sel, fn) { d.querySelectorAll(sel).forEach((b, i) => { b.addEventListener('click', () => { if (performance.now() < blocco0) return; Suono.avvia(); Suono.fx('ui'); fn(b, i); }); b.addEventListener('pointerenter', () => { if (!b.disabled) b.focus({ preventScroll: true }); }); }); },
+  lega(d, sel, fn) { d.querySelectorAll(sel).forEach((b, i) => { b.addEventListener('click', () => { if (performance.now() < blocco0) return; AudioEngine.avvia(); AudioEngine.fx('ui'); fn(b, i); }); b.addEventListener('pointerenter', () => { if (!b.disabled) b.focus({ preventScroll: true }); }); }); },
   stampa() {
     identita(); tutto(); const c = this.aperto.classList;
     if (c.contains('finale')) box(0, 0, PW, PH, C.k); else if (c.contains('foglio')) { box(0, 0, PW, PH, C.w); box(6, 5, 468, 1, C.k); } else if (c.contains('inserto')) { box(IN.x + 4, IN.y + 4, IN.w, IN.h, scacchi(C.k)); box(IN.x, IN.y, IN.w, IN.h, C.w, C.k); }
@@ -30,16 +30,16 @@ const UI = {
   },
 
   titolo() {
-    G.stato = 'menu'; G.room = null; G.run = null; Suono.atto = 0; const V = [['via', 'Comincia la risalita', profilo.record ? 'record ' + profilo.record : ''], ['giorno', 'Edizione del giorno', 'oggi']];
+    G.stato = 'menu'; G.room = null; G.run = null; AudioEngine.atto = 0; const V = [['via', 'Comincia la risalita', profilo.record ? 'record ' + profilo.record : ''], ['giorno', 'Edizione del giorno', 'oggi']];
     if (profilo.tiraturaMax) V.push(['tir', 'Tiratura', `${profilo.tiratura + 1} di ${profilo.tiraturaMax + 1}`]); V.push(['righe', 'Righe incise', profilo.frammenti + (profilo.frammenti === 1 ? ' frammento' : ' frammenti')], ['mem', 'Foglio-Madre', `${profilo.memorie.length} di ${MEMORIE.length}`], ['opz', 'Comandi e opzioni', '']);
     const d = this.mostra('titolo', P => {
-      P.t('Sotto', 14, 20, { k: 4, gr: 1 }); P.t('il Vetro', 14, 58, { k: 4, gr: 1 }); P.par('La Cartiera ha quattrocento piani e ogni notte li riscrive. Sei l’ultimo Legatore. Cuci ciò che incontri, serra il filo, sali.', 15, 108, 186); P.d(k => box(15, 152, 186, 2, k)); P.t('v1.1', 201, 256, { al: 'r', col: C.g });
+      P.t('Sotto', 14, 20, { k: 4, gr: 1 }); P.t('il Vetro', 14, 58, { k: 4, gr: 1 }); P.par('La Cartiera ha quattrocento piani e ogni notte li riscrive. Sei l’ultimo Legatore. Cuci ciò che incontri, serra il filo, sali.', 15, 108, 186); P.d(k => box(15, 152, 186, 2, k)); P.t('v1.2', 201, 256, { al: 'r', col: C.g });
       V.forEach(([a, n, q], i) => { const y = 154 + i * 15; P.b(15, y, 186, 15, { dati: { a }, lab: n, fuoco: !i }, (f, k, c) => { if (f) box(15, y, 186, 15, c); box(15, y + 14, 186, 1, C.k); testo(n, f ? 20 : 15, y + 4, k, { gr: 1 }); testo(q, 197, y + 4, k, { al: 'r' }); }); });
     });
     this.lega(d, 'button', b => ({ via: () => this.parti(), giorno: () => this.parti(true), righe: () => this.righe(), mem: () => this.foglioMadre(), opz: () => this.opzioni(() => this.titolo()), tir: () => { profilo.tiratura = (profilo.tiratura + 1) % (profilo.tiraturaMax + 1); salva(); this.titolo(); $('[data-a=tir]').focus(); } })[b.dataset.a]());
   },
   parti(giorno) {
-    Suono.avvia(); let seed = Math.floor(Math.random() * 90000) + 10000; if (giorno) { const n = new Date(); seed = hashStr('giorno' + n.getUTCFullYear() + '-' + n.getUTCMonth() + '-' + n.getUTCDate()) % 90000 + 10000; }
+    AudioEngine.avvia(); let seed = Math.floor(Math.random() * 90000) + 10000; if (giorno) { const n = new Date(); seed = hashStr('giorno' + n.getUTCFullYear() + '-' + n.getUTCMonth() + '-' + n.getUTCDate()) % 90000 + 10000; }
     nuovaRun(seed, !!giorno); G.morteUI = false; timbri = []; const tut = !profilo.tutorial && !giorno; ui.innerHTML = ''; this.aperto = null; palco.classList.add('lotta'); In.attB = In.agoB = In.scattoB = 0; In.att = false;
     G.stato = 'trans'; voltaPagina(() => { creaStanza(tut ? { tut: true, premioDi: 'ink', bozza: 'pulita' } : G.run.grafo.col[0][0]); hpVista = G.p.hp; });
   },
@@ -62,7 +62,7 @@ const UI = {
         this.schede(P, of.map(c => { const nuove = SINERGIE.filter(s => !run.sin[s.id] && sinergiaOk(s, c)); return { n: c.n, d: c.d, nota: nuove.length ? 'Compone: ' + nuove.map(s => s.n + (s.rischio ? ' (rischio)' : '')).join(', ') : ha(c.id) ? 'Seconda copia' : '', arte: (x, y, w, h) => stampaScheda(x, y, w, h, c), piede: (x, y, w, k, ca) => { const t = k === C.w ? { t: TINTE.negativo } : {}; for (const a of [c.a, c.b]) if (a) { icona(a, x, y, t); testo('+1', x + 9, y, k); x += 24; } } }; }), 54, 164, i => ({ id: of[i].id }));
         P.bott(`Ristampa (${run.ristampe})`, 87, 225, { r: '' }, { dis: !run.ristampe }); P.t('Composizioni', 392, 230, { al: 'r' }); SINERGIE.forEach((s, i) => P.d(() => casellaSin(s, 398 + i * 17, 227)));
       });
-      this.lega(d, '.scheda', b => { Suono.fx('scelta'); const id = b.dataset.id; this.chiudi(); prendiChiosa(id); fine(); }); this.lega(d, '[data-r]', () => { if (run.ristampe > 0) { run.ristampe--; run.giro++; giri(); } }); }; giri();
+      this.lega(d, '.scheda', b => { AudioEngine.fx('scelta'); const id = b.dataset.id; this.chiudi(); prendiChiosa(id); fine(); }); this.lega(d, '[data-r]', () => { if (run.ristampe > 0) { run.ristampe--; run.giro++; giri(); } }); }; giri();
   },
   memoria(i, fine) { this.scelta(); const m = MEMORIE[i], d = this.mostra('inserto', P => { P.t(m[0], 92, 38, { k: 3, gr: 1 }); P.d(k => box(92, 66, 370, 2, k)); P.par(m[1], 92, 80, 370, { k: 2, h: 10 }); P.bott('Riponi nel Foglio-Madre', 92, 222, {}); P.t('+10 frammenti', 462, 228, { al: 'r' }); }); this.lega(d, 'button', () => { this.chiudi(); fine(); }); },
   corte(fine) {
@@ -84,7 +84,7 @@ const UI = {
     G.room = null; G.run = null; G.stato = 'menu'; const d = this.mostra('foglio', P => { P.t('Righe incise', 14, 14, { k: 3, gr: 1 }); P.t('Restano sul telaio dopo ogni rilegatura.', 16, 42); P.t(profilo.frammenti + ' frammenti', 464, 42, { al: 'r', gr: 1 }); P.d(k => box(16, 55, 448, 2, k));
       RIGHE.forEach((q, i) => { const l = riga(q.id), c = q.c[l], y = 57 + i * 19, no = c === undefined || c > profilo.frammenti; P.b(16, y, 448, 19, { cls: 'riga', dati: { i }, lab: q.n }, (f, k, ca) => { if (f) box(16, y, 448, 19, ca); box(16, y + 18, 448, 1, C.k); const z = no ? f ? C.i : C.g : k; testo(q.n, f ? 21 : 17, y + 6, z, { gr: 1 }); testo(q.d, 122, y + 6, z); for (let j = 0; j < q.c.length; j++) box(390 + j * 8 - q.c.length * 4, y + 6, 6, 6, j < l ? z : null, z); testo(c === undefined ? 'incisa' : c, 460, y + 6, z, { al: 'r', gr: 1 }); }); });
       const x = P.bott('Risali', 16, 230, { via: '' }); P.bott('Frontespizio', x, 230, { t: '' }); }, () => this.titolo());
-    this.lega(d, '.riga', (b, i) => { const q = RIGHE[i], c = q.c[riga(q.id)]; if (c === undefined || c > profilo.frammenti) { Suono.fx('vuotoago'); return; } profilo.frammenti -= c; profilo.righe[q.id] = riga(q.id) + 1; salva(); Suono.fx('timbro'); this.righe(i); }); this.lega(d, '[data-via]', () => this.parti()); this.lega(d, '[data-t]', () => this.titolo()); d.querySelectorAll('.riga')[sel].focus();
+    this.lega(d, '.riga', (b, i) => { const q = RIGHE[i], c = q.c[riga(q.id)]; if (c === undefined || c > profilo.frammenti) { AudioEngine.fx('vuotoago'); return; } profilo.frammenti -= c; profilo.righe[q.id] = riga(q.id) + 1; salva(); AudioEngine.fx('timbro'); this.righe(i); }); this.lega(d, '[data-via]', () => this.parti()); this.lega(d, '[data-t]', () => this.titolo()); d.querySelectorAll('.riga')[sel].focus();
   },
   foglioMadre() {
     let letta = Math.min(...profilo.memorie, 99); const d = this.mostra('foglio', P => { P.t('Foglio-Madre', 14, 14, { k: 3, gr: 1 }); P.d(k => box(16, 42, 448, 2, k));
@@ -95,10 +95,12 @@ const UI = {
     const o = profilo.opz, d = this.mostra('foglio', P => { P.t('Comandi e opzioni', 14, 14, { k: 3, gr: 1 }); P.d(k => box(16, 42, 448, 2, k));
       [['Muovi', 'WASD, frecce, levetta sinistra'], ['Stecca', 'tasto sinistro, J, X, grilletto'], ['Ago', 'tasto destro, K, B, dorsale'], ['Scatto e serrata', 'Spazio, Maiusc, L, A'], ['Compra, tratta', 'E, Y'], ['Pausa', 'P, Esc, Start'], ['Schermo intero, muto', 'F, M']].forEach(([a, b], i) => { const y = 51 + i * 14; P.t(a, 16, y, { gr: 1 }); P.t(b, 252, y, { al: 'r' }); P.d(k => box(16, y + 10, 236, 1, k)); });
       P.par('Ago su un muro o un pilastro: il filo si ancora lì, e i cuciti ci finiscono contro. Ago oltre un vuoto: ci cadono dentro.', 16, 158, 236); P.par('Due o tre tag giusti fra le tue chiose accendono una composizione: le caselle nella colonna dicono cosa manca.', 16, 192, 236);
-      ['musica', 'effetti'].forEach((k0, i) => { const y = 51 + i * 24; P.t(k0 === 'musica' ? 'Musica' : 'Effetti', 276, y, { gr: 1 }); const e = P.el('input', 330, y - 3, 108, 13, { dati: { k: k0 }, lab: k0 }); e.type = 'range'; e.min = 0; e.max = 100; e.value = o[k0] * 100; P.d(k => { righelloPx(330, y - 1, 108, 10, o[k0], 10, C.k); if (document.activeElement === e) box(328, y - 3, 112, 14, null, k); testo(Math.round(o[k0] * 100), 464, y, k, { al: 'r' }); }); });
-      P.bott(this.vScosse(), 276, 100, { s: '' }, { w: 188 }); P.bott(this.vRiempi(), 276, 122, { z: '' }, { w: 188 }); P.par('A misura intera ogni pixel è un quadrato esatto. Riempiendo la finestra alcuni pixel risultano più larghi di altri.', 276, 144, 188, { col: C.g }); P.bott('Indietro', 16, 232, { b: '' }, { fuoco: true }); }, torna);
-    d.querySelectorAll('input').forEach(i => i.addEventListener('input', () => { o[i.dataset.k] = i.value / 100; Object.assign(Suono.vol, { musica: o.musica, effetti: o.effetti }); Suono.avvia(); Suono.applica(); salva(); })); this.lega(d, '[data-s]', b => { o.scosse = !o.scosse; b.textContent = this.vScosse(); salva(); }); this.lega(d, '[data-z]', b => { o.riempi = !o.riempi; b.textContent = this.vRiempi(); salva(); adatta(); }); this.lega(d, '[data-b]', torna);
+      ['generale', 'musica', 'effetti'].forEach((k0, i) => { const y = 51 + i * 18; P.t(['Volume', 'Cadenza', 'Effetti'][i], 276, y, { gr: 1 }); const e = P.el('input', 330, y - 3, 108, 13, { dati: { k: k0 }, lab: k0 }); e.type = 'range'; e.min = 0; e.max = 100; e.value = o[k0] * 100; P.d(k => { righelloPx(330, y - 1, 108, 10, o[k0], 10, C.k); if (document.activeElement === e) box(328, y - 3, 112, 14, null, k); testo(Math.round(o[k0] * 100), 464, y, k, { al: 'r' }); }); });
+      P.bott(this.vMuto(), 276, 106, { m: '' }, { w: 188 }); P.bott(this.vScosse(), 276, 127, { s: '' }, { w: 188 }); P.bott(this.vRiempi(), 276, 148, { z: '' }, { w: 188 }); P.par('A misura intera ogni pixel è un quadrato esatto. Riempiendo la finestra alcuni pixel risultano più larghi di altri.', 276, 170, 188, { col: C.g }); P.bott('Indietro', 16, 232, { b: '' }, { fuoco: true }); }, torna);
+    d.querySelectorAll('input').forEach(i => i.addEventListener('input', () => { o[i.dataset.k] = i.value / 100; if (i.value > 0 && o.muto) o.muto = false; AudioEngine.avvia(); AudioEngine.imposta(o); d.querySelector('[data-m]').textContent = this.vMuto(); salva(); }));
+    d.querySelectorAll('input').forEach(i => i.addEventListener('change', () => { if (i.dataset.k !== 'musica') AudioEngine.fx('timbro'); })); this.lega(d, '[data-s]', b => { o.scosse = !o.scosse; b.textContent = this.vScosse(); salva(); }); this.lega(d, '[data-m]', () => mutoSiNo()); this.lega(d, '[data-z]', b => { o.riempi = !o.riempi; b.textContent = this.vRiempi(); salva(); adatta(); }); this.lega(d, '[data-b]', torna);
   },
+  vMuto: () => 'Audio: ' + (profilo.opz.muto ? 'muto' : 'acceso') + ' (tasto M)',
   vScosse: () => 'Scosse dello schermo: ' + (profilo.opz.scosse ? 'sì' : 'no'), vRiempi: () => 'Formato: ' + (profilo.opz.riempi ? 'riempi la finestra' : 'pixel a misura intera'),
   pausa() {
     if (G.stato !== 'gioco' || G.trans || !G.run) return; G.stato = 'pausa'; const r = G.run, ch = Object.keys(r.chiose); let nota = ['', 'Scegli una voce per leggerla.'];
@@ -156,32 +158,33 @@ function copertina() {
 const tasti = new Set(); const MOV = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
 function naviga(dx, dy) {
   const L = [...ui.querySelectorAll('button:not(:disabled), input')]; if (!L.length) return; const a = document.activeElement; if (!L.includes(a)) { L[0].focus(); return; } const r = a.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; let b = null, bs = 1e9;
-  for (const e of L) { if (e === a) continue; const q = e.getBoundingClientRect(), u = q.left + q.width / 2 - x, v = q.top + q.height / 2 - y, av = u * dx + v * dy, la = Math.abs(u * dy) + Math.abs(v * dx); if (av < 6) continue; const s = av + la * 1.6; if (s < bs) { bs = s; b = e; } } if (b) { b.focus(); Suono.fx('ui'); }
+  for (const e of L) { if (e === a) continue; const q = e.getBoundingClientRect(), u = q.left + q.width / 2 - x, v = q.top + q.height / 2 - y, av = u * dx + v * dy, la = Math.abs(u * dy) + Math.abs(v * dx); if (av < 6) continue; const s = av + la * 1.6; if (s < bs) { bs = s; b = e; } } if (b) { b.focus(); AudioEngine.fx('ui'); }
 }
 addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return; const k = e.code; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(k) && !(k === 'Tab' && UI.aperto) && !(e.target.tagName === 'INPUT' && k.startsWith('ArrowL') || e.target.tagName === 'INPUT' && k === 'ArrowRight')) e.preventDefault();
+  if (e.ctrlKey || e.metaKey || e.altKey) return; const k = e.code; if (k !== 'Escape') AudioEngine.avvia(); // primo tasto: sblocca l'audio if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(k) && !(k === 'Tab' && UI.aperto) && !(e.target.tagName === 'INPUT' && k.startsWith('ArrowL') || e.target.tagName === 'INPUT' && k === 'ArrowRight')) e.preventDefault();
   if (UI.aperto && (k === 'Enter' || k === 'NumpadEnter') && (e.repeat || performance.now() < blocco0)) { e.preventDefault(); return; }
   tasti.add(k); if (e.repeat) return;
   if (k === 'KeyF') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => { }); return; }
-  if (k === 'KeyM') { muto = !muto; Object.assign(Suono.vol, muto ? { musica: 0, effetti: 0 } : { musica: profilo.opz.musica, effetti: profilo.opz.effetti }); Suono.applica(); return; }
+  if (k === 'KeyM') { mutoSiNo(); return; }
   if (UI.aperto) { const m = MOV[k]; if (m && !(e.target.tagName === 'INPUT' && m[0])) { naviga(...m); return; } if (/^(Digit|Numpad)[1-4]$/.test(k)) { const b = ui.querySelectorAll('.scheda')[+k.slice(-1) - 1]; if (b) b.click(); return; } if ((k === 'Escape' || k === 'KeyP') && UI.indietro && performance.now() > blocco0) UI.indietro(); return; }
   if (k === 'Escape' || k === 'KeyP') { UI.pausa(); return; }
   if (k === 'KeyJ') { In.modo = 'tasti'; In.attB = .16; } if (k === 'KeyK') { In.modo = 'tasti'; In.agoB = .16; } if (k === 'Space' || k === 'ShiftLeft' || k === 'ShiftRight' || k === 'KeyL') In.scattoB = .16; if (k === 'KeyE') In.usaB = .16;
   if (k === 'KeyT' && G.room && G.room.tut && !G.trans && G.stato === 'gioco') entraPorta({ ...G.run.grafo.col[0][0], i: 0 });
 });
 addEventListener('keyup', e => { tasti.delete(e.code); if (e.code === 'Space' && UI.aperto) e.preventDefault(); });
-let muto = false;
+function mutoSiNo() { const o = profilo.opz; o.muto = !o.muto; AudioEngine.imposta(o); AudioEngine.avvia(); AudioEngine.fx('ui'); salva(); const b = ui.querySelector('[data-m]'); if (b) b.textContent = UI.vMuto(); }
 const punta = e => { const r = palco.getBoundingClientRect(); In.ax = (e.clientX - r.left) / r.width * W; In.ay = (e.clientY - r.top) / r.height * H; };
 addEventListener('pointermove', e => { punta(e); if (Math.abs(e.movementX) + Math.abs(e.movementY) > 1) In.modo = 'mouse'; });
-palco.addEventListener('pointerdown', e => { Suono.avvia(); if (UI.aperto) return; punta(e); In.modo = 'mouse'; if (e.button === 0) { In.att = true; In.attB = .16; } if (e.button === 2) In.agoB = .16; e.preventDefault(); });
+addEventListener('pointerdown', () => AudioEngine.avvia(), true); addEventListener('pointerup', () => AudioEngine.avvia(), true);
+palco.addEventListener('pointerdown', e => { if (UI.aperto) return; punta(e); In.modo = 'mouse'; if (e.button === 0) { In.att = true; In.attB = .16; } if (e.button === 2) In.agoB = .16; e.preventDefault(); });
 addEventListener('pointerup', e => { if (e.button === 0) In.att = false; }); addEventListener('contextmenu', e => e.preventDefault());
-addEventListener('blur', () => { tasti.clear(); In.att = false; UI.pausa(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { UI.pausa(); if (Suono.ctx) Suono.ctx.suspend(); } else if (Suono.ctx) Suono.ctx.resume(); });
+addEventListener('blur', () => { tasti.clear(); In.att = false; UI.pausa(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { UI.pausa(); if (AudioEngine.ctx) AudioEngine.ctx.suspend(); } else if (AudioEngine.ctx) AudioEngine.avvia(); });
 const padPrima = {}; let padNav = 0;
 function leggiComandi() {
   let x = 0, y = 0; for (const k of tasti) if (MOV[k]) { x += MOV[k][0]; y += MOV[k][1]; } x = clamp(x, -1, 1); y = clamp(y, -1, 1); if (tasti.has('KeyJ')) In.attB = Math.max(In.attB, .02);
   const pad = navigator.getGamepads ? [...navigator.getGamepads()].find(p => p && p.connected && p.mapping === 'standard') : null;
   if (pad) {
-    const B2 = i => pad.buttons[i] && pad.buttons[i].value > .4, giu = i => { const v = B2(i), r = v && !padPrima[i]; padPrima[i] = v; return r; }, lx = pad.axes[0], ly = pad.axes[1], rx = pad.axes[2], ry = pad.axes[3]; const a = giu(0), b = giu(1), xx = giu(2), yy = giu(3), rb = giu(5), rt = giu(7), lb = giu(4), lt = giu(6), st = giu(9);
+    const B2 = i => pad.buttons[i] && pad.buttons[i].value > .4, giu = i => { const v = B2(i), r = v && !padPrima[i]; padPrima[i] = v; return r; }, lx = pad.axes[0], ly = pad.axes[1], rx = pad.axes[2], ry = pad.axes[3]; const a = giu(0), b = giu(1), xx = giu(2), yy = giu(3), rb = giu(5), rt = giu(7), lb = giu(4), lt = giu(6), st = giu(9); if (a || b || xx || rb || rt || st) AudioEngine.avvia();
     if (UI.aperto) { const dx = (B2(15) ? 1 : 0) - (B2(14) ? 1 : 0) || (Math.abs(lx) > .6 ? Math.sign(lx) : 0), dy = (B2(13) ? 1 : 0) - (B2(12) ? 1 : 0) || (Math.abs(ly) > .6 ? Math.sign(ly) : 0); if (dx || dy) { if (performance.now() > padNav) { padNav = performance.now() + 220; naviga(dx, dx ? 0 : dy); } } else padNav = 0; if (a && document.activeElement.tagName === 'BUTTON') document.activeElement.click(); else if ((b || st) && UI.indietro && performance.now() > blocco0) UI.indietro(); }
     else { if (Math.hypot(lx, ly) > .22) { x = lx; y = ly; In.modo = 'pad'; } if (Math.hypot(rx, ry) > .35) { In.stick = Math.atan2(ry, rx); In.modo = 'pad'; } else if (In.modo === 'pad') In.stick = null; if (xx || rt) In.attB = .16; if (B2(2) || B2(7)) In.attB = Math.max(In.attB, .02); if (b || rb) In.agoB = .16; if (a || lb || lt) In.scattoB = .16; if (yy) In.usaB = .16; if (st) UI.pausa(); }
   }
@@ -197,7 +200,7 @@ function adatta() {
 }
 addEventListener('resize', adatta);
 function quadro(ora) {
-  requestAnimationFrame(quadro); let dt = Math.min(.1, (ora - ultimo) / 1000); ultimo = ora; if (dt < 0) dt = 0; leggiComandi(); if (G.run) Suono.atto = G.run.atto; resto += dt; let n = 0; while (resto >= 1 / 60 && n++ < 5) { passo(1 / 60); resto -= 1 / 60; } if (n >= 5) resto = 0; stampa();
+  requestAnimationFrame(quadro); let dt = Math.min(.1, (ora - ultimo) / 1000); ultimo = ora; if (dt < 0) dt = 0; leggiComandi(); if (G.run) AudioEngine.atto = G.run.atto; resto += dt; let n = 0; while (resto >= 1 / 60 && n++ < 5) { passo(1 / 60); resto -= 1 / 60; } if (n >= 5) resto = 0; stampa();
 }
 function stampa() { if (G.room) disegna(); else if (!UI.aperto || UI.aperto.classList.contains('titolo')) copertina(); if (UI.aperto) UI.stampa(); if (G.trans) voltata(G.trans); pubblica(); }
-impostaCanvas($('#tela')); Object.assign(Suono.vol, { musica: profilo.opz.musica, effetti: profilo.opz.effetti }); adatta(); UI.titolo(); requestAnimationFrame(quadro);
+impostaCanvas($('#tela')); AudioEngine.imposta(profilo.opz); adatta(); UI.titolo(); requestAnimationFrame(quadro);

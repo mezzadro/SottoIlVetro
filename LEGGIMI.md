@@ -1,4 +1,4 @@
-# Sotto il Vetro, v1.1
+# Sotto il Vetro, v1.2
 
 Apri `gioco/index.html` con un doppio clic. Nessuna installazione, nessuna connessione, nessuna libreria esterna.
 
@@ -32,8 +32,9 @@ Il gioco è una cartella statica: si può incorporare così com'è in Electron o
 | `gioco/js/pixel.js` | motore a pixel: palette, retini, font bitmap, sprite, icone |
 | `gioco/js/disegno.js` | grafica della partita e colonna di stato |
 | `gioco/js/interfaccia.js` | menu, comandi, ciclo principale |
-| `gioco/js/suono.js` | musica ed effetti sintetizzati |
+| `gioco/js/audio.js` | `AudioEngine`: tutti i suoni e il battito della Cadenza |
 | `strumenti/bot.js` | bot di prova per il bilanciamento |
+| `strumenti/audio-prova.js` | misura e provino dell'audio |
 | `strumenti/verifica.js` | 26 prove automatiche delle regole v1.1 |
 
 ## Checklist di prova v1.1
@@ -55,3 +56,24 @@ Il gioco è una cartella statica: si può incorporare così com'è in Electron o
 - [ ] Battuto il boss, le icone degli articoli spariscono. Grani e chiose restano.
 - [ ] Con Inchiostro fresco ogni porta scala 2 grani. Se mancano: timbro INCHIOSTRO SECCO.
 - [ ] Alla Rilegatura il foglio riporta "Grani salvati 0 di N". Con la Riga incisa "Tasca cucita" ne torna il 40% per livello.
+
+## Audio v1.2
+Per ascoltare tutta la libreria in fila: apri il gioco, premi un tasto, incolla in console `strumenti/audio-prova.js` e scrivi `Provino()`. `await MisuraAudio()` controlla livelli, timbro, limite di voci e muto.
+
+Ogni suono è una riga di `AudioEngine.SFX`: priorità, intervallo minimo, voci contemporanee, sintesi. Si richiama con `AudioEngine.fx(nome, forza, x)`.
+
+| Evento | Suono | Dove si aggancia |
+|---|---|---|
+| Passi, scatto | `passo`, `scatto` | `gioco.js`, `muoviGiocatore` |
+| Colpo della stecca | `colpo` più l'asse dominante; il terzo sempre `piombo` | `gioco.js`, `suonaColpo` |
+| Effetti di Inchiostro, Carta, Piombo | `AudioEngine.asse(...)`, `scoppio` | `cuci`, `scoppia`, `muoviGiocatore`, `schianto`, gru in `passo` |
+| Avviso d'attacco | `telegrafo` | `tele`: ogni segnale rosso passa da lì |
+| Morte di un nemico | `morte` | `uccidi` |
+| Refuso | `refuso` | nascita dei nemici, in `passo` |
+| Grani | `granocade`, `grano` | `lasciaGrano`, raccolta in `passo` |
+| Acquisto | `acquisto` | `compra` |
+| Composizione, Bozza Riuscita | `sinergia` | `annuncia` |
+| Cambio stanza | `stanza` | `voltaPagina` |
+| Rilegatura | `rilegatura` | `muori` |
+| Battito | `AudioEngine.cadenza(...)` | `passo`: 62 bpm a pressione zero, 98 al massimo, più atto e boss |
+| Sblocco, muto, volumi | `avvia`, `imposta` | `interfaccia.js`: primo tasto o clic, `mutoSiNo`, `opzioni` |

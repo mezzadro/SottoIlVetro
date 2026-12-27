@@ -3,7 +3,7 @@
 
 /* ---------- profilo (resta) ---------- */
 const CHIAVE = 'sotto-il-vetro:profilo';
-const PROFILO0 = { v: 1, frammenti: 0, righe: {}, memorie: [], vinte: 0, risalite: 0, grani: 0, record: 0, tiratura: 0, tiraturaMax: 0, tutorial: false, finali: [], opz: { musica: 0.6, effetti: 0.8, scosse: true } };
+const PROFILO0 = { v: 1, frammenti: 0, righe: {}, memorie: [], vinte: 0, risalite: 0, grani: 0, record: 0, tiratura: 0, tiraturaMax: 0, tutorial: false, finali: [], opz: { generale: 0.8, musica: 0.6, effetti: 0.8, muto: false, scosse: true } };
 let profilo = JSON.parse(JSON.stringify(PROFILO0));
 try { const s = JSON.parse(localStorage.getItem(CHIAVE)); if (s && s.v === 1) profilo = Object.assign(profilo, s, { opz: Object.assign({}, PROFILO0.opz, s.opz) }); } catch (e) { /* archivio non disponibile: si gioca lo stesso */ }
 function salva() { try { localStorage.setItem(CHIAVE, JSON.stringify(profilo)); } catch (e) { } }
@@ -54,7 +54,7 @@ function prendiChiosa(id, zitto) {
   if (!zitto) annuncia(n);
 }
 /* flash nell'HUD e timbro per ogni soglia o composizione appena raggiunta */
-function annuncia(L) { if (!L.length) return; L.forEach((n, i) => { timbra(n.a, n.b, 'k', i * 1.5); if (n.sin) G.run.lampoSin = { id: n.sin, t: 2.4 }; }); Suono.fx('riuscita'); G.shake = 8; }
+function annuncia(L) { if (!L.length) return; L.forEach((n, i) => { timbra(n.a, n.b, 'k', i * 1.5, true); if (n.sin) G.run.lampoSin = { id: n.sin, t: 2.4 }; }); AudioEngine.fx('sinergia'); G.shake = 8; }
 /* ---------- grafo dell'atto: colonne di stanze più un ramo laterale, la Bottega ---------- */
 function grafoAtto(seed, atto) {
   const r = rngPer(seed, 'grafo', atto), corte = r.int(2, 3), bottega = atto === 0 ? r.int(1, 2) : r.int(0, 1), col = [];
@@ -66,7 +66,7 @@ function grafoAtto(seed, atto) {
   }
   return { col, bottega };
 }
-function cura(n) { if (rel('rovente')) return; const p = G.p, v = Math.min(n, p.max - p.hp); if (v > 0) { p.hp += v; numero(p.x, p.y - 50, '+' + Math.round(v), 'w'); Suono.fx('cura'); } }
+function cura(n) { if (rel('rovente')) return; const p = G.p, v = Math.min(n, p.max - p.hp); if (v > 0) { p.hp += v; numero(p.x, p.y - 50, '+' + Math.round(v), 'w'); AudioEngine.fx('cura'); } }
 
 /* ---------- stanze ---------- */
 const PASSI = 5; // stanze per atto, poi la Macchina-Autore
@@ -137,7 +137,7 @@ function opzioniPorte() {
 function apriPorte() {
   const run = G.run, op = opzioniPorte().slice(), R = G.room; if (R.premioDi !== 'boss' && R.premioDi !== 'bottega' && run.passo === run.grafo.bottega && run.bottegaVista !== run.atto) op.push({ premioDi: 'bottega', bozza: 'pulita' });
   const n = op.length; R.porte = op.map((o, i) => ({ ...o, i, x: (AX0 + AX1) / 2 + (i - (n - 1) / 2) * (n > 3 ? 252 : 310), y: AY0 }));
-  Suono.fx('porta');
+  AudioEngine.fx('porta');
 }
 function entraPorta(d) {
   const run = G.run; if (G.trans) return;
@@ -153,10 +153,10 @@ function entraPorta(d) {
 function cambiaAtto() { const run = G.run; run.atto++; run.passo = 0; run.via = []; run.grafo = grafoAtto(run.seed, run.atto); run.articoli = {}; calcola(); }
 function compra(s) {
   const run = G.run; if (s.venduto || art(s.id)) return false;
-  if (run.grani < s.p) { Suono.fx('vuotoago'); numero(s.x, s.y - 70, 'mancano ' + (s.p - run.grani), 'w'); return false; }
-  run.grani -= s.p; s.venduto = true; run.articoli[s.id] = true; calcola(); Suono.fx('acquisto'); timbra('VENDUTO', s.n + ', fino a fine atto'); return true;
+  if (run.grani < s.p) { AudioEngine.fx('vuotoago'); numero(s.x, s.y - 70, 'mancano ' + (s.p - run.grani), 'w'); return false; }
+  run.grani -= s.p; s.venduto = true; run.articoli[s.id] = true; calcola(); AudioEngine.fx('acquisto'); timbra('VENDUTO', s.n + ', fino a fine atto', 'k', 0, true); return true;
 }
-function voltaPagina(fatto, veloce) { G.trans = { t: 0, d: veloce ? 0.8 : 1.25, fatto, ok: false }; Suono.fx('carta'); }
+function voltaPagina(fatto, veloce) { G.trans = { t: 0, d: veloce ? 0.8 : 1.25, fatto, ok: false }; AudioEngine.fx('stanza'); }
 
 /* ---------- entità ---------- */
 const TIPI = {
@@ -207,7 +207,7 @@ function cenere(x, y, n = 12, col) { for (let i = 0; i < n; i++) FX({ k: 'cenere
 function schizzo(x, y, a, n = 5) { for (let i = 0; i < n; i++) { const b = a + (Math.random() - .5) * 1.1, v = 60 + Math.random() * 190; FX({ k: 'goccia', x, y, vx: Math.cos(b) * v, vy: Math.sin(b) * v, s: 2 + Math.random() * 5, t: 0.25 + Math.random() * 0.25 }); } }
 function scuoti(n) { G.shake = Math.max(G.shake, n); }
 let timbri = [];
-function timbra(a, b, col = 'k', rit = 0) { timbri = timbri.filter(t => t.t > 0 && (rit || t.col !== col || t.rit > 0)).slice(-4); timbri.push({ a, b, col, t: 2.1, d: 2.1, rit }); if (!rit) Suono.fx('timbro'); }
+function timbra(a, b, col = 'k', rit = 0, zitto = false) { timbri = timbri.filter(t => t.t > 0 && (rit || t.col !== col || t.rit > 0)).slice(-4); timbri.push({ a, b, col, t: 2.1, d: 2.1, rit }); if (!rit && !zitto) AudioEngine.fx('timbro'); }
 
 /* ---------- danni ---------- */
 function ferisci(e, dmg, o = {}) {
@@ -220,7 +220,7 @@ function ferisci(e, dmg, o = {}) {
   e.hp -= dmg; e.flash = 0.09;
   if (o.kb && !e.boss) { const k = o.kb * S.spinta * (e.elite ? 0.35 : 1) * (R.bozza === 'fresco' ? 2 : 1); e.kx += Math.cos(o.ang) * k; e.ky += Math.sin(o.ang) * k; e.spinto = 0.3; }
   if (o.stun && !e.boss) { if (sin('pesante') && !o.evo) cornice(e.x, e.y); e.stun = Math.max(e.stun, o.stun * (e.elite ? 0.5 : 1)); if (!e.elite || o.stun >= .7) annulla(e); }
-  if (crit) { FX({ k: 'sbavatura', x: e.x, y: e.y - 18, t: 0.3, ang: o.ang || 0, seme: Math.random() * 99 }); Suono.fx('critico'); }
+  if (crit) { FX({ k: 'sbavatura', x: e.x, y: e.y - 18, t: 0.3, ang: o.ang || 0, seme: Math.random() * 99 }); AudioEngine.fx('critico'); }
   if (!o.dot || dmg >= 4) numero(e.x, e.y - 40, Math.max(1, Math.round(dmg)), crit ? 'crit' : 'k', crit || dmg >= 30);
   if (e.hp <= 0) uccidi(e);
   return dmg;
@@ -235,7 +235,7 @@ function evoca(e, dmg, o = {}) {
 function cornice(x, y) { const R = G.room, v = R.zone.filter(z => z.k === 'bordo'), z = v.find(z => Math.hypot(z.x - x, z.y - y) < 48); if (z) { z.t = z.d; return; } if (v.length >= 4) v[0].t = 0; R.zone.push({ k: 'bordo', x, y, r: 46, t: 2.8, d: 2.8 }); }
 function traccia(x, y) { const R = G.room, v = R.zone.filter(z => z.k === 'autore'); if (v.length >= 16) v[0].t = 0; R.zone.push({ k: 'autore', x, y, r: 20, t: 6, d: 6, seme: Math.random() * 99 }); }
 function scoppia(z) {
-  const R = G.room; z.t = 0; FX({ k: 'scoppio', x: z.x, y: z.y, t: 0.28, r: 78 }); schizzo(z.x, z.y, Math.random() * 6, 7); scuoti(4); Suono.fx('scoppio');
+  const R = G.room; z.t = 0; FX({ k: 'scoppio', x: z.x, y: z.y, t: 0.28, r: 78 }); schizzo(z.x, z.y, Math.random() * 6, 7); scuoti(4); AudioEngine.fx('scoppio', 1, z.x);
   for (const e of R.nem.slice()) if (e.st !== 'nasce' && !e.inv && dentroNemico(e, z.x, z.y, 74)) { macchia(e, 2); evoca(e, 15, { ang: Math.atan2(e.y - z.y, e.x - z.x), kb: 160 }); }
   for (const v of R.zone) if (v.k === 'autore' && v !== z && v.t > 0 && v.miccia === undefined && Math.hypot(v.x - z.x, v.y - z.y) < 95) v.miccia = 0.07;
 }
@@ -248,7 +248,7 @@ function uccidi(e) {
   if (e.boss) { vintoBoss(e); return; }
   R.nem = R.nem.filter(x => x !== e); run.uccisi++; FX({ k: 'dissolvi', e: { tipo: e.tipo, x: e.x, y: e.y, id: e.id, ang: e.ang || 0, pa: e.pa || 0 }, x: e.x, y: e.y, t: 0.5 });
   if (e.bottino) { const n = e.elite ? 3 : Math.random() < BOZZE[R.bozza].gr ? 1 : 0; for (let i = 0; i < n; i++) lasciaGrano(e.x, e.y); }
-  cenere(e.x, e.y, e.elite ? 26 : 13, e.tipo === 'refuso' ? 'r' : undefined); Suono.fx('morte');
+  cenere(e.x, e.y, e.elite ? 26 : 13, e.tipo === 'refuso' ? 'r' : undefined); AudioEngine.fx('morte', e.elite ? 1.3 : 1, e.x);
   if (e.blo > 0) {
     if (ha('capillare')) { schizzo(e.x, e.y - 10, Math.random() * 6, 12); for (const n of R.nem) if (dist(n, e) < 130) macchia(n, Math.ceil(e.blo * (0.5 + 0.5 * ha('capillare')))); }
     if (ha('salasso') && Math.random() < ha('salasso') / 6) cura(4);
@@ -257,11 +257,11 @@ function uccidi(e) {
   if (rel('cuore')) R.sat = Math.max(0, R.sat - 0.025);
   if (e.elite) { run.framm += 3; numero(e.x, e.y - 60, '+3 frammenti', 'w'); }
 }
-function lasciaGrano(x, y) { const a = Math.random() * TAU; G.room.grani.push({ x, y, r: 6, vx: Math.cos(a) * 90, vy: Math.sin(a) * 90, t: 0 }); }
+function lasciaGrano(x, y) { const a = Math.random() * TAU; G.room.grani.push({ x, y, r: 6, vx: Math.cos(a) * 90, vy: Math.sin(a) * 90, t: 0 }); AudioEngine.fx('granocade', 1, x); }
 function feritoGiocatore(dmg, causa) {
   const p = G.p, R = G.room; if (p.inv > 0 || p.dash > 0 || p.hp <= 0 || G.trans || R.tut || G.godi) return false;
-  if (p.scudo) { p.scudo = false; p.scudoT = 12 / ha('risguardo'); p.inv = 0.6; FX({ k: 'strappo', x: p.x, y: p.y - 20, t: 0.4 }); Suono.fx('carta'); return true; }
-  dmg = Math.round(dmg); p.hp -= dmg; p.inv = 0.75; p.flash = 0.18; G.stop = 0.07; scuoti(9); numero(p.x, p.y - 56, '-' + dmg, 'r', true); Suono.fx('ferita');
+  if (p.scudo) { p.scudo = false; p.scudoT = 12 / ha('risguardo'); p.inv = 0.6; FX({ k: 'strappo', x: p.x, y: p.y - 20, t: 0.4 }); AudioEngine.fx('carta'); return true; }
+  dmg = Math.round(dmg); p.hp -= dmg; p.inv = 0.75; p.flash = 0.18; G.stop = 0.07; scuoti(9); numero(p.x, p.y - 56, '-' + dmg, 'r', true); AudioEngine.fx('ferita');
   FX({ k: 'ferita', x: p.x, y: p.y, t: 0.25 }); G.run.causa = causa;
   if (p.hp <= 0) {
     if (G.run.punto) { G.run.punto = false; p.hp = 35; p.inv = 2; timbra('PUNTO DI RISERVA', 'la cucitura tiene'); return true; }
@@ -269,23 +269,23 @@ function feritoGiocatore(dmg, causa) {
   }
   return true;
 }
-function muori() { G.stato = 'morte'; G.morteT = 0; cenere(G.p.x, G.p.y, 40, 'k'); Suono.fx('fine'); scuoti(14); G.p.punti = []; }
+function muori() { G.stato = 'morte'; G.morteT = 0; cenere(G.p.x, G.p.y, 40, 'k'); AudioEngine.fx('rilegatura'); scuoti(14); G.p.punti = []; }
 /* grani: persi alla rilegatura, salvo la Riga incisa */
 function chiudiConti() { profilo.frammenti += G.run.framm; profilo.grani = Math.floor(G.run.grani * 0.4 * riga('tasca')); salva(); }
 
 /* ---------- il filo ---------- */
 function lanciaAgo() {
-  const p = G.p, R = G.room; if (p.aghi < 1) { Suono.fx('vuotoago'); return false; }
+  const p = G.p, R = G.room; if (p.aghi < 1) { AudioEngine.fx('vuotoago'); return false; }
   p.aghi--; let a = mira(); R.aghi.push({ x: p.x + Math.cos(a) * 14, y: p.y - 6 + Math.sin(a) * 14, vx: Math.cos(a) * 980, vy: Math.sin(a) * 980, a, l: 0, colpiti: [] });
-  p.ang = a; Suono.fx('ago'); rumore(); return true;
+  p.ang = a; AudioEngine.fx('ago'); rumore(); return true;
 }
 const rumore = () => { G.room.rumX = G.p.x; G.room.rumY = G.p.y; };
 function cuci(e) {
-  const p = G.p; ferisci(e, 6, { ang: 0, dir: true, blo: 3 * ha('intinto') }); if (sin('autore')) traccia(e.x, e.y); if (ha('intinto')) { macchia(e, 3 * ha('intinto')); schizzo(e.x, e.y - 14, 0, 4); }
+  const p = G.p; ferisci(e, 6, { ang: 0, dir: true, blo: 3 * ha('intinto') }); if (sin('autore')) traccia(e.x, e.y); if (ha('intinto')) { macchia(e, 3 * ha('intinto')); schizzo(e.x, e.y - 14, 0, 4); AudioEngine.asse('ink', 0.6, e.x); }
   if (e.hp <= 0) return; if (e.boss || !p.punti.some(q => q.e === e)) p.punti.push({ e });
-  p.filoT = 5; Suono.fx('punto', p.punti.length);
+  p.filoT = 5; AudioEngine.fx('punto', p.punti.length);
 }
-function ancora(x, y) { const p = G.p; p.punti = p.punti.filter(q => q.e); p.punti.push({ x, y }); p.filoT = 5; Suono.fx('punto', 1); FX({ k: 'anello', x, y, t: 0.2, r: 16 }); }
+function ancora(x, y) { const p = G.p; p.punti = p.punti.filter(q => q.e); p.punti.push({ x, y }); p.filoT = 5; AudioEngine.fx('punto', 1); FX({ k: 'anello', x, y, t: 0.2, r: 16 }); }
 const px = q => q.e ? q.e.x : q.x, py = q => q.e ? q.e.y - 14 : q.y;
 function serra() {
   const p = G.p, R = G.room, pt = p.punti; if (!pt.length) return; p.punti = [];
@@ -299,15 +299,15 @@ function serra() {
   const gruppo = { tx, ty, n: en.length, resto: en.length, dmg, boss };
   en.forEach((e, i) => { const a = i / en.length * TAU, s = en.length > 1 ? 13 : 0, w = e.elite && !anc ? 0.45 : 1; annulla(e); e.yank = { x0: e.x, y0: e.y, tx: lerp(e.x, tx + Math.cos(a) * s, w), ty: lerp(e.y, ty + Math.sin(a) * s, w), t: 0, g: gruppo }; e.stun = 0.5; });
   if (boss) { ferisci(boss, (10 * bq.length + 14 * en.length) * S.serra, { ang: 0, dir: true }); scuoti(5 + en.length * 2); FX({ k: 'anello', x: boss.x, y: boss.y, t: 0.3, r: 70 }); }
-  Suono.fx('serra'); G.stop = 0.03;
+  AudioEngine.fx('serra'); G.stop = 0.03;
 }
 function schianto(g, x, y) {
-  const R = G.room, n = g.n; if (!n) return; scuoti(3 + n * 2.6); G.stop = Math.min(0.13, 0.03 + n * 0.022); Suono.fx('schianto', n);
+  const R = G.room, n = g.n; if (!n) return; scuoti(3 + n * 2.6); G.stop = Math.min(0.13, 0.03 + n * 0.022); AudioEngine.fx('schianto', n);
   FX({ k: 'schianto', x, y, t: 0.32, n, r: 34 + n * 14 });
   if (n >= 3) { numero(x, y - 76, '×' + n, 'crit', true); }
   if (n >= 2 && G.run.livelli.carta > 0) R.zone.push({ k: 'griglia', x, y, r: 140, t: 3, d: 3 });
   if (n >= 2) for (let i = 0; i < ha('origami'); i++) gru(x, y);
-  if (ha('caduta')) { FX({ k: 'forma', x, y, t: 0.45 }); for (const e of R.nem.slice()) if (Math.hypot(e.x - x, e.y - y) < 95) ferisci(e, 14 * ha('caduta'), { ang: Math.atan2(e.y - y, e.x - x), kb: 260 }); }
+  if (ha('caduta')) { FX({ k: 'forma', x, y, t: 0.45 }); for (const e of R.nem.slice()) if (Math.hypot(e.x - x, e.y - y) < 95) ferisci(e, 14 * ha('caduta'), { ang: Math.atan2(e.y - y, e.x - x), kb: 260 }); AudioEngine.asse('piombo', 1, x); }
   if (n >= 3 && G.run.livelli.piombo > 0) { FX({ k: 'onda', x, y, t: 0.5, r: 700 }); for (const e of R.nem) if (!e.boss) { e.stun = Math.max(e.stun, 1); annulla(e); if (sin('pesante')) cornice(e.x, e.y); } }
 }
 function gru(x, y) { const R = G.room, max = G.run.livelli.carta > 1 ? 6 : 3; if (R.gru.length >= max) R.gru.shift(); R.gru.push({ x, y, vx: 0, vy: 0, t: 14, cd: 0.3, a: Math.random() * 6 }); }
@@ -318,6 +318,11 @@ function mira() {
   if (In.modo === 'pad' && In.stick !== undefined && In.stick !== null) return In.stick;
   let best = null, bd = 480; for (const e of G.room.nem) { if (e.st === 'nasce') continue; const d = dist(e, p) - (p.punti.some(q => q.e === e) && !e.boss ? -260 : 0); if (d < bd) { bd = d; best = e; } }
   if (best) return angTo(p, best); return In.x || In.y ? Math.atan2(In.y, In.x) : p.ang;
+}
+/* il colpo suona come l'asse dominante della build; il terzo pesa sempre come piombo */
+function suonaColpo(terzo, x) {
+  const n = { ink: conta('ink'), carta: conta('carta'), piombo: conta('piombo') }, a = Object.keys(n).reduce((m, k) => n[k] > n[m] ? k : m);
+  AudioEngine.fx('colpo', 1, x); if (terzo) AudioEngine.asse('piombo', 1, x); if (n[a] && !(terzo && a === 'piombo')) AudioEngine.asse(a, terzo ? 0.7 : 0.8, x);
 }
 function muoviGiocatore(dt) {
   const p = G.p, R = G.room; let ix = In.x, iy = In.y; const l = Math.hypot(ix, iy); if (l > 1) { ix /= l; iy /= l; }
@@ -330,7 +335,8 @@ function muoviGiocatore(dt) {
   // scatto = strappo
   if (In.scattoB > 0 && p.scatti > 0 && p.dash <= 0) {
     In.scattoB = 0; p.scatti--; const a = l > 0.2 ? Math.atan2(iy, ix) : p.ang; p.dash = 0.17; p.dvx = Math.cos(a) * 880; p.dvy = Math.sin(a) * 880; p.inv = Math.max(p.inv, 0.26); p.sw = null; p.sx = p.x; p.sy = p.y; p.scie = 0; p.ext = 0.09;
-    Suono.fx('scatto'); rumore(); FX({ k: 'scatto', x: p.x, y: p.y, a, t: 0.22 });
+    AudioEngine.fx('scatto'); rumore(); FX({ k: 'scatto', x: p.x, y: p.y, a, t: 0.22 });
+    if (ha('paravento')) AudioEngine.asse('carta', 0.6);
     if (ha('paravento')) R.zone.push({ k: 'foglio', x: p.x, y: p.y - 12, a: a + Math.PI / 2, r: 46 * (0.7 + 0.3 * ha('paravento')), t: 3, d: 3 });
     serra();
   }
@@ -345,14 +351,14 @@ function muoviGiocatore(dt) {
     p.vx += (ix * S.vel * len * (R.bozza === 'fresco' ? 1.15 : 1) - p.vx) * f; p.vy += (iy * S.vel * len * (R.bozza === 'fresco' ? 1.15 : 1) - p.vy) * f;
     p.x += p.vx * dt; p.y += p.vy * dt; if (R.nastro) { p.x += R.nastro * dt; } risolvi(p, R);
   }
-  p.passo += Math.hypot(p.vx, p.vy) * dt / 15;
+  const orma = Math.floor(p.passo / 3.6); p.passo += Math.hypot(p.vx, p.vy) * dt / 15; if (p.dash <= 0 && Math.floor(p.passo / 3.6) !== orma) AudioEngine.fx('passo');
   // ago
   if (In.agoB > 0 && p.dash <= 0) { In.agoB = 0; lanciaAgo(); }
   // stecca
   if ((In.att || In.attB > 0) && p.cd <= 0 && p.dash <= 0) {
     In.attB = 0; if (p.comboT <= 0) p.combo = 0; const c = p.combo, terzo = c === 2, d = (terzo ? 0.4 : 0.27) / S.ritmo;
     p.sw = { t: 0, d, c, a: p.ang, hit: new Set(), arco: terzo ? 2.7 : 2.1, r: S.portata * (terzo ? 1.12 : 1) }; p.cd = d + (terzo ? 0.1 : 0.02); p.comboT = d + 0.4; p.combo = (c + 1) % 3;
-    p.vx += Math.cos(p.ang) * 120; p.vy += Math.sin(p.ang) * 120; Suono.fx(terzo ? 'fendente3' : 'fendente'); rumore();
+    p.vx += Math.cos(p.ang) * 120; p.vy += Math.sin(p.ang) * 120; AudioEngine.fx(terzo ? 'fendente3' : 'fendente'); rumore();
     if (rel('rovente') && ++p.fendenti % 8 === 0) { const i = p.inv; p.inv = 0; if (p.hp > 3) { p.hp -= 3; numero(p.x, p.y - 50, '-3', 'r'); } p.inv = i; }
   }
   if (p.sw) {
@@ -366,26 +372,27 @@ function muoviGiocatore(dt) {
         if (ha('macchia')) { macchia(e, ha('macchia')); schizzo(e.x, e.y - 14, a, 5); }
         if (sin('autore') && s.c < 2) { traccia(e.x, e.y); traccia((e.x + p.x) / 2, (e.y + p.y) / 2); }
         ferisci(e, dm, { dir: true, blo: ha('macchia'), ang: a, kb: s.c === 2 ? 430 : 170, stun: s.c === 2 && ha('interlinea') ? 0.8 * ha('interlinea') : 0 });
-        G.stop = Math.max(G.stop, s.c === 2 ? 0.06 : 0.032); scuoti(s.c === 2 ? 4 : 1.6); Suono.fx('colpo');
+        G.stop = Math.max(G.stop, s.c === 2 ? 0.06 : 0.032); scuoti(s.c === 2 ? 4 : 1.6); suonaColpo(s.c === 2, e.x);
         FX({ k: 'taglio', x: e.x, y: e.y - 14, a: a + (s.c % 2 ? 0.7 : -0.7), t: 0.13 }); p.agoT += 0.3;
       }
-      for (const o of R.ost) if (o.tipo === 'barriera' && !s.hit.has(o)) { const q = { x: clamp(p.x, o.x, o.x + o.w), y: clamp(p.y, o.y, o.y + o.h) }; if (dist(q, p) < s.r && Math.abs(angDiff(angTo(p, q), s.a)) < s.arco / 2 + .3) { s.hit.add(o); o.hp -= s.c === 2 ? 2 : 1; o.flash = .08; Suono.fx('colpo'); if (o.hp <= 0) o.ttl = 0; } }
-      if (ha('piega')) for (const b of R.proj) if (!b.am && !b.blocco && dist(b, p) < s.r + 12 && Math.abs(angDiff(angTo(p, b), s.a)) < s.arco / 2) { b.am = true; const v = Math.hypot(b.vx, b.vy) * 1.7; b.vx = Math.cos(s.a) * v; b.vy = Math.sin(s.a) * v; b.dmg = 14 * ha('piega'); b.t = 2; Suono.fx('punto', 2); }
-      if (s.c === 2 && ha('corpo72') && !s.onda) { s.onda = true; const x = p.x + Math.cos(s.a) * 40, y = p.y + Math.sin(s.a) * 40; FX({ k: 'blocchi', x, y, r: 115, t: 0.35 }); scuoti(6); Suono.fx('timbro'); for (const e of R.nem.slice()) if (!s.hit.has(e) && Math.hypot(e.x - x, e.y - y) < 115 + e.r) ferisci(e, 10 * ha('corpo72'), { ang: Math.atan2(e.y - y, e.x - x), kb: 320 }); }
+      for (const o of R.ost) if (o.tipo === 'barriera' && !s.hit.has(o)) { const q = { x: clamp(p.x, o.x, o.x + o.w), y: clamp(p.y, o.y, o.y + o.h) }; if (dist(q, p) < s.r && Math.abs(angDiff(angTo(p, q), s.a)) < s.arco / 2 + .3) { s.hit.add(o); o.hp -= s.c === 2 ? 2 : 1; o.flash = .08; AudioEngine.fx('colpo'); if (o.hp <= 0) o.ttl = 0; } }
+      if (ha('piega')) for (const b of R.proj) if (!b.am && !b.blocco && dist(b, p) < s.r + 12 && Math.abs(angDiff(angTo(p, b), s.a)) < s.arco / 2) { b.am = true; const v = Math.hypot(b.vx, b.vy) * 1.7; b.vx = Math.cos(s.a) * v; b.vy = Math.sin(s.a) * v; b.dmg = 14 * ha('piega'); b.t = 2; AudioEngine.asse('carta', 0.9, b.x); }
+      if (s.c === 2 && ha('corpo72') && !s.onda) { s.onda = true; const x = p.x + Math.cos(s.a) * 40, y = p.y + Math.sin(s.a) * 40; FX({ k: 'blocchi', x, y, r: 115, t: 0.35 }); scuoti(6); AudioEngine.asse('piombo', 1.2, x); for (const e of R.nem.slice()) if (!s.hit.has(e) && Math.hypot(e.x - x, e.y - y) < 115 + e.r) ferisci(e, 10 * ha('corpo72'), { ang: Math.atan2(e.y - y, e.x - x), kb: 320 }); }
     }
     if (s.t >= s.d) p.sw = null;
   }
   if (ha('quaderno')) for (let i = 0; i < 2 * ha('quaderno'); i++) {
     const a = G.t * 2.6 + i / (2 * ha('quaderno')) * TAU, x = p.x + Math.cos(a) * 62, y = p.y - 8 + Math.sin(a) * 62;
     for (const b of R.proj) if (!b.am && !b.blocco && Math.hypot(b.x - x, b.y - y) < 20) { b.t = 0; FX({ k: 'strappo', x, y, t: 0.2 }); }
-    for (const e of R.nem) if ((e.orb || 0) < G.t && Math.hypot(e.x - x, e.y - y - 6) < e.r + 14) { e.orb = G.t + 0.55; evoca(e, 7, { ang: angTo(p, e), kb: 120 }); }
+    for (const e of R.nem) if ((e.orb || 0) < G.t && Math.hypot(e.x - x, e.y - y - 6) < e.r + 14) { e.orb = G.t + 0.55; AudioEngine.asse('carta', 0.5, e.x); evoca(e, 7, { ang: angTo(p, e), kb: 120 }); }
   }
 }
 function colpisceBoss(e, p, s) { if (e.inv) return false; if (e.w) { const q = { x: clamp(p.x, e.x - e.w / 2, e.x + e.w / 2), y: clamp(p.y, e.y - e.h / 2, e.y + e.h / 2) }; return dist(q, p) < s.r && (dist(q, p) < 18 || Math.abs(angDiff(angTo(p, q), s.a)) < s.arco / 2 + 0.25); } return dist(e, p) < s.r + e.r; }
 const dentroNemico = (e, x, y, m) => e.w ? Math.abs(x - e.x) < e.w / 2 + m && Math.abs(y - e.y) < e.h / 2 + m : Math.hypot(e.x - x, e.y - 12 - y) < e.r + m + 5;
 
 /* ---------- segnali d'attacco: tutto ciò che ferisce prima si annuncia ---------- */
-function tele(o) { o.d = o.t; G.room.tele.push(o); return o; }
+/* ogni segnale rosso passa da qui: è anche il punto unico del suono d'avviso */
+function tele(o) { o.d = o.t; G.room.tele.push(o); AudioEngine.fx('telegrafo', 1, o.di ? o.di.x : o.x); return o; }
 function dentroTele(t, x, y, r) {
   if (t.k === 'cerchio') return Math.hypot(x - t.x, y - t.y) < t.r + r * 0.5;
   if (t.k === 'tuttotranne') return !t.salvi.some(s => Math.hypot(x - s.x, y - s.y) < s.r);
@@ -413,7 +420,7 @@ function aggiornaProj(dt) {
     for (const o of R.ost) if (solido(o) && o.tipo !== 'piatto' && b.x > o.x && b.x < o.x + o.w && b.y > o.y - 6 && b.y < o.y + o.h) { b.t = 0; if (b.am && o.tipo === 'barriera') o.ttl = 0; }
     if (b.t <= 0) continue;
     if (b.am) { for (const e of R.nem) if (e.st !== 'nasce' && dentroNemico(e, b.x, b.y, 8)) { ferisci(e, b.dmg, { ang: Math.atan2(b.vy, b.vx), kb: 120 }); b.t = 0; break; } continue; }
-    if (Math.hypot(b.x - p.x, b.y - (p.y - 10)) < b.r + 11 && on) { if (R.vetro && p.inv <= 0 && p.dash <= 0) { R.vetro = false; b.t = 0; p.inv = 0.35; FX({ k: 'strappo', x: p.x, y: p.y - 14, t: 0.35 }); numero(p.x, p.y - 56, 'ANNULLATO', 'w'); Suono.fx('taglio'); continue; } if (feritoGiocatore(b.dmg, b.causa)) b.t = 0; continue; }
+    if (Math.hypot(b.x - p.x, b.y - (p.y - 10)) < b.r + 11 && on) { if (R.vetro && p.inv <= 0 && p.dash <= 0) { R.vetro = false; b.t = 0; p.inv = 0.35; FX({ k: 'strappo', x: p.x, y: p.y - 14, t: 0.35 }); numero(p.x, p.y - 56, 'ANNULLATO', 'w'); AudioEngine.fx('taglio'); continue; } if (feritoGiocatore(b.dmg, b.causa)) b.t = 0; continue; }
     for (const z of R.zone) if (z.k === 'bordo' && Math.abs(b.x - z.x) < z.r && Math.abs(b.y - z.y) < z.r) { b.t = 0; FX({ k: 'strappo', x: b.x, y: b.y, t: 0.2 }); } else if (z.k === 'griglia' && Math.hypot(b.x - z.x, b.y - z.y) < z.r) b.t = 0; else if (z.k === 'foglio' && distSeg(b.x, b.y, z.x - Math.cos(z.a) * z.r, z.y - Math.sin(z.a) * z.r, z.x + Math.cos(z.a) * z.r, z.y + Math.sin(z.a) * z.r) < 12) { b.t = 0; FX({ k: 'strappo', x: b.x, y: b.y, t: 0.2 }); }
     if (ha('filigrana') && p.punti.length) { const L = lineaFilo(); for (let i = 1; i < L.length; i++) if (distSeg(b.x, b.y, L[i - 1].x, L[i - 1].y, L[i].x, L[i].y) < 11) { b.t = 0; FX({ k: 'strappo', x: b.x, y: b.y, t: 0.2 }); break; } }
   }
@@ -453,7 +460,7 @@ function aggiornaNemici(dt) {
       if (y.t >= 1 || urto && y.t > 0.25) { e.yank = null; const g = y.g; g.resto--; if (!g.fatto) { g.fatto = true; schianto(g, e.x, e.y); } ferisci(e, g.dmg + (urto ? 8 : 0), { dir: true, ang: Math.atan2(e.y - oy, e.x - ox), stun: 0.75 }); }
       continue;
     }
-    if (e.kx || e.ky) { e.x += e.kx * dt; e.y += e.ky * dt; const f = Math.exp(-(R.bozza === 'fresco' ? 3 : 8) * dt), v = Math.hypot(e.kx, e.ky); e.kx *= f; e.ky *= f; if (v < 8) e.kx = e.ky = 0; if (v > 120 && nelVuoto(R, e.x, e.y) && e.spinto > 0) { cadeVuoto(e); continue; } const u = risolvi(e, R, !(v > 120)); if (u && v > 190 && ha('contraccolpo') && e.spinto > 0) { e.spinto = 0; e.kx = e.ky = 0; ferisci(e, 12 * ha('contraccolpo'), { ang: 0 }); Suono.fx('timbro'); FX({ k: 'blocchi', x: e.x, y: e.y, r: 34, t: 0.2 }); if (e.hp <= 0) continue; } }
+    if (e.kx || e.ky) { e.x += e.kx * dt; e.y += e.ky * dt; const f = Math.exp(-(R.bozza === 'fresco' ? 3 : 8) * dt), v = Math.hypot(e.kx, e.ky); e.kx *= f; e.ky *= f; if (v < 8) e.kx = e.ky = 0; if (v > 120 && nelVuoto(R, e.x, e.y) && e.spinto > 0) { cadeVuoto(e); continue; } const u = risolvi(e, R, !(v > 120)); if (u && v > 190 && ha('contraccolpo') && e.spinto > 0) { e.spinto = 0; e.kx = e.ky = 0; ferisci(e, 12 * ha('contraccolpo'), { ang: 0 }); AudioEngine.asse('piombo', 0.8, e.x); FX({ k: 'blocchi', x: e.x, y: e.y, r: 34, t: 0.2 }); if (e.hp <= 0) continue; } }
     if (R.nastro && !e.boss) e.x += R.nastro * dt;
     if (e.stun > 0) { e.stun -= dt; risolvi(e, R); continue; }
     e.t -= dt; e.cd -= dt; if (e.st === 'nasce') { if (e.t <= 0) e.st = 'cammina'; continue; }
@@ -468,14 +475,14 @@ function aggiornaNemici(dt) {
 function cadeVuoto(e, g) {
   const R = G.room; if (g) { g.resto--; if (!g.fatto) { g.fatto = true; schianto(g, e.x, e.y); } } e.yank = null; e.kx = e.ky = 0;
   if (e.elite) { ferisci(e, 60 * mul().hp, { ang: 0, stun: 1 }); risolvi(e, R); return; }
-  FX({ k: 'caduta', x: e.x, y: e.y, t: 0.5, tipo: e.tipo, r: e.r }); numero(e.x, e.y - 30, 'NEL VUOTO', 'w', true); Suono.fx('fine'); e.hp = 0; uccidi(e);
+  FX({ k: 'caduta', x: e.x, y: e.y, t: 0.5, tipo: e.tipo, r: e.r }); numero(e.x, e.y - 30, 'NEL VUOTO', 'w', true); AudioEngine.fx('vuoto', 1, e.x); e.hp = 0; uccidi(e);
 }
 const colpoMischia = (e, a, w, h, t, dmg) => tele({ k: 'rett', x: e.x, y: e.y, a, w, h, t, dmg: dmg * e.dm, causa: e.tipo, di: e, segui: q => { q.x = e.x; q.y = e.y; } });
 const IA = {
   manichino() { },
   sgualcito(e, dt, p, R) {
     const d = dist(e, p);
-    if (e.st === 'cammina') { verso(e, p.x, p.y, e.v, dt); e.ang = angTo(e, p); if (d < 92 && e.cd <= 0 && vede(R, e, p)) { e.st = 'carica'; e.t = e.tipo === 'refuso' ? 0.4 : 0.48; colpoMischia(e, e.ang, 96, 34, e.t, 10); Suono.fx('allarme'); } }
+    if (e.st === 'cammina') { verso(e, p.x, p.y, e.v, dt); e.ang = angTo(e, p); if (d < 92 && e.cd <= 0 && vede(R, e, p)) { e.st = 'carica'; e.t = e.tipo === 'refuso' ? 0.4 : 0.48; colpoMischia(e, e.ang, 96, 34, e.t, 10); } }
     else if (e.st === 'carica') { if (e.t <= 0) { e.st = 'balzo'; e.t = 0.14; } }
     else if (e.st === 'balzo') { e.x += Math.cos(e.ang) * 460 * dt; e.y += Math.sin(e.ang) * 460 * dt; if (e.t <= 0) { e.st = 'cammina'; e.cd = 0.9 + Math.random() * 0.5; } }
   },
@@ -485,34 +492,34 @@ const IA = {
     if (e.st === 'cammina') {
       if (!los || d > 370) verso(e, p.x, p.y, e.v, dt); else if (d < 210) { const a = angTo(p, e); verso(e, e.x + Math.cos(a) * 60, e.y + Math.sin(a) * 60, e.v * 1.1, dt, true); } else { const a = angTo(e, p) + Math.PI / 2 * (e.id % 2 ? 1 : -1); verso(e, e.x + Math.cos(a) * 60, e.y + Math.sin(a) * 60, e.v * 0.55, dt, true); }
       e.ang = angTo(e, p);
-      if (los && d < 520 && e.cd <= 0) { e.st = 'mira'; e.t = 0.62; e.griglia = R.nem.some(n => n.tipo === 'compositore'); tele({ k: 'rett', x: e.x, y: e.y - 14, a: e.ang, w: 520, h: e.griglia ? 96 : 5, t: 0.62, dmg: 0, di: e, muto: true, fino: true }); Suono.fx('allarme'); }
+      if (los && d < 520 && e.cd <= 0) { e.st = 'mira'; e.t = 0.62; e.griglia = R.nem.some(n => n.tipo === 'compositore'); tele({ k: 'rett', x: e.x, y: e.y - 14, a: e.ang, w: 520, h: e.griglia ? 96 : 5, t: 0.62, dmg: 0, di: e, muto: true, fino: true }); }
     } else if (e.st === 'mira' && e.t <= 0) {
       const v = 255 + 18 * G.run.atto, D = 8 * e.dm; if (e.griglia) for (let i = -2; i <= 2; i++) spara(e.x - Math.sin(e.ang) * i * 21, e.y - 14 + Math.cos(e.ang) * i * 21, e.ang, v, D, 'punzone');
       else if (G.run.atto === 0) spara(e.x, e.y - 14, e.ang, v, D, 'punzone'); else for (let i = -1; i <= 1; i++) spara(e.x, e.y - 14, e.ang + i * 0.2, v, D, 'punzone');
-      Suono.fx('sparo'); if (e.colpi === undefined) e.colpi = 1; if (G.run.atto === 0 && e.colpi-- > 0) e.t = 0.2; else { e.colpi = 1; e.st = 'cammina'; e.cd = 1.7 + R.rng() * 0.9; }
+      AudioEngine.fx('sparo'); if (e.colpi === undefined) e.colpi = 1; if (G.run.atto === 0 && e.colpi-- > 0) e.t = 0.2; else { e.colpi = 1; e.st = 'cammina'; e.cd = 1.7 + R.rng() * 0.9; }
     }
   },
   rullo(e, dt, p, R) {
-    if (e.st === 'cammina') { verso(e, p.x, p.y, e.v, dt); e.ang = angTo(e, p); if (e.cd <= 0 && dist(e, p) < 430 && vede(R, e, p, true)) { e.st = 'carica'; e.t = 0.72; e.pa = e.ang; tele({ k: 'rett', x: e.x, y: e.y, a: e.ang, w: 520, h: 42, t: 0.72, dmg: 0, muto: true, di: e }); Suono.fx('allarme'); } }
+    if (e.st === 'cammina') { verso(e, p.x, p.y, e.v, dt); e.ang = angTo(e, p); if (e.cd <= 0 && dist(e, p) < 430 && vede(R, e, p, true)) { e.st = 'carica'; e.t = 0.72; e.pa = e.ang; tele({ k: 'rett', x: e.x, y: e.y, a: e.ang, w: 520, h: 42, t: 0.72, dmg: 0, muto: true, di: e }); } }
     else if (e.st === 'carica') { if (e.t <= 0) { e.st = 'corsa'; e.t = 0.85; e.toccato = false; } }
-    else if (e.st === 'corsa') { const v = 610; e.x += Math.cos(e.pa) * v * dt; e.y += Math.sin(e.pa) * v * dt; e.passo += dt * 30; if (!e.toccato && dist(e, p) < e.r + p.r + 2) { e.toccato = true; feritoGiocatore(15 * e.dm, 'rullo'); } const u = risolvi(e, R); if (u) { e.stun = 1.2; e.st = 'cammina'; e.cd = 1.4; scuoti(5); Suono.fx('timbro'); FX({ k: 'blocchi', x: e.x, y: e.y, r: 36, t: 0.25 }); } else if (e.t <= 0) { e.st = 'cammina'; e.cd = 1.8; } }
+    else if (e.st === 'corsa') { const v = 610; e.x += Math.cos(e.pa) * v * dt; e.y += Math.sin(e.pa) * v * dt; e.passo += dt * 30; if (!e.toccato && dist(e, p) < e.r + p.r + 2) { e.toccato = true; feritoGiocatore(15 * e.dm, 'rullo'); } const u = risolvi(e, R); if (u) { e.stun = 1.2; e.st = 'cammina'; e.cd = 1.4; scuoti(5); AudioEngine.fx('timbro'); FX({ k: 'blocchi', x: e.x, y: e.y, r: 36, t: 0.25 }); } else if (e.t <= 0) { e.st = 'cammina'; e.cd = 1.8; } }
   },
   correttore(e, dt, p, R) {
     const al = R.nem.filter(n => n !== e && n.tipo !== 'correttore' && !n.boss), d = dist(e, p); let c = null, m = 1; for (const n of al) if (n.hp / n.max < m && dist(n, e) < 320) { m = n.hp / n.max; c = n; }
     e.cura = c; if (c) { c.hp = Math.min(c.max, c.hp + 7 * e.dm * dt); }
-    if (d < 190) { const a = angTo(p, e); verso(e, e.x + Math.cos(a) * 80, e.y + Math.sin(a) * 80, e.v, dt, true); } else if (al.length) { const t = c || al[0]; if (dist(t, e) > 90) verso(e, t.x, t.y, e.v * 0.8, dt, true); } else if (e.cd <= 0 && vede(R, e, p)) { spara(e.x, e.y - 12, angTo(e, p), 230, 7 * e.dm, 'correttore'); e.cd = 1.4; Suono.fx('sparo'); }
+    if (d < 190) { const a = angTo(p, e); verso(e, e.x + Math.cos(a) * 80, e.y + Math.sin(a) * 80, e.v, dt, true); } else if (al.length) { const t = c || al[0]; if (dist(t, e) > 90) verso(e, t.x, t.y, e.v * 0.8, dt, true); } else if (e.cd <= 0 && vede(R, e, p)) { spara(e.x, e.y - 12, angTo(e, p), 230, 7 * e.dm, 'correttore'); e.cd = 1.4; AudioEngine.fx('sparo'); }
     e.ang = angTo(e, p);
   },
   timbro(e, dt, p, R) {
-    if (e.st === 'cammina') { verso(e, p.x, p.y, e.v, dt); e.ang = angTo(e, p); if (e.cd <= 0 && dist(e, p) < 380) { e.st = 'salto'; e.t = 0.95; e.x0 = e.x; e.y0 = e.y; const q = tele({ k: 'cerchio', x: p.x, y: p.y, r: 72, t: 0.95, dmg: 17 * e.dm, causa: 'timbro', di: e, segui: q => { if (q.t > 0.55) { q.x = lerp(q.x, G.p.x, 0.12); q.y = lerp(q.y, G.p.y, 0.12); } }, poi: () => { scuoti(6); Suono.fx('timbro'); } }); e.tq = q; Suono.fx('allarme'); } }
+    if (e.st === 'cammina') { verso(e, p.x, p.y, e.v, dt); e.ang = angTo(e, p); if (e.cd <= 0 && dist(e, p) < 380) { e.st = 'salto'; e.t = 0.95; e.x0 = e.x; e.y0 = e.y; const q = tele({ k: 'cerchio', x: p.x, y: p.y, r: 72, t: 0.95, dmg: 17 * e.dm, causa: 'timbro', di: e, segui: q => { if (q.t > 0.55) { q.x = lerp(q.x, G.p.x, 0.12); q.y = lerp(q.y, G.p.y, 0.12); } }, poi: () => { scuoti(6); AudioEngine.fx('timbro'); } }); e.tq = q; } }
     else if (e.st === 'salto') { const f = 1 - Math.max(0, e.t) / 0.95; e.x = lerp(e.x0, e.tq.x, f); e.y = lerp(e.y0, e.tq.y, f); e.z = Math.sin(f * Math.PI) * 90; if (e.t <= 0) { e.z = 0; e.st = 'cammina'; e.cd = 2 + R.rng(); e.stun = 0.5; } }
   },
   cesoia(e, dt, p, R) {
-    if (e.st === 'cammina') { const d = dist(e, p); let a = angTo(p, e) + 0.9 * (e.id % 2 ? 1 : -1); verso(e, p.x + Math.cos(a) * 190, p.y + Math.sin(a) * 190, e.v, dt, d < 260); e.ang = angTo(e, p); if (e.cd <= 0 && d < 330 && vede(R, e, p)) { e.st = 'carica'; e.t = 0.42; let t = p; if (p.punti.length) { const L = lineaFilo(); t = { x: (L[0].x + L[1].x) / 2, y: (L[0].y + L[1].y) / 2 + 14 }; } e.ang = angTo(e, t); tele({ k: 'rett', x: e.x, y: e.y, a: e.ang, w: 270, h: 24, t: 0.42, dmg: 0, muto: true, di: e }); Suono.fx('allarme'); } }
+    if (e.st === 'cammina') { const d = dist(e, p); let a = angTo(p, e) + 0.9 * (e.id % 2 ? 1 : -1); verso(e, p.x + Math.cos(a) * 190, p.y + Math.sin(a) * 190, e.v, dt, d < 260); e.ang = angTo(e, p); if (e.cd <= 0 && d < 330 && vede(R, e, p)) { e.st = 'carica'; e.t = 0.42; let t = p; if (p.punti.length) { const L = lineaFilo(); t = { x: (L[0].x + L[1].x) / 2, y: (L[0].y + L[1].y) / 2 + 14 }; } e.ang = angTo(e, t); tele({ k: 'rett', x: e.x, y: e.y, a: e.ang, w: 270, h: 24, t: 0.42, dmg: 0, muto: true, di: e }); } }
     else if (e.st === 'carica') { if (e.t <= 0) { e.st = 'balzo'; e.t = 0.32; e.toccato = false; } }
     else if (e.st === 'balzo') {
       const a = { x: e.x, y: e.y - 12 }; e.x += Math.cos(e.ang) * 800 * dt; e.y += Math.sin(e.ang) * 800 * dt; const b = { x: e.x, y: e.y - 12 };
-      if (p.punti.length && !p.punti.some(q => q.e === e)) { const L = lineaFilo(); for (let i = 1; i < L.length; i++) if (incrocia(a, b, L[i - 1], L[i])) { p.punti = []; Suono.fx('taglio'); numero((L[i].x + L[i - 1].x) / 2, L[i].y - 20, 'FILO RECISO', 'r', true); break; } }
+      if (p.punti.length && !p.punti.some(q => q.e === e)) { const L = lineaFilo(); for (let i = 1; i < L.length; i++) if (incrocia(a, b, L[i - 1], L[i])) { p.punti = []; AudioEngine.fx('taglio'); numero((L[i].x + L[i - 1].x) / 2, L[i].y - 20, 'FILO RECISO', 'r', true); break; } }
       if (!e.toccato && dist(e, p) < e.r + p.r) { e.toccato = true; feritoGiocatore(11 * e.dm, 'cesoia'); } if (risolvi(e, R)) e.t = 0; if (e.t <= 0) { e.st = 'cammina'; e.cd = 1.3 + R.rng(); }
     }
   },
@@ -521,7 +528,7 @@ const IA = {
     const t = { x: R.rumX || p.x, y: R.rumY || p.y };
     if (e.st === 'cammina') {
       const d = dist(e, t); if (d > 300) verso(e, p.x, p.y, e.v, dt); else if (d < 170) { const a = angTo(t, e); verso(e, e.x + Math.cos(a) * 60, e.y + Math.sin(a) * 60, e.v, dt, true); } e.ang = angTo(e, t);
-      if (e.cd <= 0) { e.st = 'compone'; e.t = 0.8; e.fase = (e.fase + 1) % 3; Suono.fx('allarme');
+      if (e.cd <= 0) { e.st = 'compone'; e.t = 0.8; e.fase = (e.fase + 1) % 3; AudioEngine.fx('telegrafo', 1, e.x);
         if (e.fase === 1) { const vert = Math.abs(t.x - e.x) > Math.abs(t.y - e.y); for (let i = -2; i <= 2; i++) { const x = AX0 + Math.round((lerp(e.x, t.x, 0.55) + (vert ? 0 : i * 40) - AX0) / 40) * 40, y = AY0 + Math.round((lerp(e.y, t.y, 0.55) + (vert ? i * 40 : 0) - AY0) / 40) * 40; if (x < AX0 || y < AY0 || x + 40 > AX1 || y + 40 > AY1) continue; tele({ k: 'rett', c: true, x: x + 20, y: y + 20, w: 38, h: 38, t: 0.8, dmg: 6 * e.dm, causa: 'compositore', di: e, poi: () => { if (!R.ost.some(o => x < o.x + o.w && x + 40 > o.x && y < o.y + o.h && y + 40 > o.y)) R.ost.push({ x, y, w: 40, h: 40, tipo: 'barriera', ttl: 8, hp: 2, seme: Math.random() * 999 | 0 }); } }); } }
         else if (e.fase === 2) { for (let i = -1; i <= 1; i++) tele({ k: 'rett', c: true, x: clamp(t.x + i * 150, AX0 + 34, AX1 - 34), y: (AY0 + AY1) / 2, w: 62, h: AY1 - AY0, t: 1.05, dmg: 14 * e.dm, causa: 'compositore', di: e }); e.t = 1.05; }
         else for (let i = -3; i <= 3; i++) spara(e.x, e.y - 20, e.ang + i * 0.24, 215, 8 * e.dm, 'compositore');
@@ -543,13 +550,13 @@ IA.torchio = (b, dt, p, R) => {
   const veloce = f2(b) ? 0.72 : 1;
   b.addT -= dt; if (b.addT <= 0 && R.nem.length < 5) { b.addT = 11; chiama('sgualcito'); chiama('sgualcito'); if (f2(b)) chiama('punzone'); }
   if (b.st === 'intro') { if (b.t <= 0) { b.st = 'insegue'; b.t = 1.1; } return; }
-  if (b.st === 'insegue') { b.inv = true; b.z = lerp(b.z, 150, 0.1); const f = 1 - Math.exp(-3.4 * dt); b.x = clamp(lerp(b.x, p.x, f), B.x0 + b.w / 2, B.x1 - b.w / 2); b.y = clamp(lerp(b.y, p.y, f), B.y0 + b.h / 2, B.y1 - b.h / 2); if (b.t <= 0) { b.st = 'cade'; b.t = 0.62 * veloce; Suono.fx('allarme'); tele({ k: 'rett', c: true, x: b.x, y: b.y, w: b.w, h: b.h, t: b.t, dmg: 24 * b.dm, causa: 'torchio', di: b, tutti: 60 }); } return; }
-  if (b.st === 'cade') { b.z = b.t < 0.12 ? Math.max(0, b.t / 0.12 * 150) : 150; if (b.t <= 0) { b.z = 0; b.inv = false; b.st = 'giu'; b.n++; const catena = f2(b) && b.n % 3 !== 0; b.t = catena ? 0.5 : 2.5; scuoti(16); G.stop = 0.08; Suono.fx('pressa');
+  if (b.st === 'insegue') { b.inv = true; b.z = lerp(b.z, 150, 0.1); const f = 1 - Math.exp(-3.4 * dt); b.x = clamp(lerp(b.x, p.x, f), B.x0 + b.w / 2, B.x1 - b.w / 2); b.y = clamp(lerp(b.y, p.y, f), B.y0 + b.h / 2, B.y1 - b.h / 2); if (b.t <= 0) { b.st = 'cade'; b.t = 0.62 * veloce; tele({ k: 'rett', c: true, x: b.x, y: b.y, w: b.w, h: b.h, t: b.t, dmg: 24 * b.dm, causa: 'torchio', di: b, tutti: 60 }); } return; }
+  if (b.st === 'cade') { b.z = b.t < 0.12 ? Math.max(0, b.t / 0.12 * 150) : 150; if (b.t <= 0) { b.z = 0; b.inv = false; b.st = 'giu'; b.n++; const catena = f2(b) && b.n % 3 !== 0; b.t = catena ? 0.5 : 2.5; scuoti(16); G.stop = 0.08; AudioEngine.fx('pressa');
     for (const o of R.ost.slice()) if (o.tipo === 'blocco' && o.x < b.x + b.w / 2 && o.x + o.w > b.x - b.w / 2 && o.y < b.y + b.h / 2 && o.y + o.h > b.y - b.h / 2) { R.ost.splice(R.ost.indexOf(o), 1); cenere(o.x + o.w / 2, o.y + 20, 24, 'g'); }
     FX({ k: 'blocchi', x: b.x, y: b.y, r: 180, t: 0.4 }); const n = f2(b) ? 14 : 10; for (let i = 0; i < n; i++) { const a = i / n * TAU + b.n * 0.3; spara(b.x + Math.cos(a) * b.w / 2, b.y + Math.sin(a) * b.h / 2, a, 175, 9 * b.dm, 'torchio'); }
     R.ost.push({ x: b.x - b.w / 2 + 8, y: b.y - b.h / 2 + 8, w: b.w - 16, h: b.h - 16, tipo: 'piatto', di: b }); } return; }
   if (b.st === 'giu') { spingiFuori(p, b); if (b.t <= 0) { R.ost = R.ost.filter(o => o.di !== b); b.inv = true; b.st = 'insegue'; b.t = 1.15 * veloce; p.punti = p.punti.filter(q => q.e !== b);
-      if (f2(b) && !b.margini) { b.margini = true; timbra('MARGINI STRETTI', 'la gabbia si chiude', 'r'); for (const s of [0, 1]) tele({ k: 'rett', c: true, x: s ? AX1 - 60 : AX0 + 60, y: (AY0 + AY1) / 2, w: 120, h: AY1 - AY0, t: 1.6, dmg: 14 * b.dm, causa: 'torchio', fisso: true, poi: () => { R.mB = { x0: AX0 + 120, x1: AX1 - 120 }; Suono.fx('pressa'); scuoti(10); } }); } } }
+      if (f2(b) && !b.margini) { b.margini = true; timbra('MARGINI STRETTI', 'la gabbia si chiude', 'r'); for (const s of [0, 1]) tele({ k: 'rett', c: true, x: s ? AX1 - 60 : AX0 + 60, y: (AY0 + AY1) / 2, w: 120, h: AY1 - AY0, t: 1.6, dmg: 14 * b.dm, causa: 'torchio', fisso: true, poi: () => { R.mB = { x0: AX0 + 120, x1: AX1 - 120 }; AudioEngine.fx('pressa'); scuoti(10); } }); } } }
 };
 function spingiFuori(p, b) { const hw = b.w / 2 + p.r, hh = b.h / 2 + p.r, dx = p.x - b.x, dy = p.y - b.y; if (Math.abs(dx) < hw && Math.abs(dy) < hh) { if (hw - Math.abs(dx) < hh - Math.abs(dy)) p.x = b.x + Math.sign(dx || 1) * hw; else p.y = b.y + Math.sign(dy || 1) * hh; } p.x = clamp(p.x, B.x0 + p.r, B.x1 - p.r); p.y = clamp(p.y, B.y0 + p.r, B.y1 - p.r); }
 function rigaPiombo(dir, gap, v, dmg, causa) {
@@ -561,12 +568,12 @@ IA.linotype = (b, dt, p, R) => {
   const tx = clamp(p.x, AX0 + 150, AX1 - 150); if (b.st === 'riposa' || b.st === 'getti') b.x += clamp(tx - b.x, -1, 1) * 85 * dt;
   if (b.st === 'intro') { if (b.t <= 0) { b.st = 'riposa'; b.t = 0.8; } return; }
   if (b.st === 'riposa') { if (b.t > 0) return; b.n++; const k = b.n % 3; b.q = 0; b.st = k === 1 ? 'righe' : k === 2 ? 'getti' : 'gabbia'; b.t = 0.2; if (k === 1) b.gap = clamp(p.x, AX0 + 100, AX1 - 100); return; }
-  if (b.st === 'righe') { if (b.t > 0) return; const max = f2(b) ? 5 : 3; if (b.q >= max) { b.st = 'riposa'; b.t = 2.2; return; } if (!b.pronta) { const lato = f2(b) && b.q % 2 === 1 ? (b.q % 4 === 1 ? 1 : -1) : 0; b.lato = lato; b.gap = lato ? clamp(p.y + (R.rng() - .5) * 260, AY0 + 160, AY1 - 80) : clamp((b.gap || p.x) + (R.rng() < .5 ? -1 : 1) * (150 + R.rng() * 90), AX0 + 90, AX1 - 90); b.pronta = true; b.t = 0.6; Suono.fx('allarme');
+  if (b.st === 'righe') { if (b.t > 0) return; const max = f2(b) ? 5 : 3; if (b.q >= max) { b.st = 'riposa'; b.t = 2.2; return; } if (!b.pronta) { const lato = f2(b) && b.q % 2 === 1 ? (b.q % 4 === 1 ? 1 : -1) : 0; b.lato = lato; b.gap = lato ? clamp(p.y + (R.rng() - .5) * 260, AY0 + 160, AY1 - 80) : clamp((b.gap || p.x) + (R.rng() < .5 ? -1 : 1) * (150 + R.rng() * 90), AX0 + 90, AX1 - 90); b.pronta = true; b.t = 0.6;
       if (lato) { const x = lato > 0 ? AX0 + 14 : AX1 - 14; tele({ k: 'rett', c: true, muto: true, x, y: (AY0 + b.gap - 70) / 2, w: 26, h: b.gap - 70 - AY0, t: 0.6 }); tele({ k: 'rett', c: true, muto: true, x, y: (AY1 + b.gap + 70) / 2, w: 26, h: AY1 - b.gap - 70, t: 0.6 }); } else { tele({ k: 'rett', c: true, muto: true, x: (AX0 + b.gap - 70) / 2, y: AY0 + 14, w: b.gap - 70 - AX0, h: 26, t: 0.6 }); tele({ k: 'rett', c: true, muto: true, x: (AX1 + b.gap + 70) / 2, y: AY0 + 14, w: AX1 - b.gap - 70, h: 26, t: 0.6 }); } }
-    else { b.pronta = false; rigaPiombo(b.lato, b.gap, b.lato ? 215 : 180, 12 * b.dm, 'linotype'); b.q++; b.t = 0.5; Suono.fx('timbro'); } return; }
-  if (b.st === 'getti') { if (b.t > 0) return; const max = f2(b) ? 9 : 6; if (b.q >= max) { b.st = 'riposa'; b.t = 1.6; return; } b.q++; b.t = 0.32; const l = b.q % 3 === 0 ? 0 : 90, a = R.rng() * TAU, x = clamp(p.x + p.vx * 0.35 + Math.cos(a) * l, AX0 + 50, AX1 - 50), y = clamp(p.y + p.vy * 0.35 + Math.sin(a) * l, AY0 + 110, AY1 - 50); tele({ k: 'cerchio', x, y, r: 58, t: 0.85, dmg: 13 * b.dm, causa: 'linotype', tutti: 25, poi: () => { Suono.fx('timbro'); R.zone.push({ k: 'pozza', x, y, r: 50, t: f2(b) ? 5 : 3.5, d: 5, dmg: 8 * b.dm }); } }); return; }
+    else { b.pronta = false; rigaPiombo(b.lato, b.gap, b.lato ? 215 : 180, 12 * b.dm, 'linotype'); b.q++; b.t = 0.5; AudioEngine.fx('timbro'); } return; }
+  if (b.st === 'getti') { if (b.t > 0) return; const max = f2(b) ? 9 : 6; if (b.q >= max) { b.st = 'riposa'; b.t = 1.6; return; } b.q++; b.t = 0.32; const l = b.q % 3 === 0 ? 0 : 90, a = R.rng() * TAU, x = clamp(p.x + p.vx * 0.35 + Math.cos(a) * l, AX0 + 50, AX1 - 50), y = clamp(p.y + p.vy * 0.35 + Math.sin(a) * l, AY0 + 110, AY1 - 50); tele({ k: 'cerchio', x, y, r: 58, t: 0.85, dmg: 13 * b.dm, causa: 'linotype', tutti: 25, poi: () => { AudioEngine.fx('timbro'); R.zone.push({ k: 'pozza', x, y, r: 50, t: f2(b) ? 5 : 3.5, d: 5, dmg: 8 * b.dm }); } }); return; }
   if (b.st === 'gabbia') { if (b.q === 0) { b.q = 1; b.t = 1; for (const c of [6, 12, 19]) for (const q of [5, 6, 7, 8, 9]) { const x = AX0 + c * CELL, y = AY0 + q * CELL; tele({ k: 'rett', c: true, x: x + 20, y: y + 20, w: 38, h: 38, t: 0.9, dmg: 8 * b.dm, causa: 'linotype', poi: () => { R.ost.push({ x, y, w: 40, h: 40, tipo: 'barriera', ttl: 7.5, hp: 2, seme: x + y | 0 }); } }); } return; }
-    if (b.t > 0) return; if (b.q > (f2(b) ? 7 : 5)) { b.st = 'riposa'; b.t = 1.2; return; } b.q++; b.t = 0.62; const n = 9; for (let i = 0; i < n; i++) spara(b.x + (i - 4) * 28, b.y + 40, Math.PI / 2 + (i - 4) * (b.q % 2 ? 0.17 : 0.12), 210, 9 * b.dm, 'linotype'); Suono.fx('sparo'); }
+    if (b.t > 0) return; if (b.q > (f2(b) ? 7 : 5)) { b.st = 'riposa'; b.t = 1.2; return; } b.q++; b.t = 0.62; const n = 9; for (let i = 0; i < n; i++) spara(b.x + (i - 4) * 28, b.y + 40, Math.PI / 2 + (i - 4) * (b.q % 2 ? 0.17 : 0.12), 210, 9 * b.dm, 'linotype'); AudioEngine.fx('sparo'); }
 };
 IA.rotativa = (b, dt, p, R) => {
   const f = b.hp / b.max; b.passo += dt * 4; if (b.st !== 'rulla') spingiFuori(p, b);
@@ -575,20 +582,20 @@ IA.rotativa = (b, dt, p, R) => {
   if (b.st === 'riposa') { b.x += clamp((AX0 + AX1) / 2 - b.x, -1, 1) * 60 * dt; if (b.t > 0) return; b.n++; b.q = 0; const giro = f < 0.35 ? ['turno', 'rulla', 'spirale', 'rulla'] : ['spirale', 'rulla', 'righe', 'rulla']; b.st = giro[b.n % 4]; b.t = 0.2; if (b.n % 2) { R.nastro = (R.nastro > 0 ? -1 : 1) * (f < .5 ? 88 : 62); } if (b.st === 'rulla') b.prep = false; return; }
   if (b.st === 'rulla') {
     if (!b.prep) { b.prep = true; b.corse = f < 0.6 ? 2 : 1; b.mossa = 'mira'; b.t = 0.75; }
-    if (b.mossa === 'mira') { b.x = clamp(lerp(b.x, p.x, 1 - Math.exp(-3 * dt)), AX0 + b.w / 2, AX1 - b.w / 2); spingiFuori(p, b); if (b.t <= 0) { b.mossa = 'avviso'; b.t = 0.7; b.giu = b.y < (AY0 + AY1) / 2; tele({ k: 'rett', c: true, x: b.x, y: (AY0 + AY1) / 2, w: b.w, h: AY1 - AY0, t: 0.7, muto: true }); Suono.fx('allarme'); } }
+    if (b.mossa === 'mira') { b.x = clamp(lerp(b.x, p.x, 1 - Math.exp(-3 * dt)), AX0 + b.w / 2, AX1 - b.w / 2); spingiFuori(p, b); if (b.t <= 0) { b.mossa = 'avviso'; b.t = 0.7; b.giu = b.y < (AY0 + AY1) / 2; tele({ k: 'rett', c: true, x: b.x, y: (AY0 + AY1) / 2, w: b.w, h: AY1 - AY0, t: 0.7, muto: true }); } }
     else if (b.mossa === 'avviso') { if (b.t <= 0) b.mossa = 'corre'; }
     else { const y1 = b.giu ? AY1 - 50 : AY0 + 60, v = 760 * (b.giu ? 1 : -1); b.y += v * dt; b.passo += dt * 20; if (Math.abs(p.x - b.x) < b.w / 2 + 8 && Math.abs(p.y - b.y) < b.h / 2 + 10) { feritoGiocatore(22 * b.dm, 'rotativa'); } for (const e of R.nem.slice()) if (!e.boss && Math.abs(e.x - b.x) < b.w / 2 && Math.abs(e.y - b.y) < b.h / 2 + 10) ferisci(e, 80, { ang: 0 });
-      if (b.giu ? b.y >= y1 : b.y <= y1) { b.y = y1; scuoti(13); Suono.fx('pressa'); FX({ k: 'blocchi', x: b.x, y: b.y, r: 170, t: 0.35 }); for (let i = 0; i < 9; i++) spara(b.x, b.y, (b.giu ? -Math.PI : 0) + (i + .5) / 9 * Math.PI, 200, 9 * b.dm, 'rotativa'); b.corse--; if (b.corse > 0) { b.mossa = 'mira'; b.t = 0.6; } else if (b.giu) { b.st = 'esposta'; b.t = 2.4; } else { b.st = 'riposa'; b.t = 1.8; } } }
+      if (b.giu ? b.y >= y1 : b.y <= y1) { b.y = y1; scuoti(13); AudioEngine.fx('pressa'); FX({ k: 'blocchi', x: b.x, y: b.y, r: 170, t: 0.35 }); for (let i = 0; i < 9; i++) spara(b.x, b.y, (b.giu ? -Math.PI : 0) + (i + .5) / 9 * Math.PI, 200, 9 * b.dm, 'rotativa'); b.corse--; if (b.corse > 0) { b.mossa = 'mira'; b.t = 0.6; } else if (b.giu) { b.st = 'esposta'; b.t = 2.4; } else { b.st = 'riposa'; b.t = 1.8; } } }
     return;
   }
   if (b.st === 'esposta') { if (b.t <= 0) { b.y = lerp(b.y, AY0 + 60, 0.06); if (b.y < AY0 + 64) { b.y = AY0 + 60; b.st = 'riposa'; b.t = 0.5; } } return; }
-  if (b.st === 'spirale') { if (b.t > 0) return; if (b.q++ > 26) { b.st = 'riposa'; b.t = 1.3; return; } b.t = 0.13; const br = f < 0.6 ? 3 : 2; for (let i = 0; i < br; i++) spara(b.x, b.y + 10, b.q * 0.27 * (b.n % 4 < 2 ? 1 : -1) + i / br * TAU, 185, 9 * b.dm, 'rotativa'); if (b.q % 3 === 0) Suono.fx('sparo'); return; }
-  if (b.st === 'righe') { if (b.t > 0) return; if (b.q++ >= 4) { b.st = 'riposa'; b.t = 1.8; return; } b.t = 1.05; rigaPiombo(b.q % 2 ? 1 : -1, clamp(p.y + (R.rng() - .5) * 220, AY0 + 170, AY1 - 80), 240, 13 * b.dm, 'rotativa'); Suono.fx('timbro'); return; }
-  if (b.st === 'turno') { if (b.t > 0) return; if (b.q++ >= 2) { b.st = 'riposa'; b.t = 1.6; return; } b.t = 2.3; if (b.q === 1) timbra('TURNO ZERO', 'resta sotto il fermacarte', 'r'); const s = []; for (let i = 0; i < 2; i++) s.push({ x: AX0 + 130 + R.rng() * 330 + i * 450, y: AY0 + 230 + R.rng() * 210, r: 82 }); tele({ k: 'tuttotranne', salvi: s, t: 2, dmg: 26 * b.dm, causa: 'vapore', tutti: 40, poi: () => { Suono.fx('pressa'); scuoti(12); } }); }
+  if (b.st === 'spirale') { if (b.t > 0) return; if (b.q++ > 26) { b.st = 'riposa'; b.t = 1.3; return; } b.t = 0.13; const br = f < 0.6 ? 3 : 2; for (let i = 0; i < br; i++) spara(b.x, b.y + 10, b.q * 0.27 * (b.n % 4 < 2 ? 1 : -1) + i / br * TAU, 185, 9 * b.dm, 'rotativa'); if (b.q % 3 === 0) AudioEngine.fx('sparo'); return; }
+  if (b.st === 'righe') { if (b.t > 0) return; if (b.q++ >= 4) { b.st = 'riposa'; b.t = 1.8; return; } b.t = 1.05; rigaPiombo(b.q % 2 ? 1 : -1, clamp(p.y + (R.rng() - .5) * 220, AY0 + 170, AY1 - 80), 240, 13 * b.dm, 'rotativa'); AudioEngine.fx('timbro'); return; }
+  if (b.st === 'turno') { if (b.t > 0) return; if (b.q++ >= 2) { b.st = 'riposa'; b.t = 1.6; return; } b.t = 2.3; if (b.q === 1) timbra('TURNO ZERO', 'resta sotto il fermacarte', 'r'); const s = []; for (let i = 0; i < 2; i++) s.push({ x: AX0 + 130 + R.rng() * 330 + i * 450, y: AY0 + 230 + R.rng() * 210, r: 82 }); tele({ k: 'tuttotranne', salvi: s, t: 2, dmg: 26 * b.dm, causa: 'vapore', tutti: 40, poi: () => { AudioEngine.fx('pressa'); scuoti(12); } }); }
 };
 function vintoBoss(b) {
   const R = G.room, run = G.run; R.nem = []; R.proj = []; R.tele = []; R.spawn = []; R.ost = R.ost.filter(o => o.tipo === 'blocco'); R.nastro = 0; R.boss = null; G.p.punti = []; run.framm += 15; for (let i = 0; i < 6; i++) lasciaGrano(b.x + (Math.random() - .5) * 120, b.y + 90); run.storia.push(BOSS[b.tipo].n);
-  for (let i = 0; i < 5; i++) cenere(b.x + (Math.random() - .5) * 200, b.y + (Math.random() - .5) * 80, 16); FX({ k: 'onda', x: b.x, y: b.y, t: 0.8, r: 800 }); scuoti(20); G.stop = 0.25; Suono.fx('fine'); Suono.fx('riuscita'); G.lento = 0.8;
+  for (let i = 0; i < 5; i++) cenere(b.x + (Math.random() - .5) * 200, b.y + (Math.random() - .5) * 80, 16); FX({ k: 'onda', x: b.x, y: b.y, t: 0.8, r: 800 }); scuoti(20); G.stop = 0.25; AudioEngine.fx('crollo'); G.lento = 0.8;
   timbra('MACCHINA FERMA', BOSS[b.tipo].n); R.mB = { x0: AX0, x1: AX1 };
   if (run.atto >= 2) { R.finale = 2.4; return; }
   cura(Math.round(G.p.max * 0.4)); vinciStanza();
@@ -614,8 +621,8 @@ function offriChiose(asse, giro) {
 /* ---------- un passo ---------- */
 function passo(dt) {
   G.t += dt; const run = G.run, R = G.room; timbri.forEach(t => { if (t.rit > 0) t.rit -= dt; else t.t -= dt; }); if (run && run.lampoSin) { run.lampoSin.t -= dt; if (run.lampoSin.t <= 0) run.lampoSin = null; } G.shake = Math.max(0, G.shake - dt * 38);
-  const sat = R ? R.sat : 0, lotta = R && G.stato === 'gioco' && (!R.vinta) && !R.tut, bpm = 62 + 46 * Math.min(1.2, sat) + (R && R.boss ? 26 : 0) + (run ? run.atto * 5 : 0), pr = G.beat; G.beat += dt * bpm / 60;
-  if (Math.floor(pr * 4) !== Math.floor(G.beat * 4)) Suono.passo(Math.floor(G.beat * 4), Math.min(1, sat), !!lotta);
+  const sat = R ? R.sat : 0, lotta = R && G.stato === 'gioco' && (!R.vinta) && !R.tut, bpm = 62 + 36 * Math.min(1.2, sat) + (R && R.boss ? 26 : 0) + (run ? run.atto * 5 : 0), pr = G.beat; G.beat += dt * bpm / 60;
+  if (Math.floor(pr * 4) !== Math.floor(G.beat * 4)) AudioEngine.cadenza(Math.floor(G.beat * 4), Math.min(1, sat), !!lotta);
   if (G.trans) { const t = G.trans; t.t += dt; if (!t.ok && t.t > t.d * 0.5) { t.ok = true; t.fatto(); G.stato = 'gioco'; } if (t.t >= t.d) { G.trans = null; } if (!t.ok || t.t < t.d * 0.72) return; }
   if (G.stato === 'morte') { G.morteT += dt; fxPasso(dt); if (G.morteT > 1.7 && !G.morteUI) { G.morteUI = true; UI.morte(); } return; }
   if (G.stato !== 'gioco' || !R) return;
@@ -623,12 +630,12 @@ function passo(dt) {
   R.t += dt; run.tempo += dt; const p = G.p;
   if (R.mB) { B.x0 += clamp(R.mB.x0 - B.x0, -260 * dt, 260 * dt); B.x1 += clamp(R.mB.x1 - B.x1, -260 * dt, 260 * dt); }
   muoviGiocatore(dt); aggiornaNemici(dt); if (G.stato !== 'gioco') return; aggiornaTele(dt); aggiornaProj(dt); if (G.stato !== 'gioco') return;
-  for (const s of R.spawn.slice()) { s.t -= dt; if (s.t <= 0) { R.spawn.splice(R.spawn.indexOf(s), 1); const e = nemico(s.tipo, s.x, s.y); e.bottino = s.bottino; R.nem.push(e); risolvi(e, R); FX({ k: 'anello', x: s.x, y: s.y, t: 0.2, r: 26 }); if (s.tipo === 'refuso') Suono.fx('refuso'); } }
+  for (const s of R.spawn.slice()) { s.t -= dt; if (s.t <= 0) { R.spawn.splice(R.spawn.indexOf(s), 1); const e = nemico(s.tipo, s.x, s.y); e.bottino = s.bottino; R.nem.push(e); risolvi(e, R); FX({ k: 'anello', x: s.x, y: s.y, t: 0.2, r: 26 }); if (s.tipo === 'refuso') AudioEngine.fx('refuso', 1, s.x); } }
   // zone
   for (const z of R.zone.slice()) { z.t -= dt; if (z.miccia !== undefined) { z.miccia -= dt; if (z.miccia <= 0 && z.t > 0) scoppia(z); continue; } if (z.k === 'griglia') { for (const e of R.nem.slice()) if (dist(e, z) < z.r) { e.slow = 0.1; if (sin('corretta') && (e.griT || 0) < G.t) { e.griT = G.t + 0.6; evoca(e, 5, { ang: 0 }); } } } else if (z.k === 'scia') { for (const e of R.nem) if (!e.boss && dist(e, z) < z.r + e.r && (e.sciaT || 0) < G.t) { e.sciaT = G.t + 0.35; macchia(e, ha('scia')); } } else if (z.k === 'pozza' && Math.hypot(p.x - z.x, p.y - z.y) < z.r - 4) feritoGiocatore(z.dmg, 'linotype'); }
   R.zone = R.zone.filter(z => z.t > 0);
   for (const o of R.ost) if (o.ttl !== undefined) { o.ttl -= dt; o.flash = (o.flash || 0) - dt; if (o.ttl <= 0) cenere(o.x + 20, o.y + 20, 9, 'g'); } R.ost = R.ost.filter(o => o.ttl === undefined || o.ttl > 0);
-  for (const g of R.gru) { g.t -= dt; g.cd -= dt; g.a += dt * 9; const e = R.nem.filter(e => e.st !== 'nasce' && !e.inv).sort((a, b) => dist(a, g) - dist(b, g))[0], t = e || { x: p.x + Math.cos(g.a * .2) * 50, y: p.y - 40 }, a = angTo(g, t); g.vx += Math.cos(a) * 900 * dt; g.vy += Math.sin(a) * 900 * dt; const v = Math.hypot(g.vx, g.vy), m = Math.min(1, 300 / (v || 1)); g.vx *= m; g.vy *= m; g.x += g.vx * dt; g.y += g.vy * dt; if (e && g.cd <= 0 && dentroNemico(e, g.x, g.y, 6)) { g.cd = 0.75; evoca(e, 9, { ang: a, kb: 60 }); g.vx *= -0.7; g.vy *= -0.7; } } R.gru = R.gru.filter(g => g.t > 0);
+  for (const g of R.gru) { g.t -= dt; g.cd -= dt; g.a += dt * 9; const e = R.nem.filter(e => e.st !== 'nasce' && !e.inv).sort((a, b) => dist(a, g) - dist(b, g))[0], t = e || { x: p.x + Math.cos(g.a * .2) * 50, y: p.y - 40 }, a = angTo(g, t); g.vx += Math.cos(a) * 900 * dt; g.vy += Math.sin(a) * 900 * dt; const v = Math.hypot(g.vx, g.vy), m = Math.min(1, 300 / (v || 1)); g.vx *= m; g.vy *= m; g.x += g.vx * dt; g.y += g.vy * dt; if (e && g.cd <= 0 && dentroNemico(e, g.x, g.y, 6)) { g.cd = 0.75; AudioEngine.asse('carta', 0.5, e.x); evoca(e, 9, { ang: a, kb: 60 }); g.vx *= -0.7; g.vy *= -0.7; } } R.gru = R.gru.filter(g => g.t > 0);
   fxPasso(dt); if (R.fili) { R.fili.t -= dt; if (R.fili.t <= 0) R.fili = null; }
   if (R.finale) { R.finale -= dt; if (R.finale <= 0) { R.finale = 0; G.stato = 'scelta'; UI.finale(); } return; }
   // ondate
@@ -642,7 +649,7 @@ function passo(dt) {
   if (R.bozza === 'vapore' && !R.vinta) { R.vapT -= dt; if (R.vapT <= 0) { R.vapT = 3.4; const oriz = R.rng() < .5, n = 2; for (let i = 0; i < n; i++) { const v = i === 0 ? (oriz ? p.y : p.x) : (oriz ? AY0 + 50 + R.rng() * 420 : AX0 + 50 + R.rng() * 940); tele({ k: 'rett', c: true, x: oriz ? (AX0 + AX1) / 2 : clamp(v, AX0 + 30, AX1 - 30), y: oriz ? clamp(v, AY0 + 30, AY1 - 30) : (AY0 + AY1) / 2, w: oriz ? AX1 - AX0 : 56, h: oriz ? 56 : AY1 - AY0, t: 1.15, dmg: 11 * mul().dmg, causa: 'vapore', tutti: 16 }); } } }
   // premio, porte, Corte
   if (R.premio) { R.premio.t += dt; if (R.premio.t > 0.6 && Math.hypot(p.x - R.premio.x, p.y - R.premio.y) < 40 && p.dash <= 0) ritiraPremio(); }
-  for (const q of R.grani) { q.t += dt; const d = Math.hypot(q.x - p.x, q.y - p.y), raggio = R.vinta ? 230 : 92; if (q.t > 0.25 && d < raggio) { q.va = Math.min(620, (q.va || 120) + 1100 * dt); q.x += (p.x - q.x) / d * q.va * dt; q.y += (p.y - q.y) / d * q.va * dt; if (d < 18) { q.preso = true; run.grani++; Suono.fx('grano'); numero(p.x, p.y - 48, '+1', 'w'); } } else { q.va = 0; q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 0.9; q.vy *= 0.9; risolvi(q, R); } } R.grani = R.grani.filter(q => !q.preso);
+  for (const q of R.grani) { q.t += dt; const d = Math.hypot(q.x - p.x, q.y - p.y), raggio = R.vinta ? 230 : 92; if (q.t > 0.25 && d < raggio) { q.va = Math.min(620, (q.va || 120) + 1100 * dt); q.x += (p.x - q.x) / d * q.va * dt; q.y += (p.y - q.y) / d * q.va * dt; if (d < 18) { q.preso = true; run.grani++; AudioEngine.fx('grano'); numero(p.x, p.y - 48, '+1', 'w'); } } else { q.va = 0; q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 0.9; q.vy *= 0.9; risolvi(q, R); } } R.grani = R.grani.filter(q => !q.preso);
   if (R.slot) { R.vicino = R.slot.filter(s => !s.venduto && Math.hypot(s.x - p.x, s.y - p.y) < 74).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0] || null; if (R.vicino && In.usaB > 0) { In.usaB = 0; compra(R.vicino); } }
   if (R.npc && !R.npc.bottega && !R.npc.fatto && dist(p, R.npc) < 74 && (In.usaB > 0 || !R.npc.visto)) { R.npc.visto = true; In.usaB = 0; UI.corte(r => { if (r) { R.npc.fatto = true; } }); }
   if (R.porte.length && !G.trans) for (const d of R.porte) if (Math.abs(p.x - d.x) < 38 && p.y < AY0 + 24) { entraPorta(d); break; }
@@ -651,6 +658,6 @@ function fxPasso(dt) { const R = G.room; for (const f of R.fx) { f.t -= dt; if (
 function tutorial(R, p) {
   const s = R.passoTut; if (s === 0 && R.t > 0.5 && (Math.hypot(p.x - AX0 / 2 - AX1 / 2, p.y - AY1 + 150) > 60)) R.passoTut = 1;
   if (s === 1 && R.nem.some(e => e.hp < e.max)) R.passoTut = 2; if (s === 2 && p.punti.filter(q => q.e).length >= 2) R.passoTut = 3; if (s === 3 && !p.punti.length && !R.serrate) R.passoTut = 2;
-  if (R.serrate && s < 4 && !R.nem.some(e => e.yank)) { R.passoTut = 4; R.porte = [{ ...G.run.grafo.col[0][0], i: 0, x: (AX0 + AX1) / 2, y: AY0, prima: true }]; R.vinta = true; Suono.fx('porta'); timbra('CUCITURA VALIDA', 'la porta è aperta'); }
+  if (R.serrate && s < 4 && !R.nem.some(e => e.yank)) { R.passoTut = 4; R.porte = [{ ...G.run.grafo.col[0][0], i: 0, x: (AX0 + AX1) / 2, y: AY0, prima: true }]; R.vinta = true; AudioEngine.fx('porta'); timbra('CUCITURA VALIDA', 'la porta è aperta'); }
   for (const e of R.nem) if (!e.yank && e.stun <= 0) { e.hp = Math.min(e.max, e.hp + .4); }
 }
