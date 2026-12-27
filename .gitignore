@@ -1,0 +1,4 @@
+awesome-gamedev-agent-skills/
+*.zip
+.claude/
+__pycache__/
