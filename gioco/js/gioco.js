@@ -218,7 +218,7 @@ function ferisci(e, dmg, o = {}) {
   if (e.stun > 0 && ha('lega')) dmg *= 1 + 0.3 * ha('lega');
   if (o.crit || (!o.dot && Math.random() < S.crit)) { dmg *= 2; crit = true; }
   if (o.dir) { G.run.ultimo = { crit, blo: o.blo || 0, stun: o.stun || 0 }; if (art('fresco')) { e.morso = 5; e.morsoT = 0.22; } }
-  e.hp -= dmg; e.flash = 0.09;
+  if (e.vuln) dmg *= e.vuln; e.flash = 0.09; e.hp -= e.tipo === 'torchio' ? Torchio.subisce(e, dmg, o) : dmg;
   if (o.kb && !e.boss) { const k = o.kb * S.spinta * (e.elite ? 0.35 : 1) * (R.bozza === 'fresco' ? 2 : 1); e.kx += Math.cos(o.ang) * k; e.ky += Math.sin(o.ang) * k; e.spinto = 0.3; }
   if (o.stun && !e.boss) { if (sin('pesante') && !o.evo) cornice(e.x, e.y); e.stun = Math.max(e.stun, o.stun * (e.elite ? 0.5 : 1)); if (!e.elite || o.stun >= .7) annulla(e); }
   if (crit) { FX({ k: 'sbavatura', x: e.x, y: e.y - 18, t: 0.3, ang: o.ang || 0, seme: Math.random() * 99 }); AudioEngine.fx('critico'); }
@@ -344,6 +344,7 @@ function muoviGiocatore(dt) {
   if (p.dash > 0) {
     p.dash -= dt; const passi = 2; for (let i = 0; i < passi; i++) { p.x += p.dvx * dt / passi; p.y += p.dvy * dt / passi; risolvi(p, R, false); }
     for (const z of R.zone) if (z.k === 'autore' && z.t > 0 && z.miccia === undefined && Math.hypot(z.x - p.x, z.y - p.y) < z.r + 18) z.miccia = 0.02;
+    if (Torchio.qui(R)) Torchio.strappo(R, p);
     if (ha('scia')) { p.scie -= dt; if (p.scie <= 0) { p.scie = 0.03; R.zone.push({ k: 'scia', x: p.x, y: p.y, r: 24 + 6 * ha('scia'), t: 2.6, d: 2.6, seme: Math.random() * 99 }); } }
     if (p.dash <= 0 && p.ext > 0 && nelVuoto(R, p.x, p.y)) { p.dash = dt; p.ext -= dt; }
     if (p.dash <= 0) { if (nelVuoto(R, p.x, p.y)) { p.dash = 0; p.x = p.sx; p.y = p.sy; cenere(p.x, p.y, 14, 'i'); p.inv = 0; feritoGiocatore(10, 'vuoto'); } p.vx = p.dvx * 0.22; p.vy = p.dvy * 0.22; }
@@ -372,10 +373,11 @@ function muoviGiocatore(dt) {
         const dm = (s.c === 2 ? 20 : 12) * S.stecca * (0.93 + Math.random() * 0.14);
         if (ha('macchia')) { macchia(e, ha('macchia')); schizzo(e.x, e.y - 14, a, 5); }
         if (sin('autore') && s.c < 2) { traccia(e.x, e.y); traccia((e.x + p.x) / 2, (e.y + p.y) / 2); }
-        ferisci(e, dm, { dir: true, blo: ha('macchia'), ang: a, kb: s.c === 2 ? 430 : 170, stun: s.c === 2 && ha('interlinea') ? 0.8 * ha('interlinea') : 0 });
+        ferisci(e, dm, { dir: true, terzo: s.c === 2, blo: ha('macchia'), ang: a, kb: s.c === 2 ? 430 : 170, stun: s.c === 2 && ha('interlinea') ? 0.8 * ha('interlinea') : 0 });
         G.stop = Math.max(G.stop, s.c === 2 ? 0.06 : 0.032); scuoti(s.c === 2 ? 4 : 1.6); suonaColpo(s.c === 2, e.x);
         FX({ k: 'taglio', x: e.x, y: e.y - 14, a: a + (s.c % 2 ? 0.7 : -0.7), t: 0.13 }); p.agoT += 0.3;
       }
+      if (s.c === 2) for (const o of R.ost) if (o.cop && !s.hit.has(o)) { const q = { x: clamp(p.x, o.x, o.x + o.w), y: clamp(p.y, o.y, o.y + o.h) }; if (dist(q, p) < s.r && Math.abs(angDiff(angTo(p, q), s.a)) < s.arco / 2) { s.hit.add(o); Torchio.spingi(o, s.a); } }
       for (const o of R.ost) if (o.tipo === 'barriera' && !s.hit.has(o)) { const q = { x: clamp(p.x, o.x, o.x + o.w), y: clamp(p.y, o.y, o.y + o.h) }; if (dist(q, p) < s.r && Math.abs(angDiff(angTo(p, q), s.a)) < s.arco / 2 + .3) { s.hit.add(o); o.hp -= s.c === 2 ? 2 : 1; o.flash = .08; AudioEngine.fx('colpo'); if (o.hp <= 0) o.ttl = 0; } }
       if (ha('piega')) for (const b of R.proj) if (!b.am && !b.blocco && dist(b, p) < s.r + 12 && Math.abs(angDiff(angTo(p, b), s.a)) < s.arco / 2) { b.am = true; const v = Math.hypot(b.vx, b.vy) * 1.7; b.vx = Math.cos(s.a) * v; b.vy = Math.sin(s.a) * v; b.dmg = 14 * ha('piega'); b.t = 2; AudioEngine.asse('carta', 0.9, b.x); }
       if (s.c === 2 && ha('corpo72') && !s.onda) { s.onda = true; const x = p.x + Math.cos(s.a) * 40, y = p.y + Math.sin(s.a) * 40; FX({ k: 'blocchi', x, y, r: 115, t: 0.35 }); scuoti(6); AudioEngine.asse('piombo', 1.2, x); for (const e of R.nem.slice()) if (!s.hit.has(e) && Math.hypot(e.x - x, e.y - y) < 115 + e.r) ferisci(e, 10 * ha('corpo72'), { ang: Math.atan2(e.y - y, e.x - x), kb: 320 }); }
@@ -396,6 +398,7 @@ const dentroNemico = (e, x, y, m) => e.w ? Math.abs(x - e.x) < e.w / 2 + m && Ma
 function tele(o) { o.d = o.t; G.room.tele.push(o); AudioEngine.fx('telegrafo', 1, o.di ? o.di.x : o.x); return o; }
 function dentroTele(t, x, y, r) {
   if (t.k === 'cerchio') return Math.hypot(x - t.x, y - t.y) < t.r + r * 0.5;
+  if (t.dentro) return t.dentro(x, y);
   if (t.k === 'tuttotranne') return !t.salvi.some(s => Math.hypot(x - s.x, y - s.y) < s.r);
   const c = Math.cos(-t.a || 0), s = Math.sin(-t.a || 0), dx = x - t.x, dy = y - t.y, u = dx * c - dy * s, v = dx * s + dy * c;
   return u > (t.c ? -t.w / 2 : 0) - r * .5 && u < (t.c ? t.w / 2 : t.w) + r * .5 && Math.abs(v) < t.h / 2 + r * 0.5;
@@ -418,7 +421,7 @@ function aggiornaProj(dt) {
     b.t -= dt; b.x += b.vx * dt; b.y += b.vy * dt;
     if (b.blocco) { for (const z of R.zone) if (z.k === 'bordo' && Math.abs(b.x - z.x) < z.r + b.w / 2 && Math.abs(b.y - z.y) < z.r + b.h / 2) { b.t = 0; cenere(b.x, b.y, 5); } if (b.x < AX0 - 60 || b.x > AX1 + 60 || b.y > AY1 + 50 || b.y < AY0 - 60) b.t = 0; if (Math.abs(b.x - p.x) < b.w / 2 + p.r * .7 && Math.abs(b.y - p.y) < b.h / 2 + p.r * .7) feritoGiocatore(b.dmg, b.causa); continue; }
     if (b.x < B.x0 || b.x > B.x1 || b.y < B.y0 - 10 || b.y > B.y1) { b.t = 0; continue; }
-    for (const o of R.ost) if (solido(o) && o.tipo !== 'piatto' && b.x > o.x && b.x < o.x + o.w && b.y > o.y - 6 && b.y < o.y + o.h) { b.t = 0; if (b.am && o.tipo === 'barriera') o.ttl = 0; }
+    for (const o of R.ost) if (solido(o) && o.tipo !== 'piatto' && b.x > o.x && b.x < o.x + o.w && b.y > o.y - 6 && b.y < o.y + o.h) { b.t = 0; if (b.am && o.tipo === 'barriera') o.ttl = 0; if (b.pesante && o.cop) { Torchio.urta(R, o, 9); break; } }
     if (b.t <= 0) continue;
     if (b.am) { for (const e of R.nem) if (e.st !== 'nasce' && dentroNemico(e, b.x, b.y, 8)) { ferisci(e, b.dmg, { ang: Math.atan2(b.vy, b.vx), kb: 120 }); b.t = 0; break; } continue; }
     if (Math.hypot(b.x - p.x, b.y - (p.y - 10)) < b.r + 11 && on) { if (R.vetro && p.inv <= 0 && p.dash <= 0) { R.vetro = false; b.t = 0; p.inv = 0.35; FX({ k: 'strappo', x: p.x, y: p.y - 14, t: 0.35 }); numero(p.x, p.y - 56, LOC.t('timbro.annullato'), 'w'); AudioEngine.fx('taglio'); continue; } if (feritoGiocatore(b.dmg, b.causa)) b.t = 0; continue; }
@@ -541,24 +544,12 @@ const IA = {
 /* ---------- Macchine-Autore ---------- */
 function creaBoss(R) {
   const id = ATTI[G.run.atto].boss, D = BOSS[id], cx = (AX0 + AX1) / 2, hp = D.hp * (1 + 0.15 * G.run.tir), b = { id: UID++, tipo: id, boss: true, hp, max: hp, x: cx, y: AY0 + 90, r: 60, w: 0, h: 0, st: 'intro', t: 1.6, n: 0, dm: ATTI[G.run.atto].dmg * (1 + .12 * G.run.tir), stun: 0, slow: 0, blo: 0, bloT: 0, bloD: 0, kx: 0, ky: 0, flash: 0, passo: 0, cd: 0, ang: 0, inv: false, z: 0, addT: 9 };
-  if (id === 'torchio') { Object.assign(b, { w: 250, h: 140, y: AY0 + 150, z: 150, inv: true }); for (const [c, q] of [[4, 4], [20, 4], [4, 8], [20, 8]]) R.ost.push({ x: AX0 + c * CELL, y: AY0 + q * CELL, w: 80, h: 40, tipo: 'blocco', seme: c * q }); }
+  if (id === 'torchio') Torchio.crea(b, R);
   if (id === 'linotype') { Object.assign(b, { w: 260, h: 80, y: AY0 + 46 }); }
   if (id === 'rotativa') { Object.assign(b, { w: 300, h: 74, y: AY0 + 60 }); }
-  R.boss = b; R.nem.push(b); R.tipo = ['archivio', 'serra', 'macchine'][G.run.atto];
+  R.boss = b; R.nem.push(b); if (id !== 'torchio') R.tipo = ['archivio', 'serra', 'macchine'][G.run.atto];
 }
 const f2 = b => b.hp < b.max * 0.5;
-IA.torchio = (b, dt, p, R) => {
-  const veloce = f2(b) ? 0.72 : 1;
-  b.addT -= dt; if (b.addT <= 0 && R.nem.length < 5) { b.addT = 11; chiama('sgualcito'); chiama('sgualcito'); if (f2(b)) chiama('punzone'); }
-  if (b.st === 'intro') { if (b.t <= 0) { b.st = 'insegue'; b.t = 1.1; } return; }
-  if (b.st === 'insegue') { b.inv = true; b.z = lerp(b.z, 150, 0.1); const f = 1 - Math.exp(-3.4 * dt); b.x = clamp(lerp(b.x, p.x, f), B.x0 + b.w / 2, B.x1 - b.w / 2); b.y = clamp(lerp(b.y, p.y, f), B.y0 + b.h / 2, B.y1 - b.h / 2); if (b.t <= 0) { b.st = 'cade'; b.t = 0.62 * veloce; tele({ k: 'rett', c: true, x: b.x, y: b.y, w: b.w, h: b.h, t: b.t, dmg: 24 * b.dm, causa: 'torchio', di: b, tutti: 60 }); } return; }
-  if (b.st === 'cade') { b.z = b.t < 0.12 ? Math.max(0, b.t / 0.12 * 150) : 150; if (b.t <= 0) { b.z = 0; b.inv = false; b.st = 'giu'; b.n++; const catena = f2(b) && b.n % 3 !== 0; b.t = catena ? 0.5 : 2.5; scuoti(16); G.stop = 0.08; AudioEngine.fx('pressa');
-    for (const o of R.ost.slice()) if (o.tipo === 'blocco' && o.x < b.x + b.w / 2 && o.x + o.w > b.x - b.w / 2 && o.y < b.y + b.h / 2 && o.y + o.h > b.y - b.h / 2) { R.ost.splice(R.ost.indexOf(o), 1); cenere(o.x + o.w / 2, o.y + 20, 24, 'g'); }
-    FX({ k: 'blocchi', x: b.x, y: b.y, r: 180, t: 0.4 }); const n = f2(b) ? 14 : 10; for (let i = 0; i < n; i++) { const a = i / n * TAU + b.n * 0.3; spara(b.x + Math.cos(a) * b.w / 2, b.y + Math.sin(a) * b.h / 2, a, 175, 9 * b.dm, 'torchio'); }
-    R.ost.push({ x: b.x - b.w / 2 + 8, y: b.y - b.h / 2 + 8, w: b.w - 16, h: b.h - 16, tipo: 'piatto', di: b }); } return; }
-  if (b.st === 'giu') { spingiFuori(p, b); if (b.t <= 0) { R.ost = R.ost.filter(o => o.di !== b); b.inv = true; b.st = 'insegue'; b.t = 1.15 * veloce; p.punti = p.punti.filter(q => q.e !== b);
-      if (f2(b) && !b.margini) { b.margini = true; timbra(LOC.t('timbro.margini'), LOC.t('timbro.marginiD'), 'r'); for (const s of [0, 1]) tele({ k: 'rett', c: true, x: s ? AX1 - 60 : AX0 + 60, y: (AY0 + AY1) / 2, w: 120, h: AY1 - AY0, t: 1.6, dmg: 14 * b.dm, causa: 'torchio', fisso: true, poi: () => { R.mB = { x0: AX0 + 120, x1: AX1 - 120 }; AudioEngine.fx('pressa'); scuoti(10); } }); } } }
-};
 function spingiFuori(p, b) { const hw = b.w / 2 + p.r, hh = b.h / 2 + p.r, dx = p.x - b.x, dy = p.y - b.y; if (Math.abs(dx) < hw && Math.abs(dy) < hh) { if (hw - Math.abs(dx) < hh - Math.abs(dy)) p.x = b.x + Math.sign(dx || 1) * hw; else p.y = b.y + Math.sign(dy || 1) * hh; } p.x = clamp(p.x, B.x0 + p.r, B.x1 - p.r); p.y = clamp(p.y, B.y0 + p.r, B.y1 - p.r); }
 function rigaPiombo(dir, gap, v, dmg, causa) {
   const largo = 118; if (dir === 0) for (let x = AX0 + 26; x < AX1; x += 52) { if (Math.abs(x - gap) < largo / 2 + 20) continue; G.room.proj.push({ blocco: true, x, y: AY0 + 8, vx: 0, vy: v, w: 50, h: 30, r: 0, dmg, causa, t: 9, ch: 'ETAOINSHRDLU'[(x / 52 | 0) % 12] }); }
@@ -597,7 +588,7 @@ IA.rotativa = (b, dt, p, R) => {
 function vintoBoss(b) {
   const R = G.room, run = G.run; R.nem = []; R.proj = []; R.tele = []; R.spawn = []; R.ost = R.ost.filter(o => o.tipo === 'blocco'); R.nastro = 0; R.boss = null; G.p.punti = []; run.framm += 15; for (let i = 0; i < 6; i++) lasciaGrano(b.x + (Math.random() - .5) * 120, b.y + 90); run.storia.push(b.tipo);
   for (let i = 0; i < 5; i++) cenere(b.x + (Math.random() - .5) * 200, b.y + (Math.random() - .5) * 80, 16); FX({ k: 'onda', x: b.x, y: b.y, t: 0.8, r: 800 }); scuoti(20); G.stop = 0.25; AudioEngine.fx('crollo'); G.lento = 0.8;
-  timbra(LOC.t('timbro.ferma'), BOSS[b.tipo].n); R.mB = { x0: AX0, x1: AX1 };
+  timbra(LOC.t('timbro.ferma'), BOSS[b.tipo].n); R.mB = { x0: AX0, x1: AX1 }; if (b.tipo === 'torchio') Torchio.vinto(R);
   if (run.atto >= 2) { R.finale = 2.4; return; }
   cura(Math.round(G.p.max * 0.4)); vinciStanza();
 }
@@ -622,14 +613,14 @@ function offriChiose(asse, giro) {
 /* ---------- un passo ---------- */
 function passo(dt) {
   G.t += dt; const run = G.run, R = G.room; timbri.forEach(t => { if (t.rit > 0) t.rit -= dt; else t.t -= dt; }); if (run && run.lampoSin) { run.lampoSin.t -= dt; if (run.lampoSin.t <= 0) run.lampoSin = null; } G.shake = Math.max(0, G.shake - dt * 38); if (run && run.avviso && G.stato === 'gioco' && (run.avviso.t -= dt) <= 0) run.avviso = null;
-  const sat = R ? R.sat : 0, lotta = R && G.stato === 'gioco' && (!R.vinta) && !R.tut, bpm = 62 + 36 * Math.min(1.2, sat) + (R && R.boss ? 26 : 0) + (run ? run.atto * 5 : 0), pr = G.beat; G.beat += dt * bpm / 60;
+  const sat = R ? R.sat : 0, lotta = R && G.stato === 'gioco' && (!R.vinta) && !R.tut, bpm = 62 + 36 * Math.min(1.2, sat) + (R && R.boss ? 26 + 8 * (R.boss.fase || 0) : 0) + (run ? run.atto * 5 : 0), pr = G.beat; G.beat += dt * bpm / 60;
   if (Math.floor(pr * 4) !== Math.floor(G.beat * 4)) AudioEngine.cadenza(Math.floor(G.beat * 4), Math.min(1, sat), !!lotta);
   if (G.trans) { const t = G.trans; t.t += dt; if (!t.ok && t.t > t.d * 0.5) { t.ok = true; t.fatto(); G.stato = 'gioco'; } if (t.t >= t.d) { G.trans = null; } if (!t.ok || t.t < t.d * 0.72) return; }
   if (G.stato === 'morte') { G.morteT += dt; fxPasso(dt); if (G.morteT > 1.7 && !G.morteUI) { G.morteUI = true; UI.morte(); } return; }
   if (G.stato !== 'gioco' || !R) return;
   if (G.stop > 0) { G.stop -= dt; return; } if (G.lento > 0) { G.lento -= dt; dt *= 0.35; }
   R.t += dt; run.tempo += dt; const p = G.p;
-  if (R.mB) { B.x0 += clamp(R.mB.x0 - B.x0, -260 * dt, 260 * dt); B.x1 += clamp(R.mB.x1 - B.x1, -260 * dt, 260 * dt); }
+  if (R.mB) for (const k of ['x0', 'x1', 'y0', 'y1']) if (R.mB[k] !== undefined) { const v = (R.mB.v || 260) * dt; B[k] += clamp(R.mB[k] - B[k], -v, v); }
   muoviGiocatore(dt); aggiornaNemici(dt); if (G.stato !== 'gioco') return; aggiornaTele(dt); aggiornaProj(dt); if (G.stato !== 'gioco') return;
   for (const s of R.spawn.slice()) { s.t -= dt; if (s.t <= 0) { R.spawn.splice(R.spawn.indexOf(s), 1); const e = nemico(s.tipo, s.x, s.y); e.bottino = s.bottino; R.nem.push(e); risolvi(e, R); FX({ k: 'anello', x: s.x, y: s.y, t: 0.2, r: 26 }); if (s.tipo === 'refuso') AudioEngine.fx('refuso', 1, s.x); } }
   // zone

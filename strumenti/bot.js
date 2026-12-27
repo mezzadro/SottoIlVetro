@@ -7,13 +7,13 @@ window.Bot = {
     if (R.vinta) { const q = R.porte.find(d => d.premioDi === 'bottega' && G.run.grani >= Math.round(5 * RINCARO[G.run.atto])) || R.porte[(R.porte.length - 1) >> 1], t = R.premio ? R.premio : q ? { x: q.x, y: AY0 } : null; if (t) return this.vai(t.x, t.y); return; }
     const E = R.nem.filter(e => e.st !== 'nasce' && !e.inv), vic = E.slice().sort((a, b) => dist(a, p) - dist(b, p))[0];
     // pericolo
-    const T = R.tele.filter(t => !t.muto || t.h > 30).find(t => t.t < o.reaz && dentroTele(t, p.x, p.y, p.r + 12));
+    const T = R.tele.filter(t => !t.spazza && (!t.muto || t.h > 30)).find(t => t.t < o.reaz && dentroTele(t, p.x, p.y, p.r + 12));
     const cuc = p.punti.filter(q => q.e).length;
     if (vic) { In.ax = vic.x; In.ay = vic.y - 12; }
     if (T) {
-      let best = null, bs = -1; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, x = p.x + Math.cos(a) * 150, y = p.y + Math.sin(a) * 150; if (x < B.x0 + 15 || x > B.x1 - 15 || y < B.y0 + 15 || y > B.y1 - 15 || nelVuoto(R, x, y)) continue; const s = R.tele.some(t => dentroTele(t, x, y, p.r)) ? 0 : 1 + Math.random(); if (s > bs) { bs = s; best = a; } }
+      let best = null, bs = -1; for (let i = 0; i < 36; i++) { const a = i % 12 / 12 * TAU, l = [90, 150, 220][i / 12 | 0], x = p.x + Math.cos(a) * l, y = p.y + Math.sin(a) * l; if (x < B.x0 + 15 || x > B.x1 - 15 || y < B.y0 + 15 || y > B.y1 - 15 || nelVuoto(R, x, y)) continue; const s = R.tele.some(t => dentroTele(t, x, y, p.r)) ? 0 : 1 + Math.random() + (l < 200 ? .3 : 0); if (s > bs) { bs = s; best = a; } }
       if (best !== null) { mx = Math.cos(best); my = Math.sin(best); if (T.t < .22 && p.scatti > 0) In.scattoB = .1; }
-    } else {
+    } else if (R.rullo && Math.abs(p.y - R.rullo.y) < 75 && (p.y - R.rullo.y) * R.rullo.dir > 0 && !Torchio.riparo(R, p.x, p.y, R.rullo.dir)) { my = -R.rullo.dir; if (Math.abs(p.y - R.rullo.y) < 55 && p.scatti > 0) In.scattoB = .1; } else {
       for (const b of R.proj) if (!b.am && dist(b, p) < 95 && (p.x - b.x) * b.vx + (p.y - b.y) * b.vy > 0) { const v = Math.hypot(b.vx, b.vy) || 1, s = (p.x - b.x) * -b.vy + (p.y - b.y) * b.vx > 0 ? 1 : -1; mx += -b.vy / v * s; my += b.vx / v * s; if (b.blocco && dist(b, p) < 60) { In.scattoB = .1; } }
       if (!mx && !my && vic) {
         const nc = E.filter(e => !p.punti.some(q => q.e === e) || e.boss).sort((a, b) => dist(a, p) - dist(b, p))[0];

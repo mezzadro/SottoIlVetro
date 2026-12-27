@@ -121,7 +121,7 @@ const ATTI = [
     pool: [['sgualcito', 1, 3], ['punzone', 1.4, 4], ['rullo', 2, 3], ['correttore', 1.6, 2], ['timbro', 2.2, 3], ['cesoia', 1.8, 3.5], ['compositore', 4.5, 2]] }
 ];
 const BOSS = {
-  torchio: { hp: 640 },
+  torchio: { hp: 560 }, // il duello si regola in torchio-config.js
   linotype: { hp: 1150 },
   rotativa: { hp: 1750 }
 };

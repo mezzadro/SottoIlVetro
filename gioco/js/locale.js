@@ -89,10 +89,10 @@ const LOCALE = {
     causa: {
       sgualcito: 'uno Sgualcito', punzone: 'un Punzone', rullo: 'un Rullo', correttore: 'un Correttore', timbro: 'un Timbro',
       cesoia: 'una Cesoia', compositore: 'un Compositore', refuso: 'un Refuso', vapore: 'il vapore del Turno Zero',
-      vuoto: 'la Sospensione', torchio: 'il Torchio', linotype: 'la Linotype', rotativa: 'la Rotativa', stecca: 'la tua stecca rovente', ignota: 'la Cartiera'
+      vuoto: 'la Sospensione', torchio: 'il Torchio-Autore', spazzola: 'il rullo del Torchio', pressaVapore: 'il vapore del Torchio', linotype: 'la Linotype', rotativa: 'la Rotativa', stecca: 'la tua stecca rovente', ignota: 'la Cartiera'
     },
     boss: {
-      torchio: { n: 'Il Torchio', s: 'Macchina-Autore, atto primo', q: 'Ha pressato ogni nome della città. Il tuo non viene pulito.' },
+      torchio: { n: 'Il Torchio-Autore', s: 'Linotype Mk.IV, Sala delle Matrici', q: 'Ha pressato ogni nome della città. Il tuo non viene pulito.' },
       linotype: { n: 'La Linotype', s: 'Macchina-Autore, atto secondo', q: 'Fonde righe intere e non rilegge mai.' },
       rotativa: { n: 'La Rotativa', s: 'Macchina-Autore, ultima edizione', q: 'Gira da prima del Collasso. Aspetta solo un fermacarte.' }
     },
@@ -188,6 +188,30 @@ const LOCALE = {
       sali: 'Sali',
       saliD: 'attraversa la porta in alto',
       salta: '{tasto} salta'
+    },
+    torchio: {
+      fase: {
+        impaginazione: { n: 'IMPAGINAZIONE', d: 'fuori dalle colonne segnate' },
+        correzione: { n: 'CORREZIONE DI BOZZA', d: 'dentro le lettere bianche' },
+        tiratura: { n: 'ULTIMA TIRATURA', d: 'tre giri, poi si apre' }
+      },
+      sala: 'Sala delle Matrici',
+      tiro: 'A TIRO',
+      moltiplica: 'DANNI ×{n}',
+      aperta: 'BOZZA APERTA',
+      apertaD: 'danni ×{n}',
+      stordito: 'INCEPPATO',
+      storditoD: 'resta giù più a lungo',
+      nota: {
+        rullo: '{tasto} attraversa il rullo, o mettiti dietro un blocco',
+        raffredda: '{tasto} colpisci ora: è a terra',
+        piombo: '{tasto} il terzo colpo lo inceppa e lancia i blocchi',
+        correttori: '{tasto} elimina il Correttore: cancella i segni',
+        croce: 'Le lettere bianche salvano da entrambe le battute',
+        pesante: 'Un blocco ferma il Refuso pesante e si rompe',
+        ink: '{tasto} attraverso un margine: la lastra si rifà più piano',
+        aperta: '{tasto} colpisci: la bozza è aperta'
+      }
     },
     timbro: {
       composizione: 'SINERGIA',
@@ -530,10 +554,10 @@ const LOCALE = {
     causa: {
       sgualcito: 'a Crumpled', punzone: 'a Punch', rullo: 'a Roller', correttore: 'a Proofreader', timbro: 'a Stamp',
       cesoia: 'a Shear', compositore: 'a Typesetter', refuso: 'Pied Type', vapore: 'Zero Shift steam',
-      vuoto: 'the Suspension', torchio: 'the Press', linotype: 'the Linotype', rotativa: 'the Rotary', stecca: 'your red-hot folder', ignota: 'the Paper Mill'
+      vuoto: 'the Suspension', torchio: 'the Author-Press', spazzola: 'the Press roller', pressaVapore: 'Press steam', linotype: 'the Linotype', rotativa: 'the Rotary', stecca: 'your red-hot folder', ignota: 'the Paper Mill'
     },
     boss: {
-      torchio: { n: 'The Press', s: 'Author-Machine, act one', q: 'It has pressed every name in the city. Yours won’t come clean.' },
+      torchio: { n: 'The Author-Press', s: 'Linotype Mk.IV, Hall of Matrices', q: 'It has pressed every name in the city. Yours won’t come clean.' },
       linotype: { n: 'The Linotype', s: 'Author-Machine, act two', q: 'It casts whole lines and never rereads.' },
       rotativa: { n: 'The Rotary', s: 'Author-Machine, final edition', q: 'Turning since before the Collapse. It only wants a paperweight.' }
     },
@@ -629,6 +653,30 @@ const LOCALE = {
       sali: 'Climb',
       saliD: 'go through the door at the top',
       salta: '{tasto} skip'
+    },
+    torchio: {
+      fase: {
+        impaginazione: { n: 'PAGE LAYOUT', d: 'keep off the marked columns' },
+        correzione: { n: 'PROOF CORRECTION', d: 'stand inside the white letters' },
+        tiratura: { n: 'FINAL PRINT RUN', d: 'three rounds, then it opens' }
+      },
+      sala: 'Hall of Matrices',
+      tiro: 'IN REACH',
+      moltiplica: 'DAMAGE ×{n}',
+      aperta: 'OPEN PROOF',
+      apertaD: 'damage ×{n}',
+      stordito: 'JAMMED',
+      storditoD: 'stays down longer',
+      nota: {
+        rullo: '{tasto} through the roller, or get behind a block',
+        raffredda: '{tasto} strike now: it is down',
+        piombo: '{tasto} third strike jams it and launches blocks',
+        correttori: '{tasto} kill the Proofreader: it erases the marks',
+        croce: 'White letters are safe from both strikes',
+        pesante: 'A block stops the heavy Pied Type and breaks',
+        ink: '{tasto} across a margin: the plate rebuilds slower',
+        aperta: '{tasto} strike: the proof is open'
+      }
     },
     timbro: {
       composizione: 'SYNERGY',

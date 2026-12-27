@@ -1,4 +1,4 @@
-# Sotto il Vetro, v1.5
+# Sotto il Vetro, v1.6
 
 Apri `gioco/index.html` con un doppio clic. Nessuna installazione, nessuna connessione, nessuna libreria esterna.
 
@@ -35,6 +35,8 @@ Il gioco è una cartella statica: si può incorporare così com'è in Electron o
 | `gioco/js/pixel.js` | motore a pixel: palette, retini, font bitmap, sprite, icone |
 | `gioco/js/disegno.js` | grafica della partita |
 | `gioco/js/hud.js` | HUD ai quattro angoli, tooltip, banchi della Bottega, anteprima delle sinergie, barra della Cadenza |
+| `gioco/js/torchio-config.js` | tutti i numeri del Torchio-Autore, in JSON puro |
+| `gioco/js/torchio.js` | `Torchio`: macchina a stati, attacchi, coperture, assi e stampa del boss dell'atto I |
 | `gioco/js/mappa.js` | `Mappa`: nebbia, connessioni, celle, riquadro dell'HUD; `ICONE_MAPPA`: atlante 7x7 |
 | `gioco/js/interfaccia.js` | menu, comandi, ciclo principale |
 | `gioco/js/locale.js` | tutti i testi, `LOCALE.it` e `LOCALE.en`, funzione `t(chiave, parametri)` |
@@ -42,11 +44,13 @@ Il gioco è una cartella statica: si può incorporare così com'è in Electron o
 | `gioco/js/glifi.js` | atlante delle icone dei comandi, `InputGlyph(azione)`, frasi con icone |
 | `gioco/js/audio.js` | `AudioEngine`: tutti i suoni e il battito della Cadenza |
 | `strumenti/bot.js` | bot di prova per il bilanciamento |
+| `strumenti/torchio-prova.js` | 52 prove del Torchio-Autore |
+| `strumenti/torchio-bot.js` | `DuelloTorchio(60)`: vittorie, durata e danni del solo duello |
 | `strumenti/audio-prova.js` | misura e provino dell'audio |
 | `strumenti/mappa-prova.js` | 26 prove della mappa |
 | `strumenti/interfaccia-prova.js` | 40 prove di menu, conferme, banchi, delta e accessibilità |
 | `strumenti/pad-prova.js` | 50 prove del controller, con un controller finto |
-| `strumenti/lingue-prova.js` | prove di lingue e comandi; impaginazione e contrasto di 2732 schermate |
+| `strumenti/lingue-prova.js` | prove di lingue e comandi; impaginazione e contrasto di 2740 schermate |
 | `strumenti/verifica.js` | 26 prove automatiche delle regole v1.1 |
 
 ## Checklist di prova v1.1
@@ -101,7 +105,7 @@ Ogni suono è una riga di `AudioEngine.SFX`: priorità, intervallo minimo, voci 
 | `asse.<ink, carta, piombo>` | `.n` nome del tag, `.liv` le due Bozze Riuscite |
 | `boss.<id>`, `atto.<0-2>`, `premio.<id>`, `causa.<id>` | macchine, atti, premi delle porte, chi ti ha fermato |
 | `memoria.<0-11>`, `epilogo.<ferma, volta>` | `[titolo, testo]` |
-| `hud`, `mappa`, `cadenza`, `delta`, `raccogli`, `porta`, `bottega`, `tutorial`, `timbro` | testi in partita |
+| `hud`, `mappa`, `torchio`, `cadenza`, `delta`, `raccogli`, `porta`, `bottega`, `tutorial`, `timbro` | testi in partita |
 | `pad` | pannello del controller |
 | `titolo`, `ui`, `chiose`, `leggi`, `corte`, `resoconto`, `morte`, `righe`, `pausa`, `finale` | menu e schede |
 | `opz`, `tasti`, `tasto` | Impostazioni, azioni, nomi dei tasti |
@@ -218,3 +222,67 @@ Griglia 7x7, con la sagoma nei 5x5 centrali: `sicura` croce, `scontro` aghi incr
 4. **Mappa estesa.** Tab o Select la apre e ferma il gioco; frecce o croce scelgono una stanza; Tab, Esc o B la chiudono. Riassegna "Mappa" nelle Impostazioni e riprova.
 5. **IT/EN.** Cambia lingua dalla pausa e riapri la mappa: titolo, legenda e dettagli cambiano.
 6. In console, dopo `mappa-prova.js`: `ProvaMappa()`.
+
+## Il Torchio-Autore v1.6
+
+Boss dell'atto I, Linotype Mk.IV, nella Sala delle Matrici. Tre colonne di stampa, quattro margini, quattro Blocchi di Composizione.
+
+### Ciclo
+```
+intro > giro 1 > cambio > giro 2 > cambio > giro 3 > vittoria
+giro 1  Impaginazione (100-65%)       colonna > giu > rullo > colonna > giu > raffredda
+giro 2  Correzione di Bozza (64-30%)  croce > pesante > colonna > giu > raffredda   + Correttori
+giro 3  Ultima Tiratura (29-0%)       (rapida > giu > vapore) x3 > aperta           + perimetro
+```
+La macchina è colpibile solo a terra: `giu`, `raffredda`, `aperta`. Sotto la soglia la vita si ferma a 64% o 29% e parte `cambio` (1,7 s, invulnerabile): nessun colpo salta una fase. Il cambio toglie segni e proiettili, rifà la lastra e rimette i quattro blocchi.
+
+| Stato | Cosa fa | Come si evita |
+|---|---|---|
+| `colonna` | una o due corsie, alternate | l'altra corsia |
+| `rullo` | spazzola tutta la sala | Scatto, o dietro un blocco |
+| `croce` | prima la croce, poi gli angoli | dentro una lettera bianca: salva da entrambe |
+| `pesante` | due Refusi pesanti mirati | un blocco li ferma e si rompe |
+| `rapida` | tre corsie, una ogni 0,6 s | entra in quella appena battuta |
+| `vapore` | due fasce orizzontali non contigue | la fascia libera |
+| `aperta` | cinque secondi, danni x1,5, niente lastra | colpisci |
+
+**Blocchi:** due battute o un Refuso pesante. Il terzo colpo di stecca li sposta. **Lastra:** 60 punti che assorbono prima della vita; dopo 3 s senza colpi si ricarica di 9 al secondo. **Cadenza:** accelera il rullo fino al 35% e alza il vapore fino al 30%.
+
+### Assi
+Basta una chiosa con quel tag.
+- **Inchiostro:** lo Scatto che attraversa un margine lo macchia per 9 s. Ogni margine macchiato rallenta la lastra del 25% (33% con la Bozza Riuscita).
+- **Carta:** nella fase 2 ogni giro chiama una gru (due con la Bozza Riuscita). Gru, paraventi, griglie, Quaderno e Filigrana tagliano la linea di mira dei Correttori per 1,2 s.
+- **Piombo:** il terzo colpo inceppa la macchina in raffreddamento, una volta per finestra (+1,2 s, +1,8 con la Bozza Riuscita). I blocchi vengono lanciati: sulla macchina si rompono e fanno 40 danni.
+
+### Configurazione
+`torchio-config.js` è JSON puro. In console:
+```
+Torchio.esporta()          // testo JSON attuale
+Torchio.valida(oggetto)    // elenco degli errori, vuoto se va bene
+Torchio.configura(testo)   // valida e applica dal prossimo duello
+```
+| Chiave | Contenuto |
+|---|---|
+| `vita`, `scudo`, `corpo` | vita, lastra (`max`, `attesa`, `ricarica`), ingombro |
+| `fasi[]` | `id`, soglie `da` e `a`, `giro` (stati in ordine), `corsie`, `raffredda`; facoltativi `correttori`, `aperta`, `perimetro` |
+| `telegrafo` | durata dei segni, solo fra 1.0 e 1.3 s |
+| `colpo` | arresto fra 0.045 e 0.070 s, scossa |
+| `danno`, `rullo`, `croce`, `pesante`, `rapida`, `vapore` | numeri di ogni attacco |
+| `assi` | effetti di Inchiostro, Carta e Piombo |
+
+### Contratti
+- `ferisci` chiama `Torchio.subisce(b, danni, o)`; `o.terzo` segna il terzo colpo di stecca.
+- `tele({ bozza: true, ... })` stampa un segno di bozza; `dentro(x, y)` ne definisce la forma; `cancellato` lo riduce ai crocini d'angolo.
+- `AudioEngine.fx`: `battuta`, `vapore`, `lastra`, `spazzola`, `fase`, `aperta`, `vittoria`.
+- Suggerimenti: `Torchio.nota(chiave, azione)`, testi in `torchio.nota.*`, tasto da `InputGlyph`. Ognuno compare una volta per risalita.
+
+### Checklist delle transizioni
+1. **100 > 65%.** Porta la vita sotto la prima tacca rossa: si ferma lì, compare "CORREZIONE DI BOZZA", i blocchi tornano quattro.
+2. **64 > 30%.** Lo stesso con "ULTIMA TIRATURA"; i Correttori spariscono.
+3. **Colpo enorme.** Con molto danno non si salta mai una fase.
+4. **Macchia.** Un sanguinamento che supera la soglia fa partire il cambio come un colpo.
+5. **Terzo giro.** Dopo tre coppie rapida e vapore arriva "BOZZA APERTA"; alla chiusura i danni tornano normali.
+6. **Perimetro.** Tre strette, poi basta; a vittoria ottenuta la sala si riapre.
+7. **Pausa e mappa** durante un segno: tutto si ferma e riprende.
+8. **IT/EN e tasti.** Cambia lingua e dispositivo: suggerimenti e icone seguono.
+9. In console, dopo `bot.js` e `torchio-prova.js`: `ProvaTorchio()`. Dopo `torchio-bot.js`: `DuelloTorchio(60)`.

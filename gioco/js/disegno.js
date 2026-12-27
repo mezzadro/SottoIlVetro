@@ -15,6 +15,7 @@ function preparaFondo(R) {
   mondo(); const puntini = (x, y) => (x + y) % 3 === 0 ? C.g : 0;
   if (R.tipo === 'archivio') { for (let x = AX0; x <= AX1; x += 80) linea([[x, AY0], [x, AY1]], puntini); for (let y = AY0 + 40; y <= AY1; y += 80) linea([[AX0, y], [AX1, y]], puntini); }
   else if (R.tipo === 'serra') { for (let y = AY0 + 60; y < AY1; y += 130) { linea([[AX0, y], [AX1, y]], C.g); linea([[AX0, y + 9], [AX1, y + 9]], puntini); for (let x = AX0 + 40 + r.int(0, 60); x < AX1; x += 160) { cerchio(x, y + 4, 10, C.i, C.g); linea([[x - 4, y + 4], [x + 4, y + 4]], C.g); } } }
+  else if (R.tipo === 'matrici') { for (let c = 0; c < 3; c++) for (let y = AY0 + 30; y < AY1 - 14; y += 24) { const x = AX0 + 62 + c * 330, w = r() < .18 ? 90 + r() * 90 : 256; linea([[x, y], [x + w, y]], tratto(C.g, 3 + r.int(0, 3), 1)); } }
   else for (let x = AX0; x <= AX1; x += 160) for (let y = AY0; y <= AY1; y += 130) { linea([[x, y], [x + 160, y]], puntini); linea([[x, y], [x, y + 130]], puntini); for (const [a, b] of [[10, 10], [150, 10], [10, 120], [150, 120]]) R4(x + a - 2, y + b - 2, 5, 5, C.g); }
   for (let i = 0; i < 3; i++) { let x = AX0 + r() * 1040, y = AY0 + r() * 520, a = r() * TAU; const p = [[x, y]]; for (let j = 0; j < 5; j++) { a += (r() - .5) * 1.4; x += Math.cos(a) * 26; y += Math.sin(a) * 26; p.push([x, y]); } linea(p, C.w); }
   identita(); box(AR[0], AR[1], AR[2], 5, scacchi(C.g)); box(AR[0], AR[1], AR[2], 2, C.g); tutto();
@@ -31,6 +32,7 @@ function vuoto(o) {
 }
 function blocco(o, R) {
   let s = (o.seme || 1) + 3; const rr = () => (s = (s * 16807 + 7) % 2147483647) / 2147483647, a = tr([o.x, o.y]), b = tr([o.x + o.w, o.y + o.h]), x = Math.round(a[0]), y = Math.round(a[1]) - 9, w = Math.round(b[0]) - x, h = Math.round(b[1]) - 9 - y;
+  if (o.cop) return Torchio.copertura(o);
   if (o.tipo === 'barriera') { box(x, y + 2, w, h, o.flash > 0 ? C.w : C.g, C.k); box(x, y + h + 1, w, 8, C.k); testo('ABCDEFGHKMNPRS'[(o.seme || 0) % 14], x + w / 2, y + 6, o.ttl < 1.5 && pulsa(8) ? C.w : C.k, { al: 'c', gr: 1 }); return; }
   box(x, y + h - 1, w, 10, C.k); for (let i = x + 2; i < x + w - 1; i += 2) box(i, y + h + 1, 1, 4 + Math.floor(rr() * 4), C.g); box(x, y, w, h, C.g, C.k); box(x + 1, y + 1, w - 2, 1, C.w);
   if (R.tipo === 'archivio') { const v = h > w, n = (v ? h : w) - 4; let p = 0; while (p < n - 1) { const q = Math.min(n - p, 2 + Math.floor(rr() * 3)), t = rr(), c = t < .28 ? C.w : t < .5 ? C.i : t < .6 ? C.g : C.k; if (v) box(x + 2, y + 2 + p, w - 4, q, c); else box(x + 2 + p, y + 3, q, h - 5, c); p += q; if (p < n) { if (v) box(x + 2, y + 2 + p, w - 4, 1, C.k); else box(x + 2 + p, y + 3, 1, h - 5, C.k); } p++; } }
@@ -46,6 +48,7 @@ function disegnaTele(R, oltre) {
   if (!R.tele.length) return; ritaglia(...AR); mondo(); bianchetti = R.nem.filter(e => e.tipo === 'correttore' && e.st !== 'nasce').map(e => tr([e.x, e.y])); const v = f => oltre ? (x, y) => oltre(x, y) ? (typeof f === 'function' ? f(x, y) : f) : 0 : f, F1 = f => v(cop(f));
   for (const t of R.tele) {
     const f = 1 - Math.max(0, t.t) / t.d, tr1 = tratto(C.r, 4, f > .66 ? 3 : f > .33 ? 2 : 1);
+    if (t.bozza) { Torchio.stampaSegno(t, f, F1); continue; }
     if (t.k === 'tuttotranne') { const S1 = t.salvi.map(s => [...tr([s.x, s.y]), (s.r * ZOOM) ** 2]); box(...AR, F1((x, y) => S1.some(s => (x - s[0]) ** 2 + (y - s[1]) ** 2 < s[2]) ? 0 : tr1(x, y))); for (const s of t.salvi) { cerchio(s.x, s.y, s.r, null, C.k, 2); cerchio(s.x, s.y, s.r - 5, null, C.w); tw('FERMACARTE', s.x, s.y + s.r + 24, C.k, { bo: C.w }); } continue; }
     if (t.k === 'cerchio') { cerchio(t.x, t.y, t.r, F1(tr1)); if (!t.muto) cerchio(t.x, t.y, t.r * f, F1(C.r)); cerchio(t.x, t.y, t.r + 3, null, F1(C.k)); cerchio(t.x, t.y, t.r, null, F1(C.r)); continue; }
     if (t.fino && t.h < 10) { linea([[t.x, t.y], [t.x + Math.cos(t.a) * t.w, t.y + Math.sin(t.a) * t.w]], F1((x, y) => (x + y + Math.floor(G.t * 30)) % 4 < 3 ? C.r : 0)); continue; }
@@ -92,12 +95,7 @@ function disegnaNemico(e, R) {
 }
 function disegnaBoss(b, R) {
   const w = b.w, h = b.h, fl = colpito(b);
-  if (b.tipo === 'torchio') {
-    const y = b.y - b.z, x0 = b.x - w / 2; ritaglia(77, 24, 398, 225); R4(b.x - 26, 62, 52, Math.max(4, y - h / 2 - 78), C.g, C.k); for (let q = 66 + (b.z % 14); q < y - h / 2 - 16; q += 14) linea([[b.x - 24, q + 8], [b.x + 24, q]], C.k);
-    if (b.z > 60) { R4(x0, y - h / 2 - 22, w, h, null, C.k); R4(x0 + 3, y - h / 2 - 19, w - 6, h - 6, null, C.w); R4(x0, y + h / 2 - 22, w, 24, C.k); for (const s of [0, 16]) linea([[x0 + 20 + s, y + h / 2 - 34], [x0 + 70 + s, y - h / 2 - 8]], C.w); tutto(); return; }
-    R4(x0, y - h / 2 - 22, w, h, fl ? C.w : C.g, C.k); R4(x0, y + h / 2 - 22, w, 24, C.k); for (let i = 0; i < 30; i++) R4(x0 + 6 + i * 8, y + h / 2 - 16, 2.7, 13, C.g); R4(x0 + 14, y - h / 2 - 10, w - 28, h - 24, fl ? C.i : C.k); cerchio(b.x, y - h / 2 + 10, 19, C.i, C.k); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + b.z * .05; R4(b.x + Math.cos(a) * 11 - 1, y - h / 2 + 10 + Math.sin(a) * 11 - 1, 3, 3, C.k); } tw('IMPRIMATUR', b.x, y + 24, fl ? C.k : C.w, { gr: 1 });
-    if (b.st === 'giu' && b.t > .9) tw('A TIRO', b.x, y + h / 2 + 30, C.k, { bo: C.w, gr: 1 }); tutto(); return;
-  }
+  if (b.tipo === 'torchio') { Torchio.corpo(b, R); return; }
   ombraBlocco({ x: b.x - w / 2, y: b.y - h / 2, w, h }); const x = b.x, y = b.y;
   if (b.tipo === 'linotype') {
     const j = b.st === 'riposa' || ridotto() ? 0 : pulsa(20) * 2.7; for (const s of [-1, 1]) { R4(x + s * (w / 2 - 12) - 10, y - h / 2 - 30 + j, 20, 34, C.k); cerchio(x + s * (w / 2 - 12), y - h / 2 - 28 + j, 14, C.i, C.k, 2); } R4(x - w / 2, y - h / 2 - 12 + j, w, h, fl ? C.w : C.g, C.k); R4(x - w / 2, y + h / 2 - 14 + j, w, 18, C.k); for (let i = 0; i < 14; i++) for (let k = 0; k < 2; k++) R4(x - 92 + i * 13.4 + k * 5, y + 4 + k * 11 + j, 8, 8, (i * 5 + b.q) % 7 === 0 ? C.w : C.k);
@@ -114,7 +112,7 @@ function disegnaFx(R, sotto) {
     const q = f.t / f.d, u = 1 - q; if ((f.k === 'botta' || f.k === 'scatto' || f.k === 'dissolvi') !== sotto) continue;
     switch (f.k) {
       case 'dissolvi': corpo({ ...f.e, st: '', flash: 0, z: 0, stun: 0, passo: 0 }, clamp(u, .06, .98)); break;
-      case 'botta': { const s = f.s, c = q > .5 ? C.r : C.w; ritaglia(...AR); if (s.k === 'tuttotranne') { const S1 = s.salvi.map(v => [...tr([v.x, v.y]), (v.r * ZOOM) ** 2]); box(...AR, (x, y) => S1.some(v => (x - v[0]) ** 2 + (y - v[1]) ** 2 < v[2]) || soglia(x, y) > q ? 0 : C.w); } else if (s.k === 'cerchio') cerchio(s.x, s.y, s.r, c, C.k); else poli(puntiTele(s), q > .5 ? c : retino(c, q * 2), C.k); tutto(); break; }
+      case 'botta': { if (f.s.bozza) { Torchio.lampo(f.s, q); break; } const s = f.s, c = q > .5 ? C.r : C.w; ritaglia(...AR); if (s.k === 'tuttotranne') { const S1 = s.salvi.map(v => [...tr([v.x, v.y]), (v.r * ZOOM) ** 2]); box(...AR, (x, y) => S1.some(v => (x - v[0]) ** 2 + (y - v[1]) ** 2 < v[2]) || soglia(x, y) > q ? 0 : C.w); } else if (s.k === 'cerchio') cerchio(s.x, s.y, s.r, c, C.k); else poli(puntiTele(s), q > .5 ? c : retino(c, q * 2), C.k); tutto(); break; }
       case 'scatto': for (let i = 0; i < 4; i++) { const l = 130 * q, o = (i - 1.5) * 10, c = Math.cos(f.a), s = Math.sin(f.a); linea([[f.x - s * o + c * 130 * u, f.y - 16 + c * o + s * 130 * u], [f.x - s * o + c * (130 * u + l), f.y - 16 + c * o + s * (130 * u + l)]], i % 2 ? C.w : C.k); } break;
       case 'cenere': { const p = tr([f.x, f.y]), s = Math.max(1, Math.round(f.s * .42 * q)); box(Math.round(p[0]), Math.round(p[1]), s, s, C[f.col]); break; }
       case 'goccia': { const p = tr([f.x, f.y]), s = Math.max(1, Math.round(f.s * .4 * Math.min(1, q * 1.6))); box(Math.round(p[0]), Math.round(p[1]), s, s, C.k); break; }
@@ -145,6 +143,7 @@ function disegnaProj(R) {
     const p = tr([b.x, b.y]), x = Math.round(p[0]), y = Math.round(p[1]);
     if (b.blocco) { const w = Math.round(b.w * ZOOM), h = Math.round(b.h * ZOOM); box(x - (w >> 1), y - (h >> 1), w, h, C.r, C.k); testo(b.ch, x, y - 3, C.k, { al: 'c', gr: 1 }); continue; }
     if (b.am) { box(x - 3, y - 3, 6, 6, C.w, C.k); continue; }
+    if (b.pesante) { box(x - 7, y - 7, 15, 15, C.r, C.k); box(x - 5, y - 5, 11, 11, C.k); testo(b.ch, x + 1, y - 3, C.w, { al: 'c', gr: 1 }); continue; }
     if (on) { disco(x + .5, y + .5, 4.5, 4.5, C.r, C.k); const t = TIPINI[b.ch.charCodeAt(0) % 4]; for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) if (t[j] >> (2 - i) & 1) pt(x - 1 + i, y - 1 + j, C.w); } else disco(x + .5, y + .5, 3.5, 3.5, null, C.g);
   }
   for (const a of R.aghi) { linea([[G.p.x, G.p.y - 14], [a.x, a.y]], C.k); conT(a.x, a.y, a.a, 1, 1, () => { linea([[-22, 0], [16, 0]], C.k, 3); linea([[-20, 0], [13, 0]], C.w); }); }
@@ -179,7 +178,8 @@ function disegna() {
   mondo();
   if (R.nastro) { ritaglia(...AR); const s = Math.sign(R.nastro), o = (G.t * R.nastro) % 80; for (let y = AY0 + 60; y < AY1; y += 90) for (let x = -80; x < 1160; x += 80) linea([[AX0 + x + o, y - 8], [AX0 + x + o + 8 * s, y], [AX0 + x + o, y + 8]], C.g); tutto(); }
   for (const o of R.ost) if (o.tipo === 'vuoto') vuoto(o);
-  if (R.mB && R.boss) for (const [x0, x1] of [[AX0, B.x0], [B.x1, AX1]]) if (x1 - x0 > 1) R4(x0, AY0, x1 - x0, AY1 - AY0, tratto(C.g, 4, 1), C.k), R4(x0, AY0, x1 - x0, AY1 - AY0, (x, y) => foglio[y * PW + x] === C.g ? 0 : C.k, C.w);
+  if (R.mB && R.boss) for (const [x0, y0, x1, y1] of [[AX0, AY0, B.x0, AY1], [B.x1, AY0, AX1, AY1], [B.x0, AY0, B.x1, B.y0], [B.x0, B.y1, B.x1, AY1]]) if (x1 - x0 > 1 && y1 - y0 > 1) R4(x0, y0, x1 - x0, y1 - y0, tratto(C.g, 4, 1), C.k), R4(x0, y0, x1 - x0, y1 - y0, (x, y) => foglio[y * PW + x] === C.g ? 0 : C.k, C.w);
+  if (Torchio.qui(R)) Torchio.sotto(R);
   disegnaZone(R); for (const o of R.ost) if (o.tipo === 'blocco' || o.tipo === 'barriera') ombraBlocco(o);
   for (const e of R.nem) if (e.tipo === 'correttore' && e.st !== 'nasce') cerchio(e.x, e.y, 105, null, (x, y) => (x + y >> 1) % 3 ? C.w : 0, 2);
   if (R.boss && R.boss.tipo === 'torchio' && R.boss.z > 1) { const b = R.boss; R4(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, scacchi(C.g), C.k); }
@@ -197,14 +197,14 @@ function disegna() {
   if (R.npc) L.push([R.npc.y, () => { const n = R.npc; ombra(n.x, n.y, 26); if (n.bottega) { const q = tr([n.x, n.y]); box(Math.round(q[0]) - 24, Math.round(q[1]) - 6, 48, 9, C.g, C.k); box(Math.round(q[0]) - 24, Math.round(q[1]) - 1, 48, 4, C.k); sprW(SPR.comp, n.x, n.y - 14, { t: TINTE.spento }); sprW(SPR.asta, n.x + 34, n.y - 14, {}); } else { sprW(SPR.mercante, n.x, n.y); } }]);
   for (const z of R.zone) if (z.k === 'foglio') L.push([z.y + 12, () => { const c = Math.cos(z.a) * z.r, s = Math.sin(z.a) * z.r, h = 30 * Math.min(1, z.t * 4); poli([[z.x - c, z.y - s + 12], [z.x + c, z.y + s + 12], [z.x + c, z.y + s + 12 - h], [z.x - c, z.y - s + 12 - h]], C.w, C.k); linea([[z.x - c, z.y - s + 12 - h / 2], [z.x + c, z.y + s + 12 - h / 2]], scacchi(C.g)); }]);
   if (R.slot) for (const q of R.slot) L.push([q.y + 10, () => banco(q, R)]);
-  L.sort((a, b) => a[0] - b[0]).forEach(q => q[1]());
+  L.sort((a, b) => a[0] - b[0]).forEach(q => q[1]()); if (Torchio.qui(R)) Torchio.sopra(R);
   if (vivo && ha('quaderno')) for (let i = 0; i < 2 * ha('quaderno'); i++) { const a = G.t * 2.6 + i / (2 * ha('quaderno')) * TAU; sprW(ICO.carta, p.x + Math.cos(a) * 62, p.y - 4 + Math.sin(a) * 62); }
   const vis = R.bozza === 'oscura' && !R.vinta ? 205 : S.vista; if (vis && vivo && !R.npc) { const q = tr([p.x, p.y - 12]), v = vis * ZOOM, fuori = (x, y) => (x - q[0]) ** 2 + (y - q[1]) ** 2 > v * v; box(...AR, (x, y) => { const d = Math.sqrt((x - q[0]) ** 2 + (y - q[1]) ** 2); return d > v || d > v - 14 && soglia(x, y) < (d - v + 14) / 14 ? C.k : 0; }); disegnaTele(R, fuori); for (const e of R.nem) if (!e.boss) { const c = tr([e.x, e.y - 20]); box(Math.round(c[0]) - 4, Math.round(c[1]), 3, 2, C.w); box(Math.round(c[0]) + 1, Math.round(c[1]), 3, 2, C.w); } for (const s of R.spawn) cerchio(s.x, s.y, 16 + s.t / s.d * 20, null, C.r); }
   if (R.fili) { const l = R.fili.p.map(q => [q.x, q.y]); linea(l, C.k, 4); linea(l, C.w, R.fili.t > .09 ? 2 : 1); }
   if (vivo) disegnaFilo(p); disegnaProj(R); disegnaFx(R, false);
   for (const n of R.num) { const u = 1 - n.t / n.d, y = n.y - 26 * (1 - (1 - u) ** 3), crit = n.col === 'crit'; tw(n.s, n.x, y, crit ? C.r : C[n.col], { k: n.big && /^[-+×\d]+$/.test(n.s) ? 2 : 1, gr: 1, bo: !crit && n.col !== 'k' ? C.k : C.w }); }
   if (vivo && In.modo === 'mouse' && G.stato === 'gioco') { const q = tr([In.ax, In.ay]), x = Math.round(q[0]) - camX, y = Math.round(q[1]) - camY; for (const [a, b, w, h] of [[-5, 0, 3, 1], [3, 0, 3, 1], [0, -5, 1, 3], [0, 3, 1, 3]]) { box(x + a - 1, y + b - 1, w + 2, h + 2, C.w); } for (const [a, b, w, h] of [[-5, 0, 3, 1], [3, 0, 3, 1], [0, -5, 1, 3], [0, 3, 1, 3]]) box(x + a, y + b, w, h, C.k); }
-  tooltipStanza(R); if (R.tut) pannelloTut(R); identita(); avvisoDelta(); pagina(R); identita();
+  tooltipStanza(R); identita(); if (Torchio.qui(R)) Torchio.stampaNota(R); if (R.tut) pannelloTut(R); identita(); avvisoDelta(); pagina(R); identita();
   if (R.boss && R.boss.st === 'intro') { const b = BOSS[R.boss.tipo]; box(141, 158, 270, 44, C.k, C.w); testo(b.n, 150, 165, C.w, { k: 2, gr: 1 }); testo(b.q, 150, 187, C.w); }
   for (const t of timbri) if (t.t > 0 && !(t.rit > 0)) { const u = t.d - t.t, col = C[t.col], k = u < .05 ? 3 : 2, w = Math.max(largo(t.a, k, 1), largo(t.b || '', 1)) + 20, h = (t.b ? 32 : 22) + (k - 2) * 7, cx = 276, cy = t.col === 'r' ? 40 : 108; if (t.t < .25) { const q = t.t / .25; ritaglia(0, cy - 18, PW, Math.round(36 * q)); } const x = cx - (w >> 1), y = cy - (h >> 1); box(x, y, w, h, C.w, col); box(x + 2, y + 2, w - 4, h - 4, null, col); testo(t.a, cx, y + 5, col, { k, al: 'c', gr: 1 }); if (t.b) testo(t.b, cx, y + h - 12, col, { al: 'c' }); tutto(); }
 }

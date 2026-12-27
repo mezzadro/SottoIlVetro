@@ -95,11 +95,11 @@ function pagina(R) {
   testo(t('hud.composizione'), X, 224); SINERGIE.forEach((s, i) => casellaSin(s, X + i * 16, 236));
   // testata: dove sei a sinistra, bozza e mappa a destra
   const foglio0 = !!UI.aperto, xb = foglio0 ? UI.testa || HUD.td : Mappa.hud.x - 7; if (R.tut) { testo(t('hud.atrio'), HUD.tx, 8, C.k, { gr: 1 }); testo(t('hud.prova'), xb, 8, C.k, { al: 'r', gr: 1 }); }
-  else { const l = t('hud.piano', { n: run.piano }); testo(l, HUD.tx, 8, C.k, { gr: 1 }); testo(t('hud.atto', { n: A.num }) + ', ' + A.n, HUD.tx + largo(l, 1, 1) + 12, 8); testo(bozzaQui(R).n, xb, 8, C.k, { al: 'r', gr: 1 }); }
+  else { const l = t('hud.piano', { n: run.piano }); testo(l, HUD.tx, 8, C.k, { gr: 1 }); testo(t('hud.atto', { n: A.num }) + ', ' + (R.tipo === 'matrici' ? t('torchio.sala') : A.n), HUD.tx + largo(l, 1, 1) + 12, 8); testo(bozzaQui(R).n, xb, 8, C.k, { al: 'r', gr: 1 }); }
   if (!foglio0) Mappa.compatta();
   // piede: muto a sinistra, Cadenza a destra
   if (profilo.opz.muto) { const g = InputGlyph('muteAudio'); stampaPezzi(g.codice ? [t('hud.muto') + ' ', g] : [t('hud.muto')], HUD.tx, 257); } cadenza(R);
-  if (R.boss) { const b = R.boss, L = largo(BOSS[b.tipo].n, 1, 1); box(150, 28, 252, 13, C.w, C.k); testo(BOSS[b.tipo].n, 154, 31, C.k, { gr: 1 }); righelloPx(160 + L, 31, 236 - L, 7, b.hp / b.max, 30, C.k); }
+  if (Torchio.qui(R)) Torchio.barra(R.boss); else if (R.boss) { const b = R.boss, L = largo(BOSS[b.tipo].n, 1, 1); box(150, 28, 252, 13, C.w, C.k); testo(BOSS[b.tipo].n, 154, 31, C.k, { gr: 1 }); righelloPx(160 + L, 31, 236 - L, 7, b.hp / b.max, 30, C.k); }
   // puntatore sulla cornice: dettagli
   if (sopra(...HUD.hover)) { const b = bozzaQui(R); tooltip(400, 25, { icone: ['piano'], nome: b.n, effetto: b.d || t('hud.atto', { n: A.num }) + ', ' + A.n, azione: pezzi('mappa.apri', { tasto: glifoFrase('floorMap') }) }, [HUD.tx, 60, 390, 188]); } const lato = [HUD.tx, 25, 390, 223], cur = In.ay * PH / H;
   ch.forEach((id, i) => { const c = chiosa(id); if (i < 24 && sopra(X + i % 6 * 10, 143 + Math.floor(i / 6) * 10, 10, 10)) tooltip(0, cur + 20, { icone: [c.a, c.b].filter(Boolean), nome: c.n, effetto: c.e }, lato); });
