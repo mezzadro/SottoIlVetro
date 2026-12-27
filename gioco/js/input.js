@@ -16,19 +16,20 @@ const POSTI = 3;
 const PREDEFINITI = {
   moveUp: ['KeyW', 'ArrowUp', null], moveDown: ['KeyS', 'ArrowDown', null], moveLeft: ['KeyA', 'ArrowLeft', null], moveRight: ['KeyD', 'ArrowRight', null],
   primaryAttack: ['Mouse0', 'KeyJ', null], secondaryAction: ['Mouse2', 'KeyK', null], dash: ['Space', 'Shift', 'KeyL'], interact: ['KeyE', null, null],
-  pauseMenu: ['KeyP', null, null], muteAudio: ['KeyM', null, null], fullscreen: ['KeyF', null, null], skipTutorial: ['KeyT', null, null]
+  pauseMenu: ['KeyP', null, null], floorMap: ['Tab', null, null], muteAudio: ['KeyM', null, null], fullscreen: ['KeyF', null, null], skipTutorial: ['KeyT', null, null]
 };
 const PREDEFINITI_PAD = {
   moveUp: ['StickLU', 'Pad12', null], moveDown: ['StickLD', 'Pad13', null], moveLeft: ['StickLL', 'Pad14', null], moveRight: ['StickLR', 'Pad15', null],
   primaryAttack: ['Pad2', 'Pad7', null], secondaryAction: ['Pad1', 'Pad5', null], dash: ['Pad0', 'Pad4', 'Pad6'], interact: ['Pad3', null, null],
-  pauseMenu: ['Pad9', null, null], muteAudio: ['Pad8', null, null], fullscreen: [null, null, null], skipTutorial: ['Pad11', null, null]
+  pauseMenu: ['Pad9', null, null], floorMap: ['Pad8', null, null], muteAudio: ['Pad10', null, null], fullscreen: [null, null, null], skipTutorial: ['Pad11', null, null]
 };
 const AZIONI = Object.keys(PREDEFINITI), AZIONI_PAD = AZIONI.filter(a => a !== 'fullscreen'); // il browser concede lo schermo intero solo a tasti e clic
 const VERSI = { moveUp: [0, -1], moveDown: [0, 1], moveLeft: [-1, 0], moveRight: [1, 0] };
 const LEVE = { U: [1, -1], D: [1, 1], L: [0, -1], R: [0, 1] }; // [asse, segno]
 const ZONA = { min: .05, max: .45, sx: .18, dx: .25 };
-/* Esc riporta sempre alla pausa: così nessuna mappa può chiudere il giocatore fuori dai menu. Gli altri servono al browser */
-const RISERVATI = /^(Escape|Tab|Control|Alt|Meta|CapsLock|ContextMenu|PrintScreen|ScrollLock|NumLock|Pause|F\d+|Fn.*|Audio.*|Media.*|Browser.*|Launch.*|)$/;
+/* Esc riporta sempre alla pausa: così nessuna mappa può chiudere il giocatore fuori dai menu. Gli altri servono al browser.
+   Tab in partita è libero (apre la mappa); nei menu resta al browser, che ci sposta il fuoco */
+const RISERVATI = /^(Escape|Control|Alt|Meta|CapsLock|ContextMenu|PrintScreen|ScrollLock|NumLock|Pause|F\d+|Fn.*|Audio.*|Media.*|Browser.*|Launch.*|)$/;
 /* la levetta destra mira; il pulsante centrale è del sistema */
 const RISERVATI_PAD = /^(StickR.|Pad(1[6-9]|[2-9]\d))$/;
 const SEGNI = { Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', NumpadAdd: '+', NumpadSubtract: '-', NumpadMultiply: '*', NumpadDivide: '/', NumpadDecimal: '.' };
@@ -65,7 +66,8 @@ const InputManager = {
   },
   /* una mappa salvata si accetta azione per azione: valori estranei e doppioni si scartano, le azioni assenti prendono i predefiniti liberi */
   pulisci(m, base, pad) {
-    if (!m || typeof m !== 'object') return this.copia(base); const visti = new Set(), nuova = {}, forma = pad ? /^(Pad\d+|StickL[UDLR])$/ : /^(?!Pad\d|Stick)[A-Za-z]+\d*$/;
+    if (!m || typeof m !== 'object') return this.copia(base); if (pad && !m.floorMap && Array.isArray(m.muteAudio) && m.muteAudio[0] === 'Pad8') m = { ...m, floorMap: ['Pad8'], muteAudio: [Object.values(m).some(v => Array.isArray(v) && v.includes('Pad10')) ? null : 'Pad10', ...m.muteAudio.slice(1)] }; /* salvataggi fino alla v1.4: Select passa alla mappa */
+    const visti = new Set(), nuova = {}, forma = pad ? /^(Pad\d+|StickL[UDLR])$/ : /^(?!Pad\d|Stick)[A-Za-z]+\d*$/;
     for (const a of AZIONI) if (Array.isArray(m[a])) nuova[a] = Array.from({ length: POSTI }, (_, i) => { const c = m[a][i]; if (typeof c !== 'string' || !forma.test(c) || this.riservato(c) || visti.has(c) || (pad && a === 'fullscreen')) return null; visti.add(c); return c; });
     for (const a of AZIONI) if (!nuova[a]) nuova[a] = base[a].map(c => c && !visti.has(c) ? (visti.add(c), c) : null);
     if (pad && !nuova.pauseMenu.some(Boolean)) { for (const a of AZIONI) nuova[a] = nuova[a].map(c => c === 'Pad9' ? null : c); nuova.pauseMenu[0] = 'Pad9'; }

@@ -2,7 +2,7 @@
 /* HUD ai quattro angoli, tooltip a tre righe, banchi della Bottega, anteprima delle sinergie.
    Griglia: margine esterno 8, colonna sinistra 8-70, testata e piede 80-472. L'arena resta dov'era.
    Contrasto su bianco: nero 21:1, vermiglio 4,6:1, ardesia 4,4:1. L'ardesia serve solo a ciò che è spento. */
-const HUD = { x: 8, w: 62, d: 70, tx: 80, td: 472, mappa: [431, 4], hover: [296, 0, 184, 23] };
+const HUD = { x: 8, w: 62, d: 70, tx: 80, td: 472, hover: [296, 0, 184, 23] };
 
 /* ---------- accessibilità ---------- */
 const ridotto = () => !!profilo.opz.riduci;
@@ -66,25 +66,7 @@ let hpVista = 100;
 const righelloPx = (x, y, w, h, v, tac, col) => { box(x, y, w, h, C.w, C.k); const f = Math.round((w - 2) * clamp(v, 0, 1)); if (f) box(x + 1, y + 1, f, h - 2, col); for (let i = 1; i < tac; i++) { const q = x + Math.round(w * i / tac), l = i % 5 === 0 ? h - 4 : Math.max(1, (h >> 1) - 2); box(q, y + h - 1 - l, 1, l, q <= x + f ? C.w : C.k); } };
 /* badge di composizione: tre tag richiesti; pieno, con la linguetta, quando la sinergia è attiva */
 function casellaSin(s, x, y, w = 14) { const on = sin(s.id), L = G.run.lampoSin, lam = L && L.id === s.id && pulsa(9), sf = on !== !!lam; box(x, y, w, 13, sf ? C.k : C.w, sf ? C.k : C.g); if (on) box(x + 4, y - 2, w - 8, 2, s.rischio ? C.r : C.k); const v = []; for (const a in s.c) for (let i = 0; i < s.c[a]; i++) v.push([a, conta(a) > i]); v.forEach(([a, ok], i) => { const q = x + 2 + i * 4, c = sf ? C.w : ok ? C.k : 0, b = sf ? C.w : C.g; if (a === 'ink') { box(q + 1, y + 3, 1, 1, c || b); box(q, y + 4, 3, 3, c || scacchi(b)); } else if (a === 'carta') { box(q, y + 2, 3, 5, c ? c : null, c ? null : b); if (c) box(q + 1, y + 4, 1, 1, sf ? C.k : C.w); } else box(q, y + 4, 3, 3, c || null, c ? null : b); }); const n = pezziSin(s); for (let i = 0; i < 3; i++) box(x + 2 + i * 4, y + 9, 3, 2, sf ? s.rischio ? C.r : C.w : i < n ? C.k : scacchi(C.g)); }
-/* mappa per esteso, con le icone dei premi */
-function mappa(x, y) {
-  const run = G.run, g1 = run.grafo, cieco = rel('ossa'); for (let k = 0; k <= PASSI; k++) { const cx = x + k * 11.6, col = k < PASSI ? g1.col[k] : [{ premioDi: 'boss' }], qui = k === run.passo; if (k) box(Math.round(cx) - 5, y + 12, 4, 1, C.k);
-    col.forEach((n, i) => { const yy = y + (col.length === 1 ? 9 : i * 9), via = k <= run.passo && (run.via[k] || 0) === i, xx = Math.round(cx); if (via && qui && G.room.premioDi !== 'bottega') box(xx - 1, yy - 1, 9, 9, null, pulsa(3) ? C.k : C.g); if (k < run.passo && !via || k === run.passo && !via) { box(xx + 2, yy + 2, 3, 3, scacchi(C.g)); return; } if (via && k < run.passo) { box(xx + 1, yy + 1, 5, 5, C.k); return; } icona(cieco && k > run.passo && k < PASSI ? 'ignoto' : n.premioDi, xx, yy); });
-    if (k === g1.bottega) { const xx = Math.round(cx) + 5, v = run.bottegaVista === run.atto, passata = k < run.passo && !v; for (let j = 0; j < 4; j++) pt(xx - 1, y + 25 + j, C.k); if (G.room.premioDi === 'bottega') box(xx - 1, y + 28, 9, 9, null, pulsa(3) ? C.k : C.g); if (passata) box(xx + 2, y + 31, 3, 3, scacchi(C.g)); else icona('bottega', xx, y + 29); } }
-}
-/* mappa compatta: quadratini da 4. Pieno = fatto, cornice doppia = qui, vuoto = davanti, trattino sotto = Bottega */
-function mappina(x, y) {
-  const run = G.run, g1 = run.grafo; for (let k = 0; k <= PASSI; k++) { const cx = x + k * 7, col = k < PASSI ? g1.col[k] : [{}]; if (k === PASSI) { box(cx, y + 3, 6, 9, run.passo === k ? C.k : C.w, C.k); box(cx + 2, y + 6, 2, 3, run.passo === k ? C.w : C.k); continue; }
-    col.forEach((n, i) => { const yy = y + (col.length === 1 ? 5 : i * 5), via = (run.via[k] || 0) === i; if (k === run.passo && via) { box(cx - 1, yy - 1, 6, 6, C.w, C.k); box(cx + 1, yy + 1, 2, 2, pulsa(3) ? C.k : C.w); } else if (k <= run.passo) { if (via) box(cx, yy, 4, 4, C.k); else pt(cx + 2, yy + 2, C.g); } else box(cx, yy, 4, 4, C.w, C.k); });
-    if (k === g1.bottega) box(cx, y + 16, 4, 2, run.bottegaVista === run.atto || k >= run.passo ? C.k : C.g); }
-}
 function bozzaQui(R) { const t = LOC.t.bind(LOC); return R.tut ? { n: t('hud.prova'), d: '' } : R.npc ? R.npc.bottega ? { n: t('bottega.n'), d: t('bottega.d') } : { n: t('hud.corte'), d: t('hud.corteD') } : R.boss ? { n: BOSS[R.boss.tipo].n, d: BOSS[R.boss.tipo].s } : R.premioDi === 'boss' ? { n: t('hud.macchinaFerma'), d: '' } : BOZZE[R.bozza]; }
-/* riquadro sotto la testata: bozza per esteso e mappa con le icone. Si apre col puntatore sopra, o dalla pausa */
-function pannelloMappa(R) {
-  const k = grande(), b = bozzaQui(R), w = 180, x = HUD.td - w, L = b.d ? avvolgi(b.d, w - 14, k) : [], h = 54 + 9 * k + L.length * 9 * k; box(x + 2, 27, w, h, scacchi(C.k)); box(x, 25, w, h, C.w, C.k); testo(b.n, x + 7, 31, C.k, { gr: 1, k: largo(b.n, k, 1) > w - 14 ? 1 : k }); const y = paragrafo(b.d || '', x + 7, 32 + 9 * k, w - 14, C.k, { k }) + (L.length ? 0 : -9 * k);
-  box(x + 7, h - 17, w - 14, 1, C.k); if (!R.tut) { mappa(x + 8, h - 12); [['qui', 0], ['fatto', 1], ['avanti', 2]].forEach(([n, i]) => { const yy = h - 11 + i * 10; if (i === 0) { box(x + 88, yy, 7, 7, C.w, C.k); box(x + 90, yy + 2, 3, 3, C.k); } else if (i === 1) box(x + 89, yy + 1, 5, 5, C.k); else icona('ink', x + 88, yy); testo(LOC.t('hud.' + n), x + 100, yy, C.k); }); }
-  return { x, y: 25, w, h };
-}
 const sopra = (x, y, w, h) => { const a = In.ax * PW / W, b = In.ay * PH / H; return In.modo === 'mouse' && !UI.aperto && G.stato === 'gioco' && a >= x && b >= y && a < x + w && b < y + h; };
 
 /* ---------- Cadenza ---------- */
@@ -112,13 +94,14 @@ function pagina(R) {
   let y = 188; for (const a of ['ink', 'carta', 'piombo']) { const n = conta(a), l = run.livelli[a]; icona(a, X, y); testo(n, X + 18, y, C.k, { al: 'r', gr: 1 }); for (let i = 0; i < 7; i++) { const x = X + 22 + i * 6 - (i > 3 ? 0 : 1), sg = i === 3 || i === 6; box(x, y + (sg ? 0 : 2), 5, sg ? 7 : 4, i < n ? C.k : C.w, i < n || sg ? C.k : C.g); if (sg && i < n && l) box(x + 2, y + 2, 1, 3, C.w); } y += 11; }
   testo(t('hud.composizione'), X, 224); SINERGIE.forEach((s, i) => casellaSin(s, X + i * 16, 236));
   // testata: dove sei a sinistra, bozza e mappa a destra
-  if (R.tut) { testo(t('hud.atrio'), HUD.tx, 8, C.k, { gr: 1 }); testo(t('hud.prova'), HUD.td, 8, C.k, { al: 'r', gr: 1 }); }
-  else { const l = t('hud.piano', { n: run.piano }); testo(l, HUD.tx, 8, C.k, { gr: 1 }); testo(t('hud.atto', { n: A.num }) + ', ' + A.n, HUD.tx + largo(l, 1, 1) + 12, 8); testo(bozzaQui(R).n, HUD.mappa[0] - 9, 8, C.k, { al: 'r', gr: 1 }); mappina(...HUD.mappa); }
+  const foglio0 = !!UI.aperto, xb = foglio0 ? UI.testa || HUD.td : Mappa.hud.x - 7; if (R.tut) { testo(t('hud.atrio'), HUD.tx, 8, C.k, { gr: 1 }); testo(t('hud.prova'), xb, 8, C.k, { al: 'r', gr: 1 }); }
+  else { const l = t('hud.piano', { n: run.piano }); testo(l, HUD.tx, 8, C.k, { gr: 1 }); testo(t('hud.atto', { n: A.num }) + ', ' + A.n, HUD.tx + largo(l, 1, 1) + 12, 8); testo(bozzaQui(R).n, xb, 8, C.k, { al: 'r', gr: 1 }); }
+  if (!foglio0) Mappa.compatta();
   // piede: muto a sinistra, Cadenza a destra
   if (profilo.opz.muto) { const g = InputGlyph('muteAudio'); stampaPezzi(g.codice ? [t('hud.muto') + ' ', g] : [t('hud.muto')], HUD.tx, 257); } cadenza(R);
   if (R.boss) { const b = R.boss, L = largo(BOSS[b.tipo].n, 1, 1); box(150, 28, 252, 13, C.w, C.k); testo(BOSS[b.tipo].n, 154, 31, C.k, { gr: 1 }); righelloPx(160 + L, 31, 236 - L, 7, b.hp / b.max, 30, C.k); }
   // puntatore sulla cornice: dettagli
-  if (sopra(...HUD.hover)) pannelloMappa(R); const lato = [HUD.tx, 25, 390, 223], cur = In.ay * PH / H;
+  if (sopra(...HUD.hover)) { const b = bozzaQui(R); tooltip(400, 25, { icone: ['piano'], nome: b.n, effetto: b.d || t('hud.atto', { n: A.num }) + ', ' + A.n, azione: pezzi('mappa.apri', { tasto: glifoFrase('floorMap') }) }, [HUD.tx, 60, 390, 188]); } const lato = [HUD.tx, 25, 390, 223], cur = In.ay * PH / H;
   ch.forEach((id, i) => { const c = chiosa(id); if (i < 24 && sopra(X + i % 6 * 10, 143 + Math.floor(i / 6) * 10, 10, 10)) tooltip(0, cur + 20, { icone: [c.a, c.b].filter(Boolean), nome: c.n, effetto: c.e }, lato); });
   SINERGIE.forEach((s, i) => { if (sopra(X + i * 16, 234, 16, 17)) tooltip(0, 246, { icone: Object.entries(s.c).flatMap(([a, n]) => Array(n).fill(a)), nome: s.n, effetto: s.e, azione: [sin(s.id) ? icP('fatto') : `${pezziSin(s)}/${pezziTot(s)}`, ' ', sin(s.id) ? LOC.t('delta.su') : LOC.t('delta.mancano', { n: pezziTot(s) - pezziSin(s) })] }, lato); });
 }

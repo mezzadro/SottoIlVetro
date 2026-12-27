@@ -142,16 +142,16 @@ function apriPorte() {
 }
 function entraPorta(d) {
   const run = G.run; if (G.trans) return;
-  let avviso = null;
+  let avviso = null; if (!G.room.tut) Mappa.lascia(G.room);
   if (art('fresco') && !G.room.tut && G.room.premioDi !== 'boss') { if (run.grani >= COSTO_PORTA) run.grani -= COSTO_PORTA; else { delete run.articoli.fresco; avviso = [LOC.t('timbro.secco'), LOC.t('timbro.seccoD')]; } }
-  if (G.room.tut) { profilo.tutorial = true; salva(); }
+  if (G.room.tut) { profilo.tutorial = true; run.atrio = true; salva(); }
   else if (G.room.premioDi === 'boss') { cambiaAtto(); avviso = null; }
   else if (d.premioDi !== 'bottega') { run.passo++; }
   if (d.premioDi !== 'bottega') run.via[run.passo] = d.i;
   voltaPagina(() => { creaStanza(d); if (avviso) timbra(...avviso); });
 }
 /* fine del piano-atto: gli articoli di Bottega si dissolvono, i grani restano */
-function cambiaAtto() { const run = G.run; run.atto++; run.passo = 0; run.via = []; run.grafo = grafoAtto(run.seed, run.atto); run.articoli = {}; calcola(); }
+function cambiaAtto() { const run = G.run; run.atto++; run.passo = 0; run.via = []; run.resto = {}; run.grafo = grafoAtto(run.seed, run.atto); run.articoli = {}; calcola(); }
 function compra(s) {
   const run = G.run; if (s.venduto || art(s.id)) return false;
   if (run.grani < s.p) { AudioEngine.fx('vuotoago'); numero(s.x, s.y - 70, LOC.t('bottega.mancano', { n: s.p - run.grani }), 'w'); return false; }

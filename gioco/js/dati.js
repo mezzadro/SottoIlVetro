@@ -78,14 +78,14 @@ const CHIOSE = [
 ];
 const chiosa = id => CHIOSE.find(c => c.id === id);
 
-/* ---------- bozze: modificatori di stanza ---------- */
+/* ---------- bozze: modificatori di stanza. rischio: la mappa ne segna la porta in vermiglio ---------- */
 const BOZZE = {
   pulita: { f: 0, gr: .25 },
   cromatico: { f: 3, gr: 0.32 },
-  pressione: { f: 3, gr: 0.40 },
+  pressione: { f: 3, gr: 0.40, rischio: true },
   fresco: { f: 3, gr: .32 },
-  vapore: { f: 4, gr: 0.38 },
-  oscura: { f: 4, gr: 0.40 }
+  vapore: { f: 4, gr: 0.38, rischio: true },
+  oscura: { f: 4, gr: 0.40, rischio: true }
 };
 const PREMI = Object.fromEntries(['ink', 'carta', 'piombo', 'colla', 'memoria', 'corte', 'bottega', 'boss'].map(k => [k, {}]));
 
@@ -107,7 +107,8 @@ const RIGHE = [
   { id: 'punto', c: [40] },
   { id: 'telaio', c: [12, 24, 36] },
   { id: 'tasca', c: [16, 30] },
-  { id: 'battito', c: [26] }
+  { id: 'battito', c: [26] },
+  { id: 'indice', c: [18] }
 ];
 
 /* ---------- atti ---------- */

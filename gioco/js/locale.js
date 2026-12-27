@@ -27,7 +27,7 @@ const LOCALE = {
       errata: { n: 'Stampa Errata', e: 'Nemici in Refuso: danni +35%', d: 'Con la Cadenza oltre metà tutti vanno in Refuso e subiscono +35%. I Refusi sempre. La Cadenza corre il 15% di più.' }
     },
     articolo: {
-      lucida: { n: 'Carta lucida', e: 'Vedi le ondate, velocità +10%', d: 'Vedi prima dove nascerà la prossima ondata e dove puntano Refusi e proiettili. Velocità +10%.' },
+      lucida: { n: 'Carta lucida', e: 'Svela mappa e ondate, velocità +10%', d: 'Svela tutte le stanze sulla mappa. Vedi prima dove nascerà la prossima ondata e dove puntano Refusi e proiettili. Velocità +10%.' },
       fredda: { n: 'Pressa a freddo', e: 'Cadenza -35%', em: 'Danni -20%', d: 'La Cadenza rallenta del 35%.', m: 'Stecca e serrata: danni -20%.' },
       fresco: { n: 'Inchiostro fresco', e: '+5 danni per colpo', em: '-2 grani a porta', d: 'Ogni tuo colpo morde una seconda volta: 5 danni extra.', m: 'Ogni porta costa 2 grani. Se mancano, si secca.' },
       antiriflesso: { n: 'Vetro antiriflesso', e: 'Annulla 1 proiettile a stanza', d: 'In ogni stanza annulla il primo proiettile che ti colpirebbe, anche in Refuso cromatico.' }
@@ -82,7 +82,8 @@ const LOCALE = {
       punto: { n: 'Punto di riserva', d: 'Una volta per risalita sopravvivi, a 35 di telaio.' },
       telaio: { n: 'Telaio temprato', d: 'Telaio massimo +10 per livello.' },
       tasca: { n: 'Tasca cucita', d: 'Alla rilegatura salvi il 40% dei grani per livello.' },
-      battito: { n: 'Battito lento', d: 'La Cadenza sale il 20% più piano.' }
+      battito: { n: 'Battito lento', d: 'La Cadenza sale il 20% più piano.' },
+      indice: { n: 'Indice inciso', d: 'La mappa mostra subito Bottega e boss.' }
     },
     atto: [{ n: 'Archivi' }, { n: 'Serre' }, { n: 'Sale macchine' }],
     causa: {
@@ -157,10 +158,7 @@ const LOCALE = {
       corteD: 'Tra i muri si tratta.',
       piano: 'Piano {n}',
       framm: 'Framm.',
-      restano: ['{n} stanza', '{n} stanze'],
-      qui: 'sei qui',
-      fatto: 'fatto',
-      avanti: 'premio'
+      restano: ['{n} stanza', '{n} stanze']
     },
     porta: {
       ignota: 'Non dichiarato',
@@ -286,6 +284,38 @@ const LOCALE = {
       d: 'Restano sul telaio dopo ogni rilegatura.',
       incisa: 'incisa'
     },
+    mappa: {
+      n: 'Mappa',
+      apri: '{tasto} Mappa',
+      esci: '{tasto} Chiude',
+      chiudi: 'Chiudi',
+      completate: 'Completate {a}/{b}',
+      bozza: 'Bozza: {n}',
+      premio: 'Premio:',
+      ignota: 'Stanza ignota',
+      nebbia: 'Si scopre quando le porte si aprono.',
+      muta: 'Hai ceduto la mappa: non dichiara nulla.',
+      resto: 'resta qualcosa',
+      sicura: 'Stanza sicura',
+      scontro: 'Scontro',
+      bottega: 'Tipografia-Bottega',
+      boss: 'Macchina-Autore',
+      s_qui: 'Sei qui',
+      s_visitata: 'Completata',
+      s_vicina: 'Stanza vicina',
+      s_lontana: 'Più avanti',
+      s_saltata: 'Non scelta',
+      l_qui: 'sei qui',
+      l_fatta: 'completata',
+      l_accanto: 'vicina, ignota',
+      l_lucida: 'Carta lucida',
+      l_rischio: 'porta a rischio',
+      l_resta: 'resta qualcosa',
+      l_sicura: 'sicura',
+      l_scontro: 'scontro',
+      l_bottega: 'Bottega',
+      l_boss: 'Macchina-Autore'
+    },
     pausa: {
       n: 'Pausa',
       aiuto: 'Scegli una voce per leggerla.',
@@ -299,7 +329,7 @@ const LOCALE = {
       nessuno: 'Nessuno.',
       riprendi: 'Riprendi',
       abbandona: 'Abbandona la risalita',
-      mappa: 'Mappa e bozza',
+      mappa: 'Mappa',
       edizione: 'Edizione {n}',
       tiratura: 'tiratura {n}'
     },
@@ -346,6 +376,7 @@ const LOCALE = {
       dash: 'Scatto, serrata',
       interact: 'Compra, tratta',
       pauseMenu: 'Pausa',
+      floorMap: 'Mappa',
       muteAudio: 'Muto',
       fullscreen: 'Schermo intero',
       skipTutorial: 'Salta la prova',
@@ -437,7 +468,7 @@ const LOCALE = {
       errata: { n: 'Faulty Print', e: 'Pied enemies: damage +35%', d: 'With Cadence past half everyone turns Pied and takes +35%. Pied Type always does. Cadence runs 15% faster.' }
     },
     articolo: {
-      lucida: { n: 'Glossy paper', e: 'See waves early, speed +10%', d: 'See early where the next wave will appear and where Pied Type and projectiles are aimed. Speed +10%.' },
+      lucida: { n: 'Glossy paper', e: 'Reveals map and waves, speed +10%', d: 'Reveals every room on the map. See early where the next wave will appear and where Pied Type and projectiles are aimed. Speed +10%.' },
       fredda: { n: 'Cold press', e: 'Cadence -35%', em: 'Damage -20%', d: 'Cadence slows by 35%.', m: 'Bone folder and cinch: damage -20%.' },
       fresco: { n: 'Fresh ink', e: '+5 damage per hit', em: '-2 grains per door', d: 'Each of your hits bites a second time: 5 extra damage.', m: 'Every door costs 2 grains. If you run short, it dries up.' },
       antiriflesso: { n: 'Anti-glare glass', e: 'Cancels 1 projectile per room', d: 'In every room it cancels the first projectile that would hit you, even in Chromatic Misprint.' }
@@ -492,7 +523,8 @@ const LOCALE = {
       punto: { n: 'Spare Stitch', d: 'Once per climb you survive, at 35 frame.' },
       telaio: { n: 'Tempered Frame', d: 'Max frame +10 per level.' },
       tasca: { n: 'Sewn Pocket', d: 'Rebinding spares 40% of your grains per level.' },
-      battito: { n: 'Slow Beat', d: 'Cadence rises 20% slower.' }
+      battito: { n: 'Slow Beat', d: 'Cadence rises 20% slower.' },
+      indice: { n: 'Etched Index', d: 'The map shows shop and boss at once.' }
     },
     atto: [{ n: 'Archives' }, { n: 'Greenhouses' }, { n: 'Machine Halls' }],
     causa: {
@@ -567,10 +599,7 @@ const LOCALE = {
       corteD: 'Between the walls, one bargains.',
       piano: 'Floor {n}',
       framm: 'Fragm.',
-      restano: ['{n} room', '{n} rooms'],
-      qui: 'you are here',
-      fatto: 'done',
-      avanti: 'reward'
+      restano: ['{n} room', '{n} rooms']
     },
     porta: {
       ignota: 'Undeclared',
@@ -696,6 +725,38 @@ const LOCALE = {
       d: 'They stay on your frame after every rebinding.',
       incisa: 'etched'
     },
+    mappa: {
+      n: 'Map',
+      apri: '{tasto} Map',
+      esci: '{tasto} Closes',
+      chiudi: 'Close',
+      completate: 'Completed {a}/{b}',
+      bozza: 'Proof: {n}',
+      premio: 'Reward:',
+      ignota: 'Unknown room',
+      nebbia: 'Revealed when the doors open.',
+      muta: 'You gave up the map: it declares nothing.',
+      resto: 'something left',
+      sicura: 'Safe room',
+      scontro: 'Fight',
+      bottega: 'Type-Shop',
+      boss: 'Author-Machine',
+      s_qui: 'You are here',
+      s_visitata: 'Completed',
+      s_vicina: 'Next room',
+      s_lontana: 'Further up',
+      s_saltata: 'Not taken',
+      l_qui: 'you are here',
+      l_fatta: 'completed',
+      l_accanto: 'next, unknown',
+      l_lucida: 'Glossy paper',
+      l_rischio: 'risky door',
+      l_resta: 'something left',
+      l_sicura: 'safe',
+      l_scontro: 'fight',
+      l_bottega: 'Type-Shop',
+      l_boss: 'Author-Machine'
+    },
     pausa: {
       n: 'Paused',
       aiuto: 'Pick an entry to read it.',
@@ -709,7 +770,7 @@ const LOCALE = {
       nessuno: 'None.',
       riprendi: 'Resume',
       abbandona: 'Abandon the climb',
-      mappa: 'Map and proof',
+      mappa: 'Map',
       edizione: 'Edition {n}',
       tiratura: 'run {n}'
     },
@@ -756,6 +817,7 @@ const LOCALE = {
       dash: 'Dash, cinch',
       interact: 'Buy, bargain',
       pauseMenu: 'Pause',
+      floorMap: 'Map',
       muteAudio: 'Mute',
       fullscreen: 'Fullscreen',
       skipTutorial: 'Skip the test',

@@ -1,4 +1,4 @@
-# Sotto il Vetro, v1.4
+# Sotto il Vetro, v1.5
 
 Apri `gioco/index.html` con un doppio clic. Nessuna installazione, nessuna connessione, nessuna libreria esterna.
 
@@ -11,7 +11,8 @@ Apri `gioco/index.html` con un doppio clic. Nessuna installazione, nessuna conne
 | Scatto, serra il filo | Spazio o Maiusc | L | A, LB o LT |
 | Compra, tratta, raccogli | E | E | Y |
 | Pausa | P o Esc | P o Esc | Start |
-| Muto | M | M | Select |
+| Mappa | Tab | Tab | Select |
+| Muto | M | M | L3 |
 | Mira | puntatore | automatica | levetta destra, altrimenti automatica |
 
 F schermo intero. Tutto si riassegna in **Impostazioni**, schede **Tastiera** e **Controller** (dal titolo o dalla pausa). Nei menu il controller ha comandi fissi: croce o levetta per spostarsi, A conferma, B torna indietro, LB e RB cambiano scheda, Y svuota una casella. Le frecce navigano i menu ed Esc apre la pausa, con qualunque mappa.
@@ -34,6 +35,7 @@ Il gioco è una cartella statica: si può incorporare così com'è in Electron o
 | `gioco/js/pixel.js` | motore a pixel: palette, retini, font bitmap, sprite, icone |
 | `gioco/js/disegno.js` | grafica della partita |
 | `gioco/js/hud.js` | HUD ai quattro angoli, tooltip, banchi della Bottega, anteprima delle sinergie, barra della Cadenza |
+| `gioco/js/mappa.js` | `Mappa`: nebbia, connessioni, celle, riquadro dell'HUD; `ICONE_MAPPA`: atlante 7x7 |
 | `gioco/js/interfaccia.js` | menu, comandi, ciclo principale |
 | `gioco/js/locale.js` | tutti i testi, `LOCALE.it` e `LOCALE.en`, funzione `t(chiave, parametri)` |
 | `gioco/js/input.js` | `InputManager`: i due strati di comandi, conflitti, dispositivo attivo, zone morte, vibrazione |
@@ -41,9 +43,10 @@ Il gioco è una cartella statica: si può incorporare così com'è in Electron o
 | `gioco/js/audio.js` | `AudioEngine`: tutti i suoni e il battito della Cadenza |
 | `strumenti/bot.js` | bot di prova per il bilanciamento |
 | `strumenti/audio-prova.js` | misura e provino dell'audio |
-| `strumenti/interfaccia-prova.js` | 38 prove di menu, conferme, banchi, delta e accessibilità |
-| `strumenti/pad-prova.js` | 47 prove del controller, con un controller finto |
-| `strumenti/lingue-prova.js` | prove di lingue e comandi; impaginazione e contrasto di 2044 schermate |
+| `strumenti/mappa-prova.js` | 26 prove della mappa |
+| `strumenti/interfaccia-prova.js` | 40 prove di menu, conferme, banchi, delta e accessibilità |
+| `strumenti/pad-prova.js` | 50 prove del controller, con un controller finto |
+| `strumenti/lingue-prova.js` | prove di lingue e comandi; impaginazione e contrasto di 2732 schermate |
 | `strumenti/verifica.js` | 26 prove automatiche delle regole v1.1 |
 
 ## Checklist di prova v1.1
@@ -57,7 +60,7 @@ Il gioco è una cartella statica: si può incorporare così com'è in Electron o
 - [ ] Stampa Errata (1, 1, 1): oltre la tacca lunga a metà della Cadenza i nemici si sfasano in rosso e subiscono +35%.
 
 **A mano, Bottega.**
-- [ ] Sulla mappa in alto a destra un trattino sotto una colonna segna la Bottega; con il puntatore sopra si vede il ramo laterale. Dopo quella stanza compare una quarta porta, "Bottega".
+- [ ] Nel livello della Bottega la mappa mostra una cella a destra, collegata di lato. A porte aperte diventa un timbro. Dopo quella stanza compare una quarta porta, "Bottega".
 - [ ] Senza grani il banco è grigio, il prezzo rosso e barrato, ed E non compra. Con i grani: timbro VENDUTO e icona nella colonna.
 - [ ] Uscendo si riprende l'atto da dove lo avevi lasciato.
 
@@ -98,7 +101,7 @@ Ogni suono è una riga di `AudioEngine.SFX`: priorità, intervallo minimo, voci 
 | `asse.<ink, carta, piombo>` | `.n` nome del tag, `.liv` le due Bozze Riuscite |
 | `boss.<id>`, `atto.<0-2>`, `premio.<id>`, `causa.<id>` | macchine, atti, premi delle porte, chi ti ha fermato |
 | `memoria.<0-11>`, `epilogo.<ferma, volta>` | `[titolo, testo]` |
-| `hud`, `cadenza`, `delta`, `raccogli`, `porta`, `bottega`, `tutorial`, `timbro` | testi in partita |
+| `hud`, `mappa`, `cadenza`, `delta`, `raccogli`, `porta`, `bottega`, `tutorial`, `timbro` | testi in partita |
 | `pad` | pannello del controller |
 | `titolo`, `ui`, `chiose`, `leggi`, `corte`, `resoconto`, `morte`, `righe`, `pausa`, `finale` | menu e schede |
 | `opz`, `tasti`, `tasto` | Impostazioni, azioni, nomi dei tasti |
@@ -111,7 +114,7 @@ Ogni suono è una riga di `AudioEngine.SFX`: priorità, intervallo minimo, voci 
 1. Impostazioni, English: titolo, menu e nome della scheda del browser cambiano subito.
 2. In partita: pausa, Impostazioni, cambia lingua, riprendi. Stanza, telaio e chiose restano.
 3. Scheda Tastiera: assegna `J` allo scatto. Appare l'avviso; prova Scambia, Sovrascrivi e Annulla.
-4. Prova `Tab`: viene rifiutato. `Esc` annulla l'attesa. `Canc` svuota una casella.
+4. Prova `F5`: viene rifiutato. `Esc` annulla l'attesa. `Canc` svuota una casella.
 5. Cambia il tasto di "Compra, tratta": in Bottega il testo mostra quello nuovo, e quello vecchio non compra più.
 6. Ricarica la pagina: lingua e tasti restano. Ripristina tastiera, premuto due volte, riporta i tasti all'origine.
 7. In console, dopo `bot.js` e `lingue-prova.js`: `ProvaLingue()` e `ProvaImpaginazione()`.
@@ -166,7 +169,6 @@ Stati di `InputGlyph(azione, { dispositivo, posto, stato })`: `inverso` su fondo
 | `delta(chiosa)` | la sinergia, o la Bozza Riuscita, che quella chiosa accende o avvicina |
 | `statoBanco(articolo)` | `compra`, `manca` o `attivo` |
 | `cadenza(R)`, `faseCadenza(R)` | barra e fase: calma, sale, Refusi vicini (dall'85% del limite), Refusi |
-| `mappina`, `pannelloMappa` | mappa compatta e riquadro esteso con bozza e premi |
 | `ridotto()`, `pulsa(hz)`, `grande()` | le due opzioni di accessibilità: ogni nuovo lampeggio passa da `pulsa` |
 
 In `interfaccia.js`: `Pagina.fuoco` stampa l'anello, `bott(..., { rischio: 1 })` chiede una seconda pressione, `bott(..., { su })` stampa un interruttore.
@@ -176,7 +178,7 @@ In `interfaccia.js`: `Pagina.fuoco` stampa l'anello, `bott(..., { rischio: 1 })`
 1. Guarda l'HUD per tre secondi e coprilo: vita, grani e fase della Cadenza devono restarti in mente.
 2. Impostazioni, Testo grande: l'anteprima cambia subito. Prova chiose, Bottega, Corte, pausa e Righe incise, in italiano e in inglese.
 3. Riduci flash e scosse: colpi e boss non scuotono lo schermo, i lampeggi rallentano.
-4. Passa il puntatore su mappa, chiose e sinergie: si apre il dettaglio. In pausa la mappa si raggiunge anche con le frecce, salendo.
+4. Passa il puntatore sulla testata, sulle chiose e sulle sinergie: si apre il dettaglio.
 
 **Navigazione con il controller**
 1. Titolo, Impostazioni (tre schede), pausa, chiose e Corte senza toccare il mouse: il filo bianco del fuoco si vede sempre.
@@ -188,3 +190,31 @@ In `interfaccia.js`: `Pagina.fuoco` stampa l'anello, `bott(..., { rischio: 1 })`
 1. Testo nero su bianco 21:1, vermiglio su bianco 4,6:1. L'ardesia (4,4:1) resta solo su pulsanti spenti e caselle vuote.
 2. Guarda lo schermo in scala di grigi: banchi e Cadenza si distinguono da icona, trama e testo, non solo dal colore.
 3. In console, dopo `bot.js`, `lingue-prova.js` e `interfaccia-prova.js`: `ProvaInterfaccia()` e `ProvaImpaginazione()`. La seconda deve segnalare solo ardesia su elementi spenti e la scritta dipinta sulla Rotativa.
+
+## Mappa v1.5
+
+La mappa si legge dal basso verso l'alto, come la risalita. Ogni riga è un livello e le stanze stanno nello stesso ordine delle porte. La Bottega sta di lato.
+
+### Stati
+| Stato | Cella |
+|---|---|
+| corrente | bianca, bordo nero doppio |
+| completata | ghiaccio, bordo nero |
+| vicina | bordo ardesia tratteggiato; "?" finché le porte non si aprono |
+| svelata dalla Carta lucida | bordo ardesia pieno, angolo piegato |
+| resta qualcosa | tacca nera sul lato destro |
+
+Le stanze non collegate restano nascoste. Fanno eccezione la **Carta lucida** (tutto l'atto) e la Riga incisa **Indice inciso** (solo Bottega e boss). Il boss si riconosce sempre quando è la stanza dopo. Con la Colla della Gilda le vicine restano "?"; la Carta lucida ne svela il tipo, non la Bozza.
+
+Il vermiglio segna solo la porta verso Pressione di stampa, Fuga di vapore o Camera oscura (`rischio: true` in `BOZZE`) e, con la Cadenza in allarme, la porta da cui sei entrato.
+
+### Atlante `ICONE_MAPPA` (`gioco/js/mappa.js`)
+Griglia 7x7, con la sagoma nei 5x5 centrali: `sicura` croce, `scontro` aghi incrociati, `bottega` timbro, `boss` corona con il vermiglio, `ignota` punto interrogativo. La vista estesa le usa a scala doppia; `corte`, `bottega` e `boss` valgono anche per i cartelli delle porte.
+
+### Checklist
+1. **Centraggio.** Sali tre stanze: la cella corrente resta nella riga di mezzo del riquadro e la mappa scorre sotto.
+2. **Nebbia.** Appena entri, le stanze sopra sono "?". Vinci e raccogli il premio: compaiono le icone, nello stesso ordine delle porte.
+3. **Carta lucida.** Compra l'articolo: compaiono tutte le stanze dell'atto con l'angolo piegato. Battuto il boss, la nebbia torna.
+4. **Mappa estesa.** Tab o Select la apre e ferma il gioco; frecce o croce scelgono una stanza; Tab, Esc o B la chiudono. Riassegna "Mappa" nelle Impostazioni e riprova.
+5. **IT/EN.** Cambia lingua dalla pausa e riapri la mappa: titolo, legenda e dettagli cambiano.
+6. In console, dopo `mappa-prova.js`: `ProvaMappa()`.
